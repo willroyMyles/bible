@@ -1,0 +1,19 @@
+{
+  "repository": "https://github.com/scrollmapper/bible_databases",
+  "commit": "59b18c5af5845728c275d5b7178ad0d024172b1f",
+  "url": "https://raw.githubusercontent.com/scrollmapper/bible_databases/59b18c5af5845728c275d5b7178ad0d024172b1f/sources/extras/cross_references.txt",
+  "upstream": "https://www.openbible.info/labs/cross-references/",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sourceHeader": "From Verse\tTo Verse\tVotes\t#www.openbible.info CC-BY 2024-11-04",
+  "sha256": "452b263f657d3e721d20341b6b82f1196fc98882d685bd4ef9050ae17f033f82",
+  "connections": 344794,
+  "sourceVerses": 29363,
+  "duplicates": 0,
+  "rejected": [
+    "Acts.11.30\t2John.1.1-3John.1.15\t2",
+    "1Pet.5.1\t2John.1.1-3John.1.15\t5",
+    "1John.3.18\t2John.1.1-3John.1.15\t10",
+    "2John.1.1\t2John.1.13-3John.1.15\t4",
+    "3John.1.15\tJohn.10.3\t2"
+  ]
+}

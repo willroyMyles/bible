@@ -1,0 +1,350 @@
+import type { JSONDataTypes } from '@adonisjs/core/types/transformers'
+import { useState } from 'react'
+import { router } from '@inertiajs/react'
+import { Form } from '@adonisjs/inertia/react'
+import { BookOpen, RefreshCw, Search } from 'lucide-react'
+import Page from '~/components/page'
+import AppLayout from '~/layouts/app'
+import ReferenceModal, { referenceHref } from '~/components/reference_modal'
+
+type Props = {
+  names: {
+    id: number
+    name: string
+    data: Record<string, JSONDataTypes>
+    meaning: { text: string; sources: string[] } | null
+  }[]
+  total: number
+  filteredTotal: number
+  page: number
+  lastPage: number
+  search: string
+  importedAt: string | null
+  databaseError: boolean
+  translation: string | null
+}
+
+function displayValue(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—'
+  if (Array.isArray(value)) return value.map(displayValue).join('; ')
+  if (typeof value === 'object') {
+    return Object.entries(value)
+      .map(([key, entry]) => `${key}: ${displayValue(entry)}`)
+      .join(' · ')
+  }
+  return String(value)
+}
+
+function titleCase(value: unknown) {
+  return displayValue(value)
+    .replace(/-/g, ' ')
+    .replace(/\b\w/g, (letter) => letter.toUpperCase())
+}
+
+function testamentLabel(value: unknown) {
+  return value === 'old'
+    ? 'Old Testament'
+    : value === 'new'
+      ? 'New Testament'
+      : value === 'both'
+        ? 'Old & New'
+        : 'Unknown'
+}
+
+function References({
+  value,
+  onSelect,
+}: {
+  value: unknown
+  onSelect: (reference: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const refs = Array.isArray(value)
+    ? value.filter((ref): ref is string => typeof ref === 'string')
+    : []
+  if (!refs.length) return <>—</>
+  const referenceLink = (reference: string) => (
+    <a
+      className="il"
+      href={referenceHref(reference)}
+      aria-haspopup="dialog"
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        onSelect(reference)
+      }}
+    >
+      {reference}
+    </a>
+  )
+  return (
+    <details className="names-references" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>
+        {refs.length.toLocaleString()} {refs.length === 1 ? 'reference' : 'references'}
+      </summary>
+      {!open && <p className="names-meta">{referenceLink(refs[0])}</p>}
+      {open && (
+        <ul aria-label="Bible references">
+          {refs.map((ref, index) => (
+            <li key={`${index}-${ref}`}>{referenceLink(ref)}</li>
+          ))}
+        </ul>
+      )}
+    </details>
+  )
+}
+
+export default function Names(props: Props) {
+  const [reference, setReference] = useState<string | null>(null)
+  const {
+    names,
+    total,
+    filteredTotal,
+    page,
+    lastPage,
+    search,
+    importedAt,
+    databaseError,
+    translation,
+  } = props
+  const goToPage = (nextPage: number) =>
+    router.get('/names', { search, page: nextPage }, { preserveState: true, preserveScroll: true })
+
+  return (
+    <Page
+      title="Names"
+      description="Explore people, places, nations, and other names found throughout the Bible."
+      actions={
+        <Form route="names.sync">
+          {({ processing }) => (
+            <button
+              className="btn btn--primary"
+              type="submit"
+              disabled={processing || databaseError}
+            >
+              <RefreshCw size={15} />
+              {processing ? 'Syncing…' : 'Sync names'}
+            </button>
+          )}
+        </Form>
+      }
+    >
+      {databaseError ? (
+        <div className="panel" role="alert">
+          <h2 className="section__title">Names are temporarily unavailable</h2>
+          <p className="page__description">
+            We couldn’t connect to the names library. Please try again shortly.
+          </p>
+          <button className="btn btn--secondary names-retry" onClick={() => router.reload()}>
+            Try again
+          </button>
+        </div>
+      ) : (
+        <section className="names-panel" aria-label="Bible names">
+          <div className="names-toolbar">
+            <div>
+              <strong>
+                {total.toLocaleString()} names
+                {translation && <span className="names-translation">{translation}</span>}
+              </strong>
+              <p className="names-meta">
+                {importedAt
+                  ? `Last saved ${new Date(importedAt).toLocaleDateString()}`
+                  : 'Your names library'}
+              </p>
+            </div>
+            <form
+              className="names-search"
+              role="search"
+              onSubmit={(event) => {
+                event.preventDefault()
+                const data = new FormData(event.currentTarget)
+                router.get(
+                  '/names',
+                  { search: String(data.get('search') ?? '') },
+                  { preserveState: true }
+                )
+              }}
+            >
+              <label className="names-search__field">
+                <Search size={16} aria-hidden="true" />
+                <span className="sr-only">Search names, meanings, and source details</span>
+                <input
+                  key={search}
+                  name="search"
+                  type="search"
+                  placeholder="Search names and meanings…"
+                  defaultValue={search}
+                  maxLength={200}
+                />
+              </label>
+              <button type="submit" className="btn btn--secondary btn--sm">
+                Search
+              </button>
+              {search && (
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={() => router.get('/names')}
+                >
+                  Clear
+                </button>
+              )}
+            </form>
+          </div>
+          {names.length > 0 ? (
+            <>
+              <div
+                className="names-table-wrap"
+                tabIndex={0}
+                role="region"
+                aria-label="Names table, scroll horizontally for more details"
+              >
+                <table className="names-table">
+                  <caption className="sr-only">
+                    Bible names and details from the source response, sorted alphabetically
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Name</th>
+                      <th scope="col">Meaning</th>
+                      <th scope="col">Category</th>
+                      <th scope="col">Testament</th>
+                      <th scope="col">Description</th>
+                      <th scope="col" className="names-verses">
+                        Verses
+                      </th>
+                      <th scope="col">References</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {names.map((record) => (
+                      <tr key={record.id}>
+                        <th scope="row">
+                          {record.name}
+                          {Boolean(record.data.gender || record.data.subtype) && (
+                            <span className="names-detail">
+                              {[record.data.gender, record.data.subtype]
+                                .filter(Boolean)
+                                .map(titleCase)
+                                .join(' · ')}
+                            </span>
+                          )}
+                          {typeof record.data.aliasOf === 'string' && record.data.aliasOf && (
+                            <span className="names-detail">
+                              Alias of {displayValue(record.data.aliasOf)}
+                            </span>
+                          )}
+                        </th>
+                        <td className="names-meaning">
+                          {record.meaning ? (
+                            <>
+                              {record.meaning.text}
+                              <span className="names-detail">
+                                {record.meaning.sources.map((url, index) => (
+                                  <a
+                                    key={url}
+                                    className="il names-meaning-source"
+                                    href={url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                  >
+                                    {index === 0 ? 'Behind the Name' : `Related entry ${index}`}
+                                  </a>
+                                ))}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="names-meta">Not verified in this source</span>
+                          )}
+                        </td>
+                        <td className="names-category">{titleCase(record.data.category)}</td>
+                        <td className="names-testament">{testamentLabel(record.data.testament)}</td>
+                        <td className="names-description">
+                          {displayValue(record.data.description)}
+                        </td>
+                        <td className="names-verses">
+                          {typeof record.data.verseCount === 'number'
+                            ? record.data.verseCount.toLocaleString()
+                            : '—'}
+                        </td>
+                        <td>
+                          <References value={record.data.refs} onSelect={setReference} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="names-pagination">
+                <span>
+                  {((page - 1) * 50 + 1).toLocaleString()}–
+                  {Math.min(page * 50, filteredTotal).toLocaleString()} of{' '}
+                  {filteredTotal.toLocaleString()}
+                  {search ? ' matches' : ' names'}
+                </span>
+                <div>
+                  <button
+                    className="btn btn--secondary btn--sm"
+                    disabled={page <= 1}
+                    onClick={() => goToPage(page - 1)}
+                  >
+                    Previous
+                  </button>
+                  <span>
+                    Page {page} of {lastPage}
+                  </span>
+                  <button
+                    className="btn btn--secondary btn--sm"
+                    disabled={page >= lastPage}
+                    onClick={() => goToPage(page + 1)}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="empty names-empty">
+              <div className="empty__mark">
+                <BookOpen size={22} />
+              </div>
+              <h2>{search ? 'No matching names' : 'Start your names library'}</h2>
+              <p>
+                {search
+                  ? `No names or details match “${search}”. Try another search.`
+                  : 'Sync names from BibleAsk to build your library. Your names will be saved for your next visit.'}
+              </p>
+            </div>
+          )}
+        </section>
+      )}
+      {reference && (
+        <ReferenceModal key={reference} reference={reference} onClose={() => setReference(null)} />
+      )}
+      <p className="names-source">
+        Names and references:{' '}
+        <a
+          className="il"
+          href="https://bibleask.org/wp-json/bibleask-labs/v1/names"
+          target="_blank"
+          rel="noreferrer"
+        >
+          BibleAsk names
+        </a>
+        {' · '}Meanings:{' '}
+        <a
+          className="il"
+          href="https://www.behindthename.com/names/usage/biblical"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Behind the Name
+        </a>
+        . Personal-name matches only; uncertain origins are noted.
+      </p>
+    </Page>
+  )
+}
+
+Names.layout = [AppLayout]

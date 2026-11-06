@@ -1,0 +1,18 @@
+services:
+  names-db:
+    image: postgres:16-alpine
+    ports:
+      - '127.0.0.1:55432:5432'
+    environment:
+      POSTGRES_USER: ${NAMES_DB_USER:-bible}
+      POSTGRES_PASSWORD: ${NAMES_DB_PASSWORD:?Set NAMES_DB_PASSWORD in .env}
+      POSTGRES_DB: ${NAMES_DB_DATABASE:-bible_names}
+    volumes:
+      - names-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  names-data:
