@@ -1,0 +1,63 @@
+{
+  "repository": "https://github.com/DaveWyborn/scripture-scribbles",
+  "commit": "dcc4210632400615985382745130cd7b04259d6e",
+  "transformations": "Removed word alignments and USFM/HTML presentation markers; retained numbered verses, headings, footnotes and WEB paragraph boundaries. Existing KJV text is unchanged.",
+  "versions": [
+    {
+      "code": "web",
+      "name": "World English Bible",
+      "copyright": "Public Domain",
+      "sourceSha256": "f63b3d142d0b9668a45ce1d575ea7a6aff79ad92d8277c5660f096cf11f3912e",
+      "outputSha256": "a536a1f7c4acd1f002452ce162f8a67872e68f7ae478f947ca0b95052846fffb"
+    },
+    {
+      "code": "asv",
+      "name": "American Standard Version",
+      "copyright": "Public Domain",
+      "sourceSha256": "4f86673049a72474bdf362d34b3344a6212009f33ed5e4e3c31b91200e553b6d",
+      "outputSha256": "6329d19887cbf6cf0c0c6b1b2ba9d7ab943204b5eb6d4dfb41a72489fda9eb1c"
+    },
+    {
+      "code": "bsb",
+      "name": "Berean Standard Bible",
+      "copyright": "Public Domain",
+      "sourceSha256": "bee40dd022b40a319a22c34ea6a8c184aedb5ccb10ed34ad5c75388325d2da2d",
+      "outputSha256": "b40da7248ea4029d438d4259ac51644e6ab535f3601e8debf41c0562f9edbc1c"
+    },
+    {
+      "code": "webbe",
+      "name": "World English Bible (British)",
+      "copyright": "Public Domain",
+      "sourceSha256": "35931aafc1fcc6617a20dffe35224c75d325a53fab516feecd6e093838252f1e",
+      "outputSha256": "5c7b5fd7986cde88e8721dc07e469df7b8485f59d7ff0a0424766d046e4cc243"
+    },
+    {
+      "code": "bbe",
+      "name": "Bible in Basic English",
+      "copyright": "Public Domain",
+      "sourceSha256": "49b1b7e658c2731628bdbf58357fe394ac4e4ea86e332b13f243e85e79a9cf39",
+      "outputSha256": "8806e8cebed3b1f705f3c956ddf65e401ed4e88dd54db329b58e6f3c59eb907b"
+    },
+    {
+      "code": "lsv",
+      "name": "Literal Standard Version",
+      "copyright": "© Covenant Press — CC BY-SA 4.0",
+      "sourceSha256": "28cbc07189339e9178728d6391d2ed2ea42268a7f6ae9a2ee46f2ec327831442",
+      "outputSha256": "778636cb92d430df5ffccefbd59734066cad84e3d7e60aa3a0f84859b369ae91"
+    },
+    {
+      "code": "ylt",
+      "name": "Young’s Literal Translation",
+      "copyright": "Public Domain",
+      "sourceSha256": "6f6fbde362be018fd3db0bc7d84b2a9d00511d09f171e09f01f24a9aafc2d2cd",
+      "outputSha256": "4fac778dda76bf2899cc70f4b0d070305eb5367e2fcb8b237b8385950fc1efc3"
+    },
+    {
+      "code": "darby",
+      "name": "Darby Bible",
+      "copyright": "Public Domain",
+      "sourceSha256": "1b85efddf69efc63905a23e1b1e71a71d1fa25bac67e85d3956e9c08172e19be",
+      "outputSha256": "708bac8683f1dcc84f49c0b203b33929da6428f845355d610d7bd9e52f726640"
+    }
+  ]
+}

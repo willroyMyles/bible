@@ -115,6 +115,10 @@ export default defineConfig({
   */
   metaFiles: [
     {
+      pattern: 'doc:bible/family-tree.json',
+      reloadServer: false,
+    },
+    {
       pattern: 'resources/bible/**',
       reloadServer: false,
     },

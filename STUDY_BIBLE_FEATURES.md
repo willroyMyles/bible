@@ -2,6 +2,8 @@
 
 Prepared November 6, 2026, based on the current README, routes, reader, and app navigation.
 
+Updated November 8, 2026 with a [Bible Hub feature review and adoption plan](#bible-hub-feature-review-and-adoption-plan), checked against the current working tree.
+
 ## Product goal
 
 Turn the existing Bible reference app into a complete study workspace where someone can read a passage, understand its context, compare translations, investigate words and connections, and preserve what they learn.
@@ -17,13 +19,15 @@ These features already exist and should be extended rather than rebuilt:
 | Bible reader | Complete 66-book KJV, book/chapter navigation, previous/next chapters, passage highlighting, shareable URLs | Search, reading preferences, translation comparison, personal annotations |
 | Topics | 24 categories, related-word search, testament filters, passage previews | Deeper topical studies and connections to study resources |
 | Cross references | Bundled connections, verse lookup, book/chapter/verse exploration, previews, graph, recent-reference history | Contextual access from the reader and explanations of connection types |
-| Names | Searchable names, aliases, categories, references, source records, meanings where verified | Richer entity pages, relationships, places, and historical context |
+| Names | Searchable names, aliases, categories, references, source detail pages, meanings where verified | Broader reviewed enrichment and links to independently identified atlas entities |
+| Study atlas | Passage-linked starter dictionary, entity pages, cited relationships, maps/journey, and timeline | Broader content coverage and book-level discovery; see section 8 for limits |
+| Family tree | Separate searchable hierarchy with fan-out/radial views and branch exploration | Reviewed identity links to other study resources; supplied dates remain unverified |
 | Appearance | Light/dark themes and responsive layouts | Reader typography controls and broader accessibility verification |
 | Access and data | Public access without sign-in; bundled Scripture and cross-reference data | Personal storage, optional sync, and browser offline support |
 
 **Important distinction:** bundled server-side data removes runtime third-party dependencies, but does not yet make the app usable offline in the browser. Highlighting a linked passage is also different from saving a personal highlight.
 
-The checklist below describes proposed work, not shipped capabilities.
+Unchecked items below describe proposed work. Section 8 records the shipped starter catalog and its explicit coverage limits.
 
 ## 1. Core reading experience
 
@@ -124,16 +128,35 @@ The checklist below describes proposed work, not shipped capabilities.
 
 ## 8. Bible dictionary, people, places, maps, and timelines
 
-- [ ] Extend the names library into entity pages for people, places, nations, objects, and titles.
-- [ ] Distinguish different people or places with the same name and connect verified aliases.
-- [ ] Add dictionary articles for customs, festivals, offices, measurements, objects, and theological terms.
-- [ ] Link people to family relationships, major events, passages, and relevant places.
-- [ ] Add family trees with passage citations and clear handling of uncertain relationships.
-- [ ] Add maps for places, regions, journeys, and major events, with accessible text alternatives.
-- [ ] Label disputed or approximate locations and distinguish ancient sites from modern place names.
-- [ ] Add timelines linking biblical events, rulers, and historical context to passages.
-- [ ] Attribute chronology models and show approximate or disputed dates explicitly.
-- [ ] Connect dictionary, map, and timeline entries back to the active passage.
+**Implementation status — November 6, 2026: complete for the starter catalog described below.** Shipped a passage-linked study atlas with a curated starter catalog, stable entity identities, cited relationships and dictionary articles, accessible maps, and explicitly attributed chronology. Existing BibleAsk records retain separate source identities; unreviewed external enrichment is not merged by name.
+
+Delivered coverage: 28 editorial entries across all requested entity/article types, 17 cited relationships, 7 events, 3 approximate mapped town locations, and 1 journey. Existing Names records also have independent detail pages. No third-party dictionary prose, map tiles, or Theographic datasets are imported.
+
+Progress:
+
+- [x] Reviewed the Names library, reader, routing, source guidance, and existing UI conventions.
+- [x] Implement catalog, source metadata, validation, and contextual lookup.
+- [x] Add entity/article pages, family relationships, maps, timeline, and Names/reader entry points.
+- [x] Verify data integrity, public routes, passage return, keyboard access, and small-screen behavior.
+
+Feature checklist (within the stated catalog coverage):
+
+- [x] Extend the names library into entity pages for people, places, nations, objects, and titles.
+- [x] Distinguish different people or places with the same name and connect verified aliases.
+- [x] Add dictionary articles for customs, festivals, offices, measurements, objects, and theological terms.
+- [x] Link people to family relationships, major events, passages, and relevant places.
+- [x] Add family trees with passage citations and clear handling of uncertain relationships.
+- [x] Add maps for places, regions, journeys, and major events, with accessible text alternatives.
+- [x] Label disputed or approximate locations and distinguish ancient sites from modern place names.
+- [x] Add timelines linking biblical events, rulers, and historical context to passages.
+- [x] Attribute chronology models and show approximate or disputed dates explicitly.
+- [x] Connect dictionary, map, and timeline entries back to the active passage.
+
+**Implementation details:** `/atlas` provides dictionary search/type filters, maps and journeys, and timeline views. `/atlas/:id` provides stable editorial entity pages; `/names/:id` exposes each existing source record independently. Reader links retain the active KJV chapter/range using validated `passage` parameters. Same-name entries are disambiguated, verified aliases carry citations, and qualified family links remain distinct from explicit parenthood. Family trees have a cited text alternative. Maps use reviewed town coordinates and region groupings, with no claimed borders or reconstructed roads. Narrative chronology and sourced historical anchors are separate models.
+
+**Verification:** all 45 unit, functional, and browser regression tests passed; production build passed. Feature tests cover catalog references/sources/identities, coordinates and linked records, alias search, passage overlap, public routes and invalid input, separate source identities, same-name navigation, keyboard-opened chapter previews and focus restoration, return to the selected verse range, maps/journeys, chronology models, empty search results, mobile overflow, and dark theme. Desktop/mobile screenshots were reviewed. Typecheck and lint also passed. The six focused feature tests passed again after final cleanup.
+
+**Content scope:** this is a functional research feature with a small, clearly labeled catalog, not a complete Bible encyclopedia, historical atlas, or genealogy database. Further coverage can be added to `app/data/study_atlas.ts` under the same validation and provenance contract. Theographic imports remain deferred pending the field-level permission review described later in this plan. The map is a coordinate locator with text alternatives; exact ancient site polygons, political boundaries, and uncertain Exodus routes are intentionally not asserted. No absolute chronology is assigned to the patriarchal or birth narratives.
 
 ## 9. Reading plans, audio, and memorization
 
@@ -331,3 +354,60 @@ Effort is relative to the current app: small = reuse an existing feature; medium
 | P3 | Selected additional languages, maps, chronology, audio, original-language tools | Approved subsets from the relevant providers | Large | Each capability has its own coverage, provenance, and behavior checks |
 
 The first milestone should pair reader-linked cross references with local Scripture search. The first external-content milestone should be one additional translation and one commentary. Entity enrichment follows once its permissions and identity mappings are resolved. None of these repositories removes the need to implement annotations, reader preferences, accessibility, browser offline support, or backup from the earlier roadmap.
+
+## Bible Hub feature review and adoption plan
+
+Reviewed November 8, 2026. This review covers Bible Hub's public homepage and representative verse, parallel-text, commentary, interlinear, lexicon, book-overview, search-help, topical, memory, audio, and FAQ pages. Observations below come from those pages; proposed app behavior and priorities are our recommendations. Interactive playback, quiz sessions, and memory exercises were not manually tested.
+
+**Best fit:** make the selected passage the common entry point to our existing reference tools, then add full-text search, translation comparison, and sourced commentary. Bible Hub demonstrates how translations, cross references, explanations, and questions can be gathered around one verse. [Example verse study page](https://biblehub.com/john/3-16.htm).
+
+### Feature comparison and decisions
+
+P0 = next work using existing data; P1 = core study expansion; P2 = later capability with new content or indexing requirements; P3 = optional extension. These priorities refine the existing implementation queue rather than create a separate roadmap.
+
+| Bible Hub capability and evidence | Fit with our app today | Recommended adaptation | Priority / roadmap |
+| --- | --- | --- | --- |
+| A verse page combines translations, context, references, study material, and questions. [John 3:16](https://biblehub.com/john/3-16.htm) | Reader, Cross References, Topics, and atlas exist, but there is no unified verse study view. | Add a **Study this verse** action. Keep the active reference while moving between resources; initially show existing cross references, matching topics, and reviewed atlas entries. | P0 · sections 1, 7, 10 |
+| Reference shortcuts, phrase queries, exclusions, and book/testament scoping are documented. [Search tips](https://biblehub.com/tips.htm) | Topic/name search and single-reference lookup exist; full-text Scripture search does not. | Add one search entry point with explicit result groups. Resolve references first, then search the bundled KJV. Offer visible filters and explain ambiguous abbreviations. | P0 · section 2 |
+| Chapter translations appear in aligned columns, with word links in a supported edition. [Parallel John 1](https://biblehub.com/parallel/john/1) | Reading is KJV-only, with plain verse strings. | Start with KJV plus one approved edition. Offer two columns on desktop and stacked verse comparisons on phones; retain selected passage and versions in the URL. | P1 · section 5 |
+| Commentary entries are grouped by named resource with jump links. [John 3:16 commentaries](https://biblehub.com/commentaries/john/3-16.htm) | No commentary catalog or reader integration exists. | Start with one attributed commentary in the study panel, then add a resource selector and comparison. Show coverage gaps and author/edition metadata. | P1 · section 4 |
+| Cross references and Treasury material can be grouped around phrases within a verse. [John 3:16 references](https://biblehub.com/john/3-16.htm) | We already have a large verse-level cross-reference index and previews. | Reuse it immediately. Add phrase anchors or connection explanations only through a separately reviewed enrichment layer; existing vote scores do not provide either. | P0 access; P2 enrichment · section 7 |
+| Book pages collect an overview, outline, people, places, events, themes, and other study categories. [John overview](https://biblehub.com/john/) | Atlas entries are available by chapter, but books lack introductions and overview pages. | Add book landing pages combining an original, attributed introduction and clickable outline with existing topic/atlas links. Label selected coverage and interpretive claims. | P1 · sections 4, 8 |
+| A dictionary index provides several named reference works. [Bible dictionaries](https://biblehub.com/dictionary/) | Our starter atlas already includes dictionary articles and entity detail pages. | Expand its reviewed catalog and add source/edition browsing when multiple works are imported. Keep Names, atlas, and supplied family-tree identities separate until reviewed mappings exist. | P1 expansion · section 8 |
+| Interlinear rows expose original words, transliteration, glosses, Strong's identifiers, and grammar links. [John 3:16 interlinear](https://biblehub.com/interlinear/john/3-16.htm) | No aligned original-language text is loaded. | Add an optional word-study mode with a compact detail panel; translate morphology labels into plain language. Enable it only for supported text/alignment pairs. | P2 · section 6 |
+| Lexicon pages expose lexical summaries, pronunciation aids, named lexical resources, and concordance material. [Greek entry 25](https://biblehub.com/greek/25.htm) | Verified personal-name meanings are not a general Bible lexicon. | Add source-qualified Hebrew/Greek entries and lemma occurrence search. Distinguish an English-word concordance from original-language occurrences. | P2 · sections 2, 6 |
+| Situation-based topics provide a route into relevant passages. [Bible FYI](https://biblehub.com/fyi/) | Our 24 topical categories and previews are a useful foundation. | Add curated collections for grief, anxiety, forgiveness, guidance, and similar needs, with short introductions and passage context. Reuse Topics rather than build a second library. | P1 · section 7 |
+| Questions are browsable by subject, and verse pages link study questions. [FAQ](https://biblehub.com/faq/), [verse questions](https://biblehub.com/john/3-16.htm) | No question or guided-study content model exists. | Add reviewed passage questions and sourced answers, linked to Topics and book studies. Attribute interpretive perspectives and distinguish reflection prompts from factual questions. | P2 · sections 4, 7 |
+| Memorization offers first-letter practice and phrase-by-phrase listening. [Memorize](https://biblehub.com/memorize/) | Memorization is planned but unimplemented. | Let readers send a selected range to first-letter/hide-reveal practice, with local progress. Add listening exercises when suitable audio and timing data exist. | P2 · section 9 |
+| Audio pages expose translation/voice selection, autoplay, speed, and sleep controls. [John 1 audio](https://biblehub.com/audio/john/1?voice=musical) | No playback infrastructure or approved audio catalog exists. | Start with chapter playback, resume position, speed, and a sleep timer. Add synchronized reading only for recordings with verified timing data. | P2 · section 9 |
+| The homepage promotes quizzes, hymns, musical Scripture, articles, and Christian history. [Bible Hub homepage](https://biblehub.com/) | These expand beyond the current study workspace. | Defer a broad media/history library. A later passage quiz could reuse reviewed questions and always link each answer to its evidence. | P3 · optional extensions |
+
+### First milestone: connected study with existing content
+
+This milestone implements the P0 rows above. It needs no new translation, commentary, or lexicon acquisition.
+
+- [ ] Add a keyboard-accessible verse action in `inertia/pages/bible.tsx` that opens **Study this verse** and **Cross references**.
+- [ ] Compose the initial study view from `app/services/bible_cross_references.ts`, the editorial topic catalog, and `app/services/study_atlas.ts`. Match the selected verse/range rather than showing all chapter resources as exact verse matches.
+- [ ] Keep chapter text available and reuse `inertia/components/reference_book_preview.tsx` for related-passage context. Return focus and reading position when the study view closes.
+- [ ] Provide a full-page study destination as well as the reader panel so shared links can open the selected resource directly. Validate reference and resource parameters; retain existing KJV links.
+- [ ] Extend reference parsing in `app/services/bible_reader.ts` with a reviewed abbreviation map and range validation. Ask readers to choose when an abbreviation is ambiguous instead of silently choosing a book.
+- [ ] Add full-text KJV search with phrases, exclusions, testament/book filters, result counts, and pagination. Keep Scripture matches separate from topic/name/atlas matches; a topic title match is not a verse-text match.
+- [ ] Implement the edition-aware reference foundation from the existing P0 queue before introducing additional translations or durable annotations.
+
+**Acceptance:** a reader can find a remembered phrase, open its KJV context, select a verse, inspect references and available topical/atlas material, follow a related passage, and return to the original selection. Shared URLs and browser Back restore the study context. Empty resource matches are explicit, keyboard focus is preserved, and the flow remains usable on a narrow screen.
+
+### Next milestones and dependencies
+
+1. **Core study content (P1):** retain the existing one-translation/one-commentary pilot. Add book introductions and situation-based topic collections alongside it. Start with a few reviewed books/topics and display coverage before expanding. Additional atlas coverage extends section 8's shipped feature; it is not a rebuild of maps or entity pages.
+2. **Word research (P2):** acquire and validate text, lemma, lexicon, morphology, and alignment datasets independently. Namespace identifiers such as `G25` and `H25`. Preserve word positions from the selected edition, and support one-to-many alignments. The local Strong's PDF is evaluation material, not a ready word-alignment database.
+3. **Guided and daily study (P2):** add reviewed questions, memorization, and audio on the foundations in sections 7 and 9. First-letter practice can start with approved KJV text; listening practice depends on audio. Keep progress local under the account-free product goal.
+4. **Optional expansion (P3):** reconsider quizzes, hymns, musical Scripture, a sermon library, and historical articles only after the core reader-to-study flow is complete. Bible Hub lists sermons and other study resources on its [homepage](https://biblehub.com/); their presence is not a reason to acquire a full library at once.
+
+### Interaction and content boundaries
+
+- Use one active passage across reader and study resources, progressive disclosure, and focused mobile panels. Load only the selected resource; do not render every commentary, translation, and lexical entry at once.
+- Treat Bible Hub as a feature and navigation reference. This review has not established a reusable Bible Hub API, bulk-data permission, or offline redistribution rights. Use the existing resource-manifest/import process and individually approved content sources from the repository review above; do not make scraping Bible Hub a runtime dependency.
+- Write or obtain permission for introductions, questions, topical explanations, and other editorial content. A public-domain underlying work does not establish the status of a website's added notes, formatting, recordings, or revisions.
+- Preserve our existing graph exploration, supplied family tree, atlas provenance, account-free access, and planned local annotations. The main product opportunity is to connect these capabilities to Scripture and fill the missing study tools.
+
+**Review outcome:** adopt the passage-centered study workflow first, translation/commentary comparison second, and original-language research after its data foundation is ready. All unchecked work remains proposed; this update changes documentation only.

@@ -29,9 +29,9 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: {}
-      response: unknown
-      errorResponse: unknown
-      rawResponse: ExtractRawResponse<unknown>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/dashboard_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/dashboard_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/dashboard_controller').default['index']>>>
     }
   }
   'bible.index': {
@@ -58,6 +58,58 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/bible_controller').default['reference']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/bible_controller').default['reference']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/bible_controller').default['reference']>>>
+    }
+  }
+  'bible.chapter': {
+    methods: ["GET","HEAD"]
+    pattern: '/bible/chapter'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/bible_controller').default['chapter']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/bible_controller').default['chapter']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/bible_controller').default['chapter']>>>
+    }
+  }
+  'concordance.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/concordance'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/concordance_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/concordance_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/concordance_controller').default['index']>>>
+    }
+  }
+  'concordance.lookup': {
+    methods: ["GET","HEAD"]
+    pattern: '/concordance/lookup'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/concordance_controller').default['lookup']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/concordance_controller').default['lookup']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/concordance_controller').default['lookup']>>>
+    }
+  }
+  'studyNotes.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/study-notes'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: unknown
+      errorResponse: unknown
+      rawResponse: ExtractRawResponse<unknown>
     }
   }
   'reference.index': {
@@ -136,6 +188,58 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/names_controller').default['sync']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/names_controller').default['sync']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/names_controller').default['sync']>>>
+    }
+  }
+  'atlas.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/atlas'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/atlas_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/atlas_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/atlas_controller').default['index']>>>
+    }
+  }
+  'atlas.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/atlas/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/atlas_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/atlas_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/atlas_controller').default['show']>>>
+    }
+  }
+  'names.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/names/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/names_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/names_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/names_controller').default['show']>>>
+    }
+  }
+  'familyTree.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/family-tree'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/family_tree_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/family_tree_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/family_tree_controller').default['index']>>>
     }
   }
 }

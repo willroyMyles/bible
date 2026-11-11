@@ -32,6 +32,30 @@ const routes = {
     tokens: [[0,"bible"],[0,"reference"]],
     types: placeholder as Registry['bible.reference']['types'],
   },
+  'bible.chapter': {
+    methods: ["GET","HEAD"],
+    pattern: '/bible/chapter',
+    tokens: [[0,"bible"],[0,"chapter"]],
+    types: placeholder as Registry['bible.chapter']['types'],
+  },
+  'concordance.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/concordance',
+    tokens: [[0,"concordance"]],
+    types: placeholder as Registry['concordance.index']['types'],
+  },
+  'concordance.lookup': {
+    methods: ["GET","HEAD"],
+    pattern: '/concordance/lookup',
+    tokens: [[0,"concordance"],[0,"lookup"]],
+    types: placeholder as Registry['concordance.lookup']['types'],
+  },
+  'studyNotes.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/study-notes',
+    tokens: [[0,"study-notes"]],
+    types: placeholder as Registry['studyNotes.index']['types'],
+  },
   'reference.index': {
     methods: ["GET","HEAD"],
     pattern: '/reference',
@@ -67,6 +91,30 @@ const routes = {
     pattern: '/names/sync',
     tokens: [[0,"names"],[0,"sync"]],
     types: placeholder as Registry['names.sync']['types'],
+  },
+  'atlas.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/atlas',
+    tokens: [[0,"atlas"]],
+    types: placeholder as Registry['atlas.index']['types'],
+  },
+  'atlas.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/atlas/:id',
+    tokens: [[0,"atlas"],[1,"id"]],
+    types: placeholder as Registry['atlas.show']['types'],
+  },
+  'names.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/names/:id',
+    tokens: [[0,"names"],[1,"id"]],
+    types: placeholder as Registry['names.show']['types'],
+  },
+  'familyTree.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/family-tree',
+    tokens: [[0,"family-tree"]],
+    types: placeholder as Registry['familyTree.index']['types'],
   },
 } as const satisfies Record<string, AdonisEndpoint>
 

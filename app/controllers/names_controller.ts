@@ -75,6 +75,30 @@ export default class NamesController {
     }
   }
 
+  async show({ params, inertia, response, logger }: HttpContext) {
+    if (!/^[1-9]\d*$/.test(params.id) || !Number.isSafeInteger(Number(params.id))) {
+      return response.notFound({ message: 'That name could not be found.' })
+    }
+    try {
+      const record = await db.connection('names').from('bible_names').where('id', params.id).first()
+      if (!record) return response.notFound({ message: 'That name could not be found.' })
+      return inertia.render('name_entry', {
+        record: {
+          id: Number(record.id),
+          name: String(record.name),
+          data: record.source_data as Record<string, JSONDataTypes>,
+          meaning: (record.meaning_data as NameMeaning | null) ?? null,
+          sourceKey: String(record.source_key),
+        },
+      })
+    } catch (error) {
+      logger.error({ err: error }, 'Unable to read Bible name')
+      return response.serviceUnavailable({
+        message: 'The names library is temporarily unavailable. Please try again.',
+      })
+    }
+  }
+
   async sync({ response, session, logger }: HttpContext) {
     try {
       const count = await syncNames()

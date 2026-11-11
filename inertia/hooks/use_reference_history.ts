@@ -1,3 +1,4 @@
+import { recordActivity } from './use_activity'
 import { useEffect, useState } from 'react'
 
 type HistoryEntry = { reference: string; kind: 'connections' | 'passage' }
@@ -45,6 +46,11 @@ export default function useReferenceHistory() {
 
   const remember = (reference: string, kind: HistoryEntry['kind']) => {
     const normalized = reference.replace(/–/g, '-')
+    if (kind === 'connections')
+      void recordActivity({
+        event: 'referenceLookups',
+        unique: { kind: 'references', id: normalized },
+      })
     let previous = history
     try {
       previous = readHistory()

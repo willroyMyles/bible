@@ -1688,6 +1688,13 @@ input {
   background: var(--btn);
   color: var(--btn-fg);
 }
+.bible-chapters a[data-read='true'] {
+  background: #e5e5e5;
+  color: #262626;
+}
+.bible-chapters a[data-read='true'][aria-current='page'] {
+  box-shadow: inset 0 0 0 1px #737373;
+}
 .bible-book summary:focus-visible,
 .bible-chapters a:focus-visible,
 .bible-reading a:focus-visible {
@@ -1746,7 +1753,8 @@ input {
   line-height: 1;
 }
 .bible-reading__pagination {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -1763,6 +1771,29 @@ input {
 }
 .bible-reading__pagination a:last-child {
   text-align: right;
+  justify-content: flex-end;
+}
+.bible-reading__mark-read {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font-size: 12px;
+}
+@media (max-width: 480px) {
+  .bible-reading__pagination {
+    gap: 8px;
+  }
+  .bible-reading__pagination a {
+    gap: 4px;
+  }
+  .bible-reading__pagination a > svg {
+    display: none;
+  }
 }
 .bible-reading__pagination small {
   display: block;
@@ -1943,4 +1974,469 @@ input {
   .reference-explorer__target {
     min-height: 44px;
   }
+}
+
+/* Expanded graph layers share the book axis above, including horizontal scrolling. */
+.reference-graph__expansion {
+  position: relative;
+  isolation: isolate;
+}
+.reference-graph__connections {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  pointer-events: none;
+}
+.reference-graph__branch {
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 5;
+  vector-effect: non-scaling-stroke;
+}
+.reference-graph__level {
+  position: absolute;
+  left: 0;
+  right: 0;
+  width: fit-content;
+  max-width: 90%;
+  margin-inline: auto;
+  padding: 6px 14px;
+  text-align: center;
+  background: var(--card);
+}
+.reference-graph__level h3 {
+  display: inline;
+  font-size: 16px;
+  margin-right: 16px;
+}
+.reference-graph__level .il {
+  font-size: 12px;
+}
+.reference-graph__level p {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 6px;
+}
+.reference-graph__node {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  transform: translateX(-50%);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+.reference-graph__node[data-empty] {
+  border-style: dashed;
+  color: var(--muted);
+}
+.reference-graph__node:hover,
+.reference-graph__node:focus-visible {
+  border-color: var(--ink);
+  background: var(--paper);
+}
+.reference-graph__node[aria-current='page'] {
+  background: var(--btn);
+  color: var(--btn-fg);
+  border-color: var(--btn);
+}
+.reference-graph__node:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.reference-graph__node:active {
+  transform: translateX(-50%) scale(0.97);
+}
+@media (max-width: 720px) {
+  .reference-graph__level {
+    left: 0;
+    right: auto;
+    max-width: calc(100vw - 72px);
+    margin-inline: 0;
+    text-align: left;
+  }
+}
+
+/* Passage-linked study atlas: inherit the library's quiet reading surfaces. */
+.atlas {
+  color: var(--ink-2);
+}
+.atlas h2,
+.atlas h3 {
+  color: var(--ink);
+  line-height: 1.3;
+}
+.atlas h2 {
+  font-size: 22px;
+  margin-bottom: 12px;
+}
+.atlas h3 {
+  font-size: 17px;
+  margin: 20px 0 8px;
+}
+.atlas p {
+  max-width: 75ch;
+}
+.atlas a:focus-visible,
+.bible-study-atlas a:focus-visible,
+.atlas summary:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+.atlas .il,
+.atlas-names-link .il,
+.bible-study-atlas .il {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.atlas-muted,
+.atlas-coverage,
+.atlas-map figcaption {
+  color: var(--muted);
+  font-size: 14px;
+}
+.atlas-context {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line-2);
+}
+.atlas-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  border-bottom: 1px solid var(--line-2);
+  margin-bottom: 20px;
+}
+.atlas-tabs a {
+  padding: 14px 0;
+  border-bottom: 2px solid transparent;
+  font-weight: 600;
+}
+.atlas-tabs a[aria-current='page'] {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.atlas-tabs a:hover,
+.atlas-entry-name:hover {
+  color: var(--muted);
+}
+.atlas-coverage {
+  margin: 16px 0 24px;
+}
+.atlas-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px;
+  margin: 20px 0;
+}
+.atlas-controls .field {
+  min-width: 150px;
+  max-width: 100%;
+  font-size: 14px;
+}
+.atlas-controls input,
+.atlas-controls select {
+  min-height: 42px;
+  max-width: 100%;
+  padding: 9px 12px;
+  background: var(--field);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  color: var(--ink);
+  font: inherit;
+}
+.atlas-controls input::placeholder {
+  color: var(--muted);
+}
+.atlas-controls input:focus-visible,
+.atlas-controls select:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.atlas-search {
+  flex: 1;
+}
+.atlas-entry-list {
+  list-style: none;
+  margin-top: 12px;
+}
+.atlas-entry-list > li {
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) 2fr;
+  gap: 24px;
+  padding: 24px 0;
+  border-top: 1px solid var(--line-2);
+}
+.atlas-entry-name {
+  display: inline-block;
+  font-family: var(--serif);
+  font-size: 24px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.atlas-entry-list .atlas-muted {
+  margin-top: 5px;
+}
+.atlas-empty {
+  padding: 40px 0;
+}
+.atlas-empty a {
+  display: inline-block;
+  margin-top: 16px;
+}
+.atlas-provenance {
+  margin-top: 36px;
+  border-top: 1px solid var(--line-2);
+  padding-top: 20px;
+}
+.atlas-provenance summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+.atlas-section {
+  margin-top: 32px;
+}
+.atlas-section > p + p,
+.atlas-article > p + p {
+  margin-top: 12px;
+}
+.atlas-article {
+  max-width: 860px;
+}
+.atlas-lead {
+  font-family: var(--serif);
+  font-size: 24px;
+  line-height: 1.5;
+  margin: 24px 0;
+  color: var(--ink);
+}
+.atlas-article ul {
+  padding-left: 22px;
+}
+.atlas-passages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-top: 12px;
+}
+.atlas-passages a {
+  padding: 4px 0;
+}
+.atlas-source-list {
+  list-style: none;
+  padding: 0 !important;
+}
+.atlas-source-list li {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line-2);
+}
+.atlas-source-list p {
+  margin-top: 8px;
+}
+.atlas-family__branch {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line-2);
+}
+.atlas-family__pair {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.atlas-family__edge {
+  border-bottom: 1px solid var(--muted);
+  padding: 4px 12px;
+  font-size: 14px;
+}
+.atlas-family__pair[data-qualified='true'] .atlas-family__edge {
+  border-bottom-style: dashed;
+}
+.atlas-family__branch > p {
+  margin-top: 12px;
+}
+.atlas-timeline {
+  list-style: none;
+  padding: 0 0 0 24px;
+  margin: 24px 0;
+  border-left: 1px solid var(--line-2);
+}
+.atlas-timeline li {
+  position: relative;
+  padding: 0 0 32px;
+}
+.atlas-timeline li::before {
+  position: absolute;
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ink);
+  left: -29px;
+  top: 7px;
+}
+.atlas-date {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.atlas-timeline h3 {
+  margin-top: 8px;
+}
+.atlas-timeline .atlas-muted {
+  margin-top: 12px;
+}
+.atlas-map {
+  max-width: 740px;
+  margin: 24px 0;
+}
+.atlas-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.atlas-map text {
+  fill: var(--muted);
+  font-size: 14px;
+  font-family: var(--sans);
+}
+.atlas-map .atlas-map__label {
+  fill: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+.atlas-map__background {
+  fill: var(--card);
+  stroke: var(--line-2);
+}
+.atlas-map__grid {
+  stroke: var(--line-2);
+}
+.atlas-map__point {
+  fill: var(--ink);
+}
+.atlas-map__journey {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+.atlas-map figcaption {
+  margin-top: 12px;
+}
+.atlas-place-list {
+  padding-left: 24px;
+}
+.atlas-place-list li {
+  padding: 14px 0;
+}
+.atlas-place-list p {
+  margin-top: 8px;
+}
+.atlas-stops {
+  margin: 16px 0;
+  padding-left: 24px;
+}
+.atlas-stops li {
+  padding: 5px 0;
+}
+.atlas-details > div {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 20px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line-2);
+}
+.atlas-details dt {
+  font-weight: 600;
+}
+.atlas-details dd {
+  overflow-wrap: anywhere;
+}
+.atlas-names-link {
+  margin-bottom: 24px;
+}
+.bible-study-atlas {
+  margin: 24px 0;
+  padding: 16px 0;
+  border-block: 1px solid var(--line-2);
+  font-size: 14px;
+}
+.bible-study-atlas summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.bible-study-atlas p,
+.bible-study-atlas ul {
+  margin: 12px 0;
+}
+.bible-study-atlas ul {
+  padding-left: 20px;
+}
+.bible-study-atlas li {
+  padding: 5px 0;
+}
+@media (max-width: 720px) {
+  .atlas-entry-list > li {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .atlas-tabs {
+    gap: 4px 18px;
+  }
+  .atlas-controls .field {
+    flex: 1 1 100%;
+  }
+  .atlas-controls select,
+  .atlas-controls input {
+    width: 100%;
+  }
+  .atlas-details > div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .atlas-family__pair {
+    gap: 8px;
+  }
+}
+.atlas-family-graph {
+  margin: 24px 0;
+  max-width: 620px;
+}
+.atlas-family-graph svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.atlas-family-graph line {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+.atlas-family-graph .atlas-family-graph__qualified {
+  stroke-dasharray: 5 4;
+}
+.atlas-family-graph rect {
+  fill: var(--card);
+  stroke: var(--line-2);
+}
+.atlas-family-graph text {
+  fill: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+}
+.atlas-family-graph figcaption {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 12px;
 }

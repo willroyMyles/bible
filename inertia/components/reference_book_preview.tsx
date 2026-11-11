@@ -15,6 +15,7 @@ export default function ReferenceBookPreview({
   style,
   pressed,
   label,
+  openOnHover = true,
 }: {
   book: { id: string; name: string }
   scope: ReferenceScope
@@ -25,6 +26,7 @@ export default function ReferenceBookPreview({
   style?: CSSProperties
   pressed?: boolean
   label?: string
+  openOnHover?: boolean
 }) {
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
@@ -132,9 +134,9 @@ export default function ReferenceBookPreview({
         aria-expanded={active ? open : undefined}
         aria-haspopup={active ? 'dialog' : undefined}
         aria-controls={open ? id : undefined}
-        onMouseEnter={show}
+        onMouseEnter={openOnHover ? show : keepOpen}
         onMouseLeave={close}
-        onFocus={show}
+        onFocus={openOnHover ? show : keepOpen}
         onBlur={(event) => {
           if (!panel.current?.contains(event.relatedTarget)) close()
         }}

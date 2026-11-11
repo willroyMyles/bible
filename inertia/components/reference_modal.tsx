@@ -1,3 +1,4 @@
+import { recordActivity } from '~/hooks/use_activity'
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 
@@ -59,9 +60,16 @@ export default function ReferenceModal({
           )
         }
         const data: Chapter = await response.json()
-        if (!controller.signal.aborted) setChapter(data)
+        if (!controller.signal.aborted) {
+          setChapter(data)
+          void recordActivity({
+            event: 'passagePreviews',
+            unique: { kind: 'references', id: reference.replace(/–/g, '-') },
+          })
+        }
       } catch (cause) {
         if (!controller.signal.aborted) {
+          void recordActivity({ event: 'lookupFailures' })
           setError(cause instanceof Error ? cause.message : 'We couldn’t load this chapter.')
         }
       }

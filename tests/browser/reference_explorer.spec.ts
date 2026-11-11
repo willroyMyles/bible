@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 
 for (const view of ['cross', 'graph']) {
-  test(`${view} browses book, chapter and verse connections with clickable hover previews`, async ({
+  test(`${view} browses book, chapter and verse connections with reference previews`, async ({
     browserContext,
     assert,
   }) => {
@@ -20,7 +20,8 @@ for (const view of ['cross', 'graph']) {
       28
     )
     const target = page.getByRole('button', { name: 'References to Deuteronomy', exact: true })
-    await target.hover()
+    if (view === 'graph') await target.click()
+    else await target.hover()
     const tooltip = page.getByRole('dialog', { name: 'References to Deuteronomy', exact: true })
     await tooltip.getByRole('navigation', { name: 'Reference preview pages' }).waitFor()
     await tooltip.hover()
@@ -39,7 +40,8 @@ for (const view of ['cross', 'graph']) {
       .locator(view === 'graph' ? '#graph-title' : '#connections-title')
       .filter({ hasText: 'Matthew 4:4' })
       .waitFor()
-    await target.hover()
+    if (view === 'graph') await target.click()
+    else await target.hover()
     await tooltip.getByRole('link', { name: 'Deuteronomy 8:3', exact: true }).waitFor()
     await tooltip.getByRole('link', { name: 'Deuteronomy 8:3', exact: true }).click()
     const chapter = page.locator('dialog.reference-modal')
@@ -78,14 +80,14 @@ for (const view of ['cross', 'graph']) {
       await page
         .getByRole('button', { name: 'Show connections from Deuteronomy', exact: true })
         .hover()
-      await tooltip.getByRole('link', { name: 'Deuteronomy 8:3', exact: true }).waitFor()
-      await tooltip.getByRole('link', { name: 'Deuteronomy 8:3', exact: true }).click()
-      await chapter.getByRole('heading', { name: 'Deuteronomy 8', exact: true }).waitFor()
-      await page.keyboard.press('Escape')
+      assert.isFalse(await tooltip.isVisible())
+      await target.hover()
+      assert.isFalse(await tooltip.isVisible())
     }
     await page.keyboard.press('Escape')
     await page.getByRole('searchbox', { name: 'Bible verse' }).focus()
     await target.focus()
+    if (view === 'graph') await page.keyboard.press('Enter')
     await tooltip.getByRole('link', { name: 'Deuteronomy 8:3', exact: true }).waitFor()
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Tab')
@@ -94,7 +96,8 @@ for (const view of ['cross', 'graph']) {
     await page.keyboard.press('Escape')
     await page.keyboard.press('Escape')
     await page.getByRole('searchbox', { name: 'Bible verse' }).hover()
-    await target.hover()
+    if (view === 'graph') await target.click()
+    else await target.hover()
     await tooltip.getByRole('link', { name: 'Deuteronomy 8:3', exact: true }).waitFor()
     await page.screenshot({ path: `tmp/reference-explorer-${view}-desktop.png`, fullPage: false })
   })

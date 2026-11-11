@@ -1,0 +1,326 @@
+.family-page {
+  min-width: 0;
+}
+.family-page :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.family-controls {
+  margin-top: 0;
+}
+.family-search {
+  flex: 1;
+}
+.family-shortcuts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0 0 24px;
+  font-size: 13px;
+}
+.family-shortcuts > span,
+.family-muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+.family-shortcuts button {
+  min-height: 32px;
+  border-bottom: 1px solid transparent;
+}
+.family-shortcuts button:hover,
+.family-shortcuts button[aria-pressed='true'] {
+  border-color: var(--ink);
+}
+.family-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 28px;
+  align-items: start;
+}
+.family-diagram {
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.family-diagram__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.family-diagram h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.family-diagram__header p {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
+}
+.family-zoom {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.family-zoom button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r);
+}
+.family-zoom button:hover {
+  background: var(--paper);
+}
+.family-zoom button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.family-zoom output {
+  width: 42px;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.family-viewport {
+  position: relative;
+  height: 500px;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  overscroll-behavior: contain;
+}
+.family-viewport--grabbing,
+.family-viewport--grabbing .family-node {
+  cursor: grabbing;
+}
+.family-canvas {
+  display: block;
+  overflow: hidden;
+}
+.family-edge {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+  stroke: var(--subtle);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.family-edge--lineage {
+  stroke: var(--ink-2);
+  stroke-width: 2;
+  stroke-dasharray: none;
+}
+.family-node {
+  cursor: pointer;
+}
+.family-node rect {
+  fill: var(--card);
+  stroke: var(--line-2);
+  stroke-width: 1.5;
+}
+.family-node text {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.family-node .family-node__meta {
+  fill: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+.family-node:hover rect,
+.family-node:focus-visible rect {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.family-node--selected rect {
+  fill: var(--btn);
+  stroke: var(--btn);
+}
+.family-node--selected text,
+.family-node--selected .family-node__meta {
+  fill: var(--btn-fg);
+}
+.family-diagram__footer {
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+.family-legend {
+  display: block;
+  margin-top: 8px;
+}
+.family-ancestors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.family-ancestors button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 24px;
+}
+.family-details {
+  min-width: 0;
+  padding-top: 4px;
+  overflow-wrap: anywhere;
+}
+.family-details h2 {
+  font-family: var(--serif);
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.2;
+  margin: 8px 0;
+}
+.family-lineage-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.family-detail-text {
+  white-space: pre-line;
+  margin-top: 24px;
+  font-size: 14px;
+  line-height: 1.75;
+}
+.family-fact {
+  margin: 24px 0;
+  font-size: 14px;
+}
+.family-fact h3 {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.family-fact dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+.family-fact dt {
+  color: var(--muted);
+}
+.family-fact dd {
+  font-variant-numeric: tabular-nums;
+}
+.family-fact dl + p {
+  margin-top: 8px;
+  font-size: 12px;
+}
+.family-text-button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 32px;
+  text-align: left;
+}
+.family-text-button:hover {
+  color: var(--muted);
+}
+.family-children {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+}
+.family-results {
+  margin: -4px 0 24px;
+  padding: 16px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--card);
+}
+.family-results > p {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.family-results ul {
+  list-style: none;
+  max-height: 260px;
+  overflow: auto;
+}
+.family-results button {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  justify-content: space-between;
+  padding: 10px 4px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.family-results button:hover {
+  background: var(--paper);
+}
+.family-results button span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.family-source {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line-2);
+  font-size: 13px;
+  color: var(--muted);
+}
+.family-source summary {
+  cursor: pointer;
+  color: var(--ink-2);
+}
+.family-source p {
+  max-width: 75ch;
+  margin-top: 12px;
+}
+@media (max-width: 1100px) {
+  .family-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .family-details {
+    border-top: 1px solid var(--line-2);
+    padding-top: 24px;
+    max-width: 65ch;
+  }
+  .family-details .btn {
+    width: auto;
+  }
+}
+@media (max-width: 600px) {
+  .family-controls {
+    align-items: stretch;
+    gap: 12px;
+  }
+  .family-controls .family-search {
+    flex-basis: 100%;
+  }
+  .family-controls > .btn {
+    align-self: end;
+    height: 42px;
+  }
+  .family-viewport {
+    height: 420px;
+  }
+  .family-diagram__header {
+    padding: 16px;
+  }
+  .family-diagram__footer {
+    padding: 16px;
+  }
+  .family-page .reference-tabs {
+    gap: 20px;
+  }
+}

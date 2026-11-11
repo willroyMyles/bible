@@ -1,7 +1,7 @@
 import type { JSONDataTypes } from '@adonisjs/core/types/transformers'
 import { useState } from 'react'
 import { router } from '@inertiajs/react'
-import { Form } from '@adonisjs/inertia/react'
+import { Form, Link } from '@adonisjs/inertia/react'
 import { BookOpen, RefreshCw, Search } from 'lucide-react'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
@@ -24,7 +24,7 @@ type Props = {
   translation: string | null
 }
 
-function displayValue(value: unknown): string {
+export function displayValue(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—'
   if (Array.isArray(value)) return value.map(displayValue).join('; ')
   if (typeof value === 'object') {
@@ -35,7 +35,7 @@ function displayValue(value: unknown): string {
   return String(value)
 }
 
-function titleCase(value: unknown) {
+export function titleCase(value: unknown) {
   return displayValue(value)
     .replace(/-/g, ' ')
     .replace(/\b\w/g, (letter) => letter.toUpperCase())
@@ -129,6 +129,12 @@ export default function Names(props: Props) {
         </Form>
       }
     >
+      <p className="atlas-names-link">
+        <Link className="il" href="/atlas">
+          Explore the study atlas
+        </Link>{' '}
+        · Cited people, dictionary articles, family connections, maps, and timelines.
+      </p>
       {databaseError ? (
         <div className="panel" role="alert">
           <h2 className="section__title">Names are temporarily unavailable</h2>
@@ -221,7 +227,9 @@ export default function Names(props: Props) {
                     {names.map((record) => (
                       <tr key={record.id}>
                         <th scope="row">
-                          {record.name}
+                          <Link className="il" href={`/names/${record.id}`}>
+                            {record.name}
+                          </Link>
                           {Boolean(record.data.gender || record.data.subtype) && (
                             <span className="names-detail">
                               {[record.data.gender, record.data.subtype]

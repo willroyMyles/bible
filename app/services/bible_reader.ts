@@ -20,6 +20,10 @@ export const bibleBooks = books.map(({ id, name, testament, chapters }) => ({
   chapterCount: chapters.length,
 }))
 
+export const chapterVerseCounts = Object.fromEntries(
+  books.map((book) => [book.id, book.chapters.map((verses) => verses.length)])
+)
+
 function chapterLink(book: BibleBook, chapter: number) {
   return {
     label: `${book.name} ${chapter}`,

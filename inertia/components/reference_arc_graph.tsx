@@ -1,31 +1,31 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import type { graphBooks } from '../../app/services/bible_cross_references.js'
-import ReferenceBookPreview, { type ReferenceScope } from './reference_book_preview'
+import { bookColor, type GraphBook, type GraphEdge } from '../../shared/reference_graph.js'
+import ReferenceGraphExpansion from './reference_graph_expansion'
 
-export type GraphEdge = readonly [source: number, start: number, end: number]
-type Book = (typeof graphBooks)[number]
-
-export function bookColor(index: number) {
-  return `hsl(${Math.round(25 + (index / 65) * 265)} 48% 52%)`
-}
+export type { GraphEdge } from '../../shared/reference_graph.js'
 
 export default function ReferenceArcGraph({
   books,
   edges,
+  allEdges,
+  sourceId,
+  onVerse,
   selectedBook,
   focused,
   onSelectBook,
-  scope,
-  onPreview,
+  selectedChapter,
 }: {
-  books: Book[]
+  books: GraphBook[]
+  allEdges: readonly GraphEdge[]
+  sourceId: number | null
+  onVerse: (reference: string) => void
   edges: readonly GraphEdge[]
   selectedBook: string
   focused: boolean
   onSelectBook: (id: string) => void
-  scope: ReferenceScope
-  onPreview: (reference: string) => void
+  selectedChapter: number | null
 }) {
+  const expandedBook = books.find((entry) => entry.id === selectedBook)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [drawing, setDrawing] = useState(true)
   const [unavailable, setUnavailable] = useState(false)
@@ -118,20 +118,29 @@ export default function ReferenceArcGraph({
           />
           <div className="reference-graph__books" aria-label="Choose a source book">
             {books.map((book, index) => (
-              <ReferenceBookPreview
+              <button
+                type="button"
                 key={book.id}
-                book={book}
-                scope={scope}
-                onPreview={onPreview}
                 style={{ '--book-color': bookColor(index) } as CSSProperties}
-                pressed={selectedBook === book.id}
-                label={`Show connections from ${book.name}`}
-                onSelect={() => onSelectBook(book.id)}
+                aria-pressed={selectedBook === book.id}
+                aria-expanded={selectedBook === book.id}
+                aria-label={`Show connections from ${book.name}`}
+                onClick={() => onSelectBook(book.id)}
               >
                 <span>{book.name}</span>
-              </ReferenceBookPreview>
+              </button>
             ))}
           </div>
+          {expandedBook && (
+            <ReferenceGraphExpansion
+              books={books}
+              book={expandedBook}
+              edges={allEdges}
+              selectedChapter={selectedChapter}
+              sourceId={sourceId}
+              onVerse={onVerse}
+            />
+          )}
           <div className="reference-graph__testaments">
             <span>Old Testament · 39 books</span>
             <span>New Testament · 27 books</span>
@@ -139,9 +148,9 @@ export default function ReferenceArcGraph({
         </div>
       </div>
       <figcaption className="names-meta">
-        Color follows the source book. Books have equal spacing; verses run in order within each
-        book. Each arc lands on the first verse of a linked passage. Scroll horizontally to explore
-        all books.
+        Upper arcs follow the source book’s color and land on the first verse of a linked passage.
+        Below, each line connects a chapter or verse to a referenced book, using that book’s color.
+        Hover or focus a number to trace its connections. Scroll horizontally to explore all books.
       </figcaption>
     </figure>
   )

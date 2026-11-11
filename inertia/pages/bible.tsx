@@ -1,33 +1,39 @@
 import { useRef } from 'react'
 import { Head } from '@inertiajs/react'
 import { Link } from '@adonisjs/inertia/react'
-import { ArrowLeft, ArrowRight, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
+import StudyReader, { type ReaderChapter } from '~/components/study_reader'
+import { passageUrl } from '../../shared/reader_study.js'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
+import type { AtlasSummary } from '../../shared/study_atlas'
+import { useStudy } from '~/hooks/use_study'
 
-type Book = { id: string; name: string; testament: string; chapterCount: number }
-type ChapterLink = { label: string; href: string } | null
-type Props = {
+type Book = {
+  id: string
+  name: string
+  testament: string
+  chapterCount: number
+  chapterVerseCounts: number[]
+}
+type Props = ReaderChapter & {
   books: Book[]
-  selectedBook: Book
-  chapter: number
-  verses: string[]
-  previous: ChapterLink
-  next: ChapterLink
-  verse?: number
-  endVerse?: number
+  studyEntries: AtlasSummary[]
 }
 
-export default function Bible({
-  books,
-  selectedBook,
-  chapter,
-  verses,
-  previous,
-  next,
-  verse,
-  endVerse,
-}: Props) {
+export default function Bible(props: Props) {
+  const { books, selectedBook, chapter, translation, translationName, studyEntries } = props
+  const { data } = useStudy()
+  const readChapters = new Set(
+    data.history
+      .filter((visit) => {
+        const count = books.find((book) => book.id === visit.book)?.chapterVerseCounts[
+          visit.chapter - 1
+        ]
+        return visit.translation === translation && count && new Set(visit.completed).size === count
+      })
+      .map((visit) => `${visit.book}:${visit.chapter}`)
+  )
   const reader = useRef<HTMLElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const showChapter = () => {
@@ -45,7 +51,7 @@ export default function Bible({
         <nav className="bible-books" aria-label="Bible books and chapters">
           <div className="bible-books__header">
             <h2>Books of the Bible</h2>
-            <span>66 books · King James Version</span>
+            <span>66 books · {translationName}</span>
           </div>
           <div className="bible-books__list">
             {['Old Testament', 'New Testament'].map((testament) => (
@@ -74,8 +80,10 @@ export default function Bible({
                           (number) => (
                             <Link
                               key={number}
-                              href={`/bible?book=${book.id}&chapter=${number}`}
+                              href={passageUrl(book.id, number, translation)}
                               aria-label={`${book.name} ${number}`}
+                              data-read={readChapters.has(`${book.id}:${number}`) || undefined}
+                              title={readChapters.has(`${book.id}:${number}`) ? 'Read' : undefined}
                               aria-current={
                                 book.id === selectedBook.id && chapter === number
                                   ? 'page'
@@ -97,82 +105,13 @@ export default function Bible({
           </div>
         </nav>
 
-        <article className="bible-reading" ref={reader} aria-labelledby="chapter-title">
-          <div className="bible-reading__content">
-            <header className="bible-reading__header">
-              <p className="tag">{selectedBook.testament} · KJV</p>
-              <h2 id="chapter-title" ref={heading} tabIndex={-1}>
-                {selectedBook.name} {chapter}
-              </h2>
-              <p>
-                Chapter {chapter} of {selectedBook.chapterCount} · {verses.length} verses
-              </p>
-            </header>
-            <div className="bible-verses">
-              {verses.map((text, index) => (
-                <p
-                  key={`${selectedBook.id}-${chapter}-${index}`}
-                  id={`verse-${index + 1}`}
-                  className={
-                    verse && index + 1 >= verse && index + 1 <= (endVerse ?? verse)
-                      ? 'bible-verse--highlighted'
-                      : undefined
-                  }
-                >
-                  <sup aria-label={`Verse ${index + 1}`}>{index + 1}</sup>
-                  {text}
-                </p>
-              ))}
-            </div>
-            <nav className="bible-reading__pagination" aria-label="Chapter navigation">
-              {previous ? (
-                <Link
-                  href={previous.href}
-                  preserveState
-                  preserveScroll
-                  onSuccess={showChapter}
-                  aria-label={`Previous chapter: ${previous.label}`}
-                >
-                  <ArrowLeft size={16} aria-hidden="true" />
-                  <span>
-                    <small>Previous chapter</small>
-                    {previous.label}
-                  </span>
-                </Link>
-              ) : (
-                <span />
-              )}
-              {next ? (
-                <Link
-                  href={next.href}
-                  preserveState
-                  preserveScroll
-                  onSuccess={showChapter}
-                  aria-label={`Next chapter: ${next.label}`}
-                >
-                  <span>
-                    <small>Next chapter</small>
-                    {next.label}
-                  </span>
-                  <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-              ) : (
-                <span />
-              )}
-            </nav>
-            <p className="bible-reading__source">
-              King James Version · Text from{' '}
-              <a
-                className="il"
-                href="https://github.com/aruljohn/Bible-kjv"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Bible KJV
-              </a>
-            </p>
-          </div>
-        </article>
+        <StudyReader
+          key={`${selectedBook.id}:${chapter}:${translation}:${props.verse ?? ''}`}
+          chapter={props}
+          studyEntries={studyEntries}
+          readerRef={reader}
+          headingRef={heading}
+        />
       </div>
     </Page>
   )

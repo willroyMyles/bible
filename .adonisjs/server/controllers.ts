@@ -4,8 +4,12 @@
  */
 
 export const controllers = {
+  Atlas: () => import('#controllers/atlas_controller'),
   Bible: () => import('#controllers/bible_controller'),
+  Concordance: () => import('#controllers/concordance_controller'),
   CrossReferences: () => import('#controllers/cross_references_controller'),
+  Dashboard: () => import('#controllers/dashboard_controller'),
+  FamilyTree: () => import('#controllers/family_tree_controller'),
   Names: () => import('#controllers/names_controller'),
   References: () => import('#controllers/references_controller'),
 }

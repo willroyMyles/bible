@@ -10,6 +10,7 @@ export default function ReferenceExplorer({
   onPreview,
   onVerse,
   showBooks = false,
+  showHierarchy = true,
 }: {
   selection: Selection
   query: string
@@ -17,6 +18,7 @@ export default function ReferenceExplorer({
   onPreview: (reference: string) => void
   onVerse: (reference: string) => void
   showBooks?: boolean
+  showHierarchy?: boolean
 }) {
   const { books, selectedBook, selectedChapter, chapterVerses, connectedBooks } = selection
   const book = books.find((entry) => entry.id === selectedBook)
@@ -48,56 +50,60 @@ export default function ReferenceExplorer({
       )}
       {book && (
         <>
-          <div className="reference-explorer__heading">
-            <h3>{book.name} · Chapters</h3>
-            <Link className="il" href={href(book.id)} preserveScroll>
-              All chapters
-            </Link>
-          </div>
-          <nav className="reference-explorer__numbers" aria-label={`${book.name} chapters`}>
-            {Array.from({ length: book.chapterCount }, (_, index) => (
-              <Link
-                key={index}
-                href={href(book.id, index + 1)}
-                preserveScroll
-                aria-label={`${book.name} chapter ${index + 1}`}
-                aria-current={selectedChapter === index + 1 ? 'page' : undefined}
-              >
-                {index + 1}
-              </Link>
-            ))}
-          </nav>
-          {selectedChapter && (
+          {showHierarchy && (
             <>
               <div className="reference-explorer__heading">
-                <h3>
-                  {book.name} {selectedChapter} · Verses
-                </h3>
-                <Link className="il" href={href(book.id, selectedChapter)} preserveScroll>
-                  All verses
+                <h3>{book.name} · Chapters</h3>
+                <Link className="il" href={href(book.id)} preserveScroll>
+                  All chapters
                 </Link>
               </div>
-              <nav
-                className="reference-explorer__numbers"
-                aria-label={`${book.name} ${selectedChapter} verses`}
-              >
-                {chapterVerses.map((text, index) => {
-                  const reference = `${book.name} ${selectedChapter}:${index + 1}`
-                  return (
-                    <Link
-                      key={index}
-                      href={href(book.id, selectedChapter, index + 1)}
-                      preserveScroll
-                      title={text}
-                      aria-label={reference}
-                      aria-current={query === reference ? 'page' : undefined}
-                      onClick={() => onVerse(reference)}
-                    >
-                      {index + 1}
-                    </Link>
-                  )
-                })}
+              <nav className="reference-explorer__numbers" aria-label={`${book.name} chapters`}>
+                {Array.from({ length: book.chapterCount }, (_, index) => (
+                  <Link
+                    key={index}
+                    href={href(book.id, index + 1)}
+                    preserveScroll
+                    aria-label={`${book.name} chapter ${index + 1}`}
+                    aria-current={selectedChapter === index + 1 ? 'page' : undefined}
+                  >
+                    {index + 1}
+                  </Link>
+                ))}
               </nav>
+              {selectedChapter && (
+                <>
+                  <div className="reference-explorer__heading">
+                    <h3>
+                      {book.name} {selectedChapter} · Verses
+                    </h3>
+                    <Link className="il" href={href(book.id, selectedChapter)} preserveScroll>
+                      All verses
+                    </Link>
+                  </div>
+                  <nav
+                    className="reference-explorer__numbers"
+                    aria-label={`${book.name} ${selectedChapter} verses`}
+                  >
+                    {chapterVerses.map((text, index) => {
+                      const reference = `${book.name} ${selectedChapter}:${index + 1}`
+                      return (
+                        <Link
+                          key={index}
+                          href={href(book.id, selectedChapter, index + 1)}
+                          preserveScroll
+                          title={text}
+                          aria-label={reference}
+                          aria-current={query === reference ? 'page' : undefined}
+                          onClick={() => onVerse(reference)}
+                        >
+                          {index + 1}
+                        </Link>
+                      )
+                    })}
+                  </nav>
+                </>
+              )}
             </>
           )}
           <div className="reference-explorer__heading">
@@ -107,7 +113,8 @@ export default function ReferenceExplorer({
             </span>
           </div>
           <p className="names-meta">
-            Hover or select a referenced book, then choose a reference to read its verses.
+            {view === 'graph' ? 'Select' : 'Hover or select'} a referenced book, then choose a
+            reference to read its verses.
           </p>
           <div className="reference-explorer__choices" aria-label="Referenced books">
             {connectedBooks.map((target) => (
@@ -116,6 +123,7 @@ export default function ReferenceExplorer({
                 book={target}
                 scope={{ query, selectedBook, selectedChapter }}
                 onPreview={onPreview}
+                openOnHover={view !== 'graph'}
                 className="reference-explorer__target"
               >
                 {target.name}{' '}

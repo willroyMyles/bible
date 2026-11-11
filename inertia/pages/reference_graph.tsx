@@ -204,14 +204,13 @@ export default function ReferenceGraph({
             key={`${query}-${selectedBook}-${selectedChapter}`}
             books={books}
             edges={visibleEdges}
+            allEdges={error ? [] : edges}
+            sourceId={sourceId}
+            onVerse={(reference) => remember(reference, 'connections')}
             selectedBook={selectedBook}
             focused={sourceId !== null}
             onSelectBook={selectBook}
-            scope={{ query, selectedBook, selectedChapter }}
-            onPreview={(reference) => {
-              remember(reference, 'passage')
-              setPreview(reference)
-            }}
+            selectedChapter={selectedChapter}
           />
         ) : (
           <div className="reference-atlas__loading" role="status">
@@ -230,6 +229,7 @@ export default function ReferenceGraph({
         selection={{ books, selectedBook, selectedChapter, chapterVerses, connectedBooks }}
         query={query}
         view="graph"
+        showHierarchy={false}
         onVerse={(reference) => remember(reference, 'connections')}
         onPreview={(reference) => {
           remember(reference, 'passage')
@@ -322,8 +322,8 @@ export default function ReferenceGraph({
         </section>
       ) : (
         <p className="reference-graph-guide">
-          Choose a book along the bottom to isolate its outgoing connections. Search any single
-          verse to map its references and read the connected passages.
+          Choose a book to expand its chapters beneath the graph, then choose a chapter to expand
+          its verses. Trace their lines back to the books they reference.
         </p>
       )}
       <p className="reference-note">
