@@ -1,4 +1,5 @@
 import { bookCatalog } from './bible_catalog.js'
+import { thiagobodrukTranslations } from './thiagobodruk_translations.js'
 
 export const translations = [
   { code: 'kjv', name: 'King James Version' },
@@ -10,8 +11,17 @@ export const translations = [
   { code: 'lsv', name: 'Literal Standard Version' },
   { code: 'ylt', name: 'Young’s Literal Translation' },
   { code: 'darby', name: 'Darby Bible' },
+  ...thiagobodrukTranslations,
 ] as const
 export type Translation = (typeof translations)[number]['code']
+export const translationSourceUrl = (code: Translation) => {
+  const imported = thiagobodrukTranslations.find((entry) => entry.code === code)
+  return imported
+    ? `https://github.com/thiagobodruk/bible/blob/4c8b8a4a7bd75fee381e1b55523b152191d6a1a5/json/${imported.sourceCode}.json`
+    : code === 'kjv'
+      ? 'https://github.com/aruljohn/Bible-kjv'
+      : 'https://github.com/DaveWyborn/scripture-scribbles'
+}
 export const highlightColors = {
   yellow: '#f5d66f',
   green: '#a9d4a1',
@@ -127,8 +137,19 @@ export type ReadingVisit = {
   completed: number[]
   updatedAt: string
 }
+export type NotebookPage = {
+  id: string
+  title: string
+  text: string
+  tags: string[]
+  color: Highlight | ''
+  source: { title: string; href: string }
+  updatedAt: string
+}
+
 export type StudyData = {
   schema: 1
+  notebook: NotebookPage[]
   preferences: ReaderPreferences
   sets: string[]
   activeSet: string
@@ -140,6 +161,7 @@ export type StudyData = {
 }
 export const emptyStudy = (): StudyData => ({
   schema: 1,
+  notebook: [],
   preferences: { ...defaultPreferences },
   sets: ['Study', 'Church', 'Home Group', 'Personal'],
   activeSet: 'Study',
@@ -220,6 +242,29 @@ export function parseStudyBackup(value: unknown): StudyData {
     const b = bookCatalog.find((book) => book.id === v.book)
     return b && integer(v.chapter, 1, b.chapters) && isTranslation(v.translation)
   }
+  // Older schema-1 backups remain compatible with the global notebook.
+  const notebook = value.notebook === undefined ? [] : value.notebook
+  if (
+    !list(notebook, 50000) ||
+    !notebook.every(
+      (page) =>
+        obj(page) &&
+        str(page.id, 100) &&
+        page.id &&
+        str(page.title, 300) &&
+        str(page.text, 100000) &&
+        (page.color === '' || Object.hasOwn(highlightColors, String(page.color))) &&
+        list(page.tags, 100) &&
+        page.tags.every((tag) => str(tag, 60) && tag.trim().length > 0) &&
+        obj(page.source) &&
+        str(page.source.title, 300) &&
+        str(page.source.href, 2000) &&
+        /^\/(?!\/)[^\s\\]*$/.test(page.source.href) &&
+        date(page.updatedAt)
+    ) ||
+    new Set(notebook.map((page) => (page as NotebookPage).id)).size !== notebook.length
+  )
+    return fail()
   // Schema-1 notebooks created before Q&A have no questions collection.
   const questions = value.questions === undefined ? [] : value.questions
   if (
@@ -311,6 +356,7 @@ export function parseStudyBackup(value: unknown): StudyData {
     return fail()
   // JSON roundtrip strips prototypes; the explicit preference keys prevent style injection.
   const data = JSON.parse(JSON.stringify(value)) as StudyData
+  data.notebook = JSON.parse(JSON.stringify(notebook)) as NotebookPage[]
   data.questions = JSON.parse(JSON.stringify(questions)) as StudyQuestion[]
   data.preferences = Object.fromEntries(
     Object.keys(defaultPreferences).map((key) => [key, p[key]])
@@ -363,6 +409,7 @@ export function mergeStudyBackup(current: StudyData, incoming: StudyData): Study
         tags: a.tags.map((t) => names.get(t.toLowerCase())!),
       }))
     ),
+    notebook: merge(current.notebook, incoming.notebook),
     sermons: merge(current.sermons, incoming.sermons),
     questions: merge(current.questions, incoming.questions).map((question) => ({
       ...question,

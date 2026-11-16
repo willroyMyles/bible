@@ -1,0 +1,33 @@
+Online Bible resources — Free Use Bible API / AO Lab
+https://bible.helloao.org/docs/guide/
+Official SDK: free-use-bible-api 1.16.0 (MIT; helloao-sdk.txt).
+
+The SDK license does not replace the individual licenses of translations,
+commentaries, audio recordings, or datasets. The reader retains source names,
+publisher URLs, license URLs, license notes, and supplied license notices.
+Text is rendered with plain-text verse cards and adapted formatting.
+Resources are fetched on demand, not imported into the bundled Bible collection.
+
+Test fixtures in tests/fixtures/helloao/ are excerpts of public API responses
+retrieved November 14, 2026. Verse content is limited to John 3:1, 3:3, and 3:16;
+metadata and chapter headings/notes are retained for adapter tests.
+
+Berean Standard Bible / Berean Standard Bible Interlinear
+https://berean.bible/ and https://berean.bible/terms.htm
+Public domain. Interlinear data was converted by AO Lab to its API format.
+Sources:
+https://bible.helloao.org/api/BSB/JHN/3.json
+https://bible.helloao.org/api/d/bsb-interlinear/JHN/3.json
+
+Tyndale Open Study Notes — Tyndale House Publishers
+https://tyndaleopenresources.com/
+Creative Commons Attribution-ShareAlike 4.0 International
+https://creativecommons.org/licenses/by-sa/4.0/
+The commentary fixture and its adaptations are distributed under CC BY-SA 4.0.
+AO Lab converted the XML formatting to JSON; the fixture selects three verse
+entries and removes the book introduction. The reader displays plain text.
+Source: https://bible.helloao.org/api/c/tyndale/JHN/3.json
+
+Translation catalog fixture: selected BSB and New Arabic Version metadata from
+https://bible.helloao.org/api/available_translations.json
+No New Arabic Version Scripture text is included in the fixture.

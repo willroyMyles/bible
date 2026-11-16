@@ -5,12 +5,25 @@ import { GitFork, Network, ArrowUp, RotateCcw } from 'lucide-react'
 import Page from '~/components/page'
 import FamilyTreeCanvas from '~/components/family_tree_canvas'
 import AppLayout from '~/layouts/app'
-import { familyBranch, layoutFamily, type FamilyPerson } from '../../shared/family_tree.js'
+import {
+  familyBranch,
+  layoutFamily,
+  type FamilyPerson,
+  type FamilyPersonDetails,
+} from '../../shared/family_tree.js'
 import '~/css/family_tree.css'
 
-export default function FamilyTree({ people, view }: { people: FamilyPerson[]; view: string }) {
-  const [rootId, setRootId] = useState(people[0].id)
-  const [selectedId, setSelectedId] = useState(people[0].id)
+export default function FamilyTree({
+  people,
+  view,
+  person: initialPerson,
+}: {
+  people: FamilyPersonDetails[]
+  view: string
+  person: string
+}) {
+  const [rootId, setRootId] = useState(initialPerson)
+  const [selectedId, setSelectedId] = useState(initialPerson)
   const [generations, setGenerations] = useState(4)
   const [search, setSearch] = useState('')
   const [resetVersion, setResetVersion] = useState(0)
@@ -264,6 +277,31 @@ export default function FamilyTree({ people, view }: { people: FamilyPerson[]; v
             {selected.sourceClass.includes('messianicLine') && (
               <p className="family-lineage-label">Messianic lineage in source</p>
             )}
+            <div className="family-fact">
+              <h3>Name meaning</h3>
+              {selected.nameMeanings.length ? (
+                selected.nameMeanings.map((meaning) => (
+                  <div key={meaning.name}>
+                    <p>
+                      {meaning.name !== selected.name && <strong>{meaning.name}: </strong>}
+                      {meaning.text}
+                    </p>
+                    <p className="family-muted">
+                      {meaning.sources.map((url, index) => (
+                        <span key={url}>
+                          {index > 0 && ' · '}
+                          <a className="il" href={url} target="_blank" rel="noreferrer">
+                            {index === 0 ? 'Behind the Name' : `Related entry ${index}`}
+                          </a>
+                        </span>
+                      ))}
+                    </p>
+                  </div>
+                ))
+              ) : (
+                <p className="family-muted">No verified name meaning available.</p>
+              )}
+            </div>
             <p className="family-detail-text">
               {selected.detail || 'No additional notes in the source.'}
             </p>

@@ -81,3 +81,27 @@ export function readReference(reference: unknown) {
   }
   return { ...chapter, verse, endVerse }
 }
+
+/** A bounded preview of full-text matches; the canonical text stays server-side. */
+export function searchScripture(query: string, limit = 6) {
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const results: { book: string; chapter: number; verse: number; label: string; text: string }[] =
+    []
+  for (const book of books) {
+    for (const [c, verses] of book.chapters.entries()) {
+      for (const [v, text] of verses.entries()) {
+        if (terms.every((term) => text.toLowerCase().includes(term))) {
+          results.push({
+            book: book.id,
+            chapter: c + 1,
+            verse: v + 1,
+            label: `${book.name} ${c + 1}:${v + 1}`,
+            text,
+          })
+          if (results.length === limit) return results
+        }
+      }
+    }
+  }
+  return results
+}

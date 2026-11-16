@@ -25,6 +25,10 @@ export type FamilyPerson = {
   spouse: string
 }
 
+export type FamilyPersonDetails = FamilyPerson & {
+  nameMeanings: { name: string; text: string; sources: string[] }[]
+}
+
 export function normalizeFamilyTree(source: FamilySource): FamilyPerson[] {
   const people: FamilyPerson[] = []
   function visit(node: FamilySource, id: string, parentId: string | null, generation: number) {

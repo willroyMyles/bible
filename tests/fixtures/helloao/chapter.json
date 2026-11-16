@@ -1,0 +1,235 @@
+{
+  "translation": {
+    "id": "BSB",
+    "name": "Berean Standard Bible",
+    "website": "https://berean.bible/",
+    "licenseUrl": "https://berean.bible/",
+    "license": {
+      "attribution": "not-required",
+      "commercialUse": "allowed",
+      "derivatives": "allowed",
+      "copyleft": false,
+      "publicDomain": true
+    },
+    "shortName": "BSB",
+    "englishName": "Berean Standard Bible",
+    "language": "eng",
+    "textDirection": "ltr",
+    "sha256": "788081b7dabf8ec026509b367254d8f2ba112314f2e8eaaeec8d96fa23a00fc9",
+    "availableFormats": [
+      "json"
+    ],
+    "listOfBooksApiLink": "/api/BSB/books.json",
+    "completeTranslationApiLink": "/api/BSB/complete.json",
+    "simpleCompleteTranslationApiLink": "/api/BSB/complete.simple.json",
+    "numberOfBooks": 66,
+    "totalNumberOfChapters": 1189,
+    "totalNumberOfVerses": 31086,
+    "languageName": "English",
+    "languageEnglishName": "English"
+  },
+  "book": {
+    "id": "JHN",
+    "translationId": "BSB",
+    "name": "John",
+    "commonName": "John",
+    "title": "John",
+    "order": 43,
+    "numberOfChapters": 21,
+    "sha256": "11803d3a027543da982eef5a12a7f0e8d78f609fdeb2f238b078cb35047aad27",
+    "firstChapterNumber": 1,
+    "firstChapterApiLink": "/api/BSB/JHN/1.json",
+    "firstChapterReference": {
+      "translationId": "BSB",
+      "book": "JHN",
+      "chapter": 1
+    },
+    "lastChapterNumber": 21,
+    "lastChapterApiLink": "/api/BSB/JHN/21.json",
+    "lastChapterReference": {
+      "translationId": "BSB",
+      "book": "JHN",
+      "chapter": 21
+    },
+    "totalNumberOfVerses": 878
+  },
+  "chapter": {
+    "number": 3,
+    "content": [
+      {
+        "type": "heading",
+        "content": [
+          "Jesus and Nicodemus"
+        ]
+      },
+      {
+        "type": "verse",
+        "number": 1,
+        "content": [
+          "Now there was a man of the Pharisees named Nicodemus, a leader of the Jews."
+        ]
+      },
+      {
+        "type": "verse",
+        "number": 3,
+        "content": [
+          "Jesus replied, “Truly, truly, I tell you, no one can see the kingdom of God unless he is born again.",
+          {
+            "noteId": 13
+          },
+          "”"
+        ]
+      },
+      {
+        "type": "verse",
+        "number": 16,
+        "content": [
+          "For God so loved the world that He gave His one and only",
+          {
+            "noteId": 17
+          },
+          "Son, that everyone who believes in Him shall not perish but have eternal life."
+        ]
+      },
+      {
+        "type": "heading",
+        "content": [
+          "John’s Testimony about Jesus"
+        ]
+      }
+    ],
+    "footnotes": [
+      {
+        "noteId": 13,
+        "caller": "+",
+        "text": "Or born from above; also in verse 7.",
+        "reference": {
+          "chapter": 3,
+          "verse": 3
+        }
+      },
+      {
+        "noteId": 14,
+        "caller": "+",
+        "text": "The Greek word for you is plural; also in verse 12.",
+        "reference": {
+          "chapter": 3,
+          "verse": 7
+        }
+      },
+      {
+        "noteId": 15,
+        "caller": "+",
+        "text": "BYZ and TR include who is in heaven.",
+        "reference": {
+          "chapter": 3,
+          "verse": 13
+        }
+      },
+      {
+        "noteId": 16,
+        "caller": "+",
+        "text": "Or everyone who believes may have eternal life in Him.",
+        "reference": {
+          "chapter": 3,
+          "verse": 15
+        }
+      },
+      {
+        "noteId": 17,
+        "caller": "+",
+        "text": "Or only begotten or unique; also in verse 18",
+        "reference": {
+          "chapter": 3,
+          "verse": 16
+        }
+      },
+      {
+        "noteId": 18,
+        "caller": "+",
+        "text": "Some translators close this quotation after verse 15.",
+        "reference": {
+          "chapter": 3,
+          "verse": 21
+        }
+      },
+      {
+        "noteId": 19,
+        "caller": "+",
+        "text": "TR and the Jews",
+        "reference": {
+          "chapter": 3,
+          "verse": 25
+        }
+      },
+      {
+        "noteId": 20,
+        "caller": "+",
+        "text": "Tischendorf The One comes from heaven.",
+        "reference": {
+          "chapter": 3,
+          "verse": 31
+        }
+      },
+      {
+        "noteId": 21,
+        "caller": "+",
+        "text": "Some translators close this quotation after verse 30.",
+        "reference": {
+          "chapter": 3,
+          "verse": 36
+        }
+      }
+    ]
+  },
+  "thisChapterLink": "/api/BSB/JHN/3.json",
+  "thisChapterReference": {
+    "translationId": "BSB",
+    "book": "JHN",
+    "chapter": 3
+  },
+  "thisChapterAudioLinks": {
+    "david": "https://audio.bible.helloao.org/api/BSB/JHN/3/audio/david.mp3",
+    "hays": "https://audio.bible.helloao.org/api/BSB/JHN/3/audio/hays.mp3",
+    "souer": "https://audio.bible.helloao.org/api/BSB/JHN/3/audio/souer.mp3"
+  },
+  "nextChapterApiLink": "/api/BSB/JHN/4.json",
+  "nextChapterReference": {
+    "translationId": "BSB",
+    "book": "JHN",
+    "chapter": 4
+  },
+  "nextChapterAudioLinks": {
+    "david": "https://audio.bible.helloao.org/api/BSB/JHN/4/audio/david.mp3",
+    "hays": "https://audio.bible.helloao.org/api/BSB/JHN/4/audio/hays.mp3",
+    "souer": "https://audio.bible.helloao.org/api/BSB/JHN/4/audio/souer.mp3"
+  },
+  "previousChapterApiLink": "/api/BSB/JHN/2.json",
+  "previousChapterReference": {
+    "translationId": "BSB",
+    "book": "JHN",
+    "chapter": 2
+  },
+  "previousChapterAudioLinks": {
+    "david": "https://audio.bible.helloao.org/api/BSB/JHN/2/audio/david.mp3",
+    "hays": "https://audio.bible.helloao.org/api/BSB/JHN/2/audio/hays.mp3",
+    "souer": "https://audio.bible.helloao.org/api/BSB/JHN/2/audio/souer.mp3"
+  },
+  "thisChapterAudioTimings": {
+    "david": "/api/BSB/JHN/3.david.audioTimings.json",
+    "hays": "/api/BSB/JHN/3.hays.audioTimings.json",
+    "souer": "/api/BSB/JHN/3.souer.audioTimings.json"
+  },
+  "nextChapterAudioTimings": {
+    "david": "/api/BSB/JHN/4.david.audioTimings.json",
+    "hays": "/api/BSB/JHN/4.hays.audioTimings.json",
+    "souer": "/api/BSB/JHN/4.souer.audioTimings.json"
+  },
+  "previousChapterAudioTimings": {
+    "david": "/api/BSB/JHN/2.david.audioTimings.json",
+    "hays": "/api/BSB/JHN/2.hays.audioTimings.json",
+    "souer": "/api/BSB/JHN/2.souer.audioTimings.json"
+  },
+  "numberOfVerses": 36,
+  "simpleChapterApiLink": "/api/BSB/JHN/3.simple.json"
+}

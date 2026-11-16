@@ -38,4 +38,10 @@ router.use([
   () => import('@adonisjs/core/bodyparser_middleware'),
   () => import('@adonisjs/session/session_middleware'),
   () => import('@adonisjs/shield/shield_middleware'),
+  () => import('#middleware/account_middleware'),
 ])
+
+export const middleware = router.named({
+  account: () => import('#middleware/require_account_middleware'),
+  accountAttempt: () => import('#middleware/account_attempt_middleware'),
+})

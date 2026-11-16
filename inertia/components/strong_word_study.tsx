@@ -9,6 +9,12 @@ export type WordSelection = {
   phrase: string
   reference: string
   source?: StrongVerse
+  origin?: 'interlinear'
+  word?: {
+    transliteration: string | null
+    gloss: string | null
+    parsing: string | null
+  }
 }
 
 export function StrongVerseText({
@@ -17,12 +23,14 @@ export function StrongVerseText({
   reference,
   onSelect,
   renderText = (value) => value,
+  excludedSpans = [],
 }: {
   text: string
   data?: StrongVerse
   reference: string
   onSelect: (selection: WordSelection) => void
   renderText?: (text: string, offset: number) => ReactNode
+  excludedSpans?: { start: number; end: number }[]
 }) {
   if (!data) return <>{renderText(text, 0)}</>
   if (data.spans === null)
@@ -38,7 +46,10 @@ export function StrongVerseText({
         </button>
       </>
     )
-  const spans = data.spans
+  const spans = data.spans.filter(
+    (span) =>
+      !excludedSpans.some((excluded) => span.start < excluded.end && span.end > excluded.start)
+  )
   return (
     <>
       {spans.map((span, index) => {
@@ -144,13 +155,24 @@ export function StrongWordModal({
       <div className="strong-modal-body">
         <header>
           <div>
-            <p className="tag">{selection.reference} · KJV</p>
+            <p className="tag">
+              {selection.reference} ·{' '}
+              {selection.origin === 'interlinear' ? 'Berean interlinear' : 'KJV'}
+            </p>
             <h2 id="strong-modal-title">{selection.phrase}</h2>
           </div>
           <button type="button" className="btn btn--secondary" onClick={onClose}>
             Close word study
           </button>
         </header>
+        {selection.word && (
+          <section className="strong-source-wording" aria-label="Word in this verse">
+            <h3>Word in this verse</h3>
+            {selection.word.transliteration && <p>{selection.word.transliteration}</p>}
+            <p>Berean gloss: {selection.word.gloss || 'Not separately translated'}</p>
+            {selection.word.parsing && <p>Grammar: {selection.word.parsing}</p>}
+          </section>
+        )}
         {selection.source && (
           <section className="strong-source-wording" aria-label="CrossWire source wording">
             <p>
@@ -187,7 +209,10 @@ export function StrongWordModal({
           <StrongEntryDetails key={entry.id} entry={entry} passage={selection.reference} link />
         ))}
         <p className="strong-muted">
-          Strong’s dictionaries · Open Scriptures. Verse tags · CrossWire KJV.{' '}
+          Historical dictionary · Open Scriptures. Word senses · STEPBible.{' '}
+          {selection.origin === 'interlinear'
+            ? 'Word tags · Berean interlinear via Free Use Bible API.'
+            : 'Verse tags · CrossWire KJV.'}{' '}
           <a className="il" href="/licenses/strongs-sources.txt">
             Source notices
           </a>

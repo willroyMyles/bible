@@ -1,0 +1,64 @@
+{
+  "repository": "https://github.com/robertrouse/theographic-bible-metadata",
+  "commit": "8100f4704f1284e179e01011f3b062f7d7ec6788",
+  "license": "CC-BY-SA-4.0",
+  "inputs": {
+    "json/books.json": {
+      "sha256": "fdaebcc53eff498e52b161be67bbc278a619cdcab843a439202d89388affd99a",
+      "records": 66
+    },
+    "json/verses.json": {
+      "sha256": "23fb96309b34edd14b510d86e1dcc6fc0c4e3d68979d62d651f339c3449d0ab0",
+      "records": 31102
+    },
+    "json/people.json": {
+      "sha256": "12dc359f0892d1a706a9d0b597c82d6cb8e7bde2137d729459804b8fd33ce450",
+      "records": 3067
+    },
+    "json/places.json": {
+      "sha256": "504c6746465a7788873a2e7fa9d7fdfc5250677e386960f0aad3748cb315d50e",
+      "records": 1296
+    },
+    "json/events.json": {
+      "sha256": "ae4aaf00cb7bc7d604d02f6e06e6d690454610443596f014a769456cae5462eb",
+      "records": 450
+    },
+    "json/easton.json": {
+      "sha256": "eb114e7a2f6e5d8224aac8593e7c76bd27aa6eca6ba34209028862ec91bc265a",
+      "records": 6519
+    },
+    "json/peopleGroups.json": {
+      "sha256": "fcda249cb8b122919e22d1d1d3aa5760237832ac300507ca34e4311d4ae940fb",
+      "records": 23
+    }
+  },
+  "outputSha256": "698b5d748859e0496c71e0504e48f105c2dc8f09115bcd7caa265b5e8f1dc6b3",
+  "counts": {
+    "entities": 4363,
+    "relationships": 2377,
+    "events": 450
+  },
+  "crosswalk": {
+    "reccdFYIq50NyxNej": "abraham",
+    "rechda7WMDuW1jBTq": "sarah",
+    "recqIoG1fkaNWJ1y0": "isaac",
+    "recZb9e7YIG9qh2qX": "rebekah",
+    "recsU2ZSdzBvDqzgI": "jacob",
+    "rechuDYJoK32gmrME": "joseph-patriarch",
+    "recz2xTRGz9XZD6dT": "joseph-mary",
+    "recnheSkryxih4g9J": "mary-jesus",
+    "recgkFqZovgbr3pAi": "jesus",
+    "rec2g4pDxdGNNM4A3": "elizabeth",
+    "recjNRR60PAuFtjha": "moses",
+    "recv0dAY2ULzJ687g": "aaron",
+    "recTMYikvzJ27cDlA": "nebuchadnezzar",
+    "recU1v1l7ZuJsuK0g": "augustus",
+    "rec81f3wE4gATsRRE": "bethlehem-judah",
+    "recsyolL81TBx45nu": "bethlehem-zebulun",
+    "recmRfnw4XzPBH9jc": "nazareth",
+    "recL1WV82pXaRBQ59": "jerusalem",
+    "recmL1lWBqWP3mAq3": "galilee",
+    "rec5Yu6987dc60uKz": "sinai"
+  },
+  "transformations": "Resolved record IDs, mapped OSIS references to bundled KJV, compacted contiguous verses, stripped dictionary Markdown links for plain-text rendering, converted astronomical years to BCE/CE, retained record-level quality warnings, and withheld disputed/invalid/unlocated coordinates. Curated articles and relationships take precedence at runtime. No automatic name matching."
+}

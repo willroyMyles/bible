@@ -40,6 +40,8 @@ test('KJV word study preserves text, opens multiple entries and restores keyboar
   await loved.click()
   const modal = page.getByRole('dialog')
   await modal.getByRole('link', { name: 'Explore G25 occurrences' }).waitFor()
+  await modal.getByRole('heading', { name: 'STEPBible word senses' }).waitFor()
+  await modal.getByText('to love', { exact: false }).first().waitFor()
   await page.screenshot({ path: 'tmp/strongs-word-desktop.png' })
   await page.keyboard.press('Escape')
   assert.isTrue(
@@ -49,10 +51,10 @@ test('KJV word study preserves text, opens multiple entries and restores keyboar
   )
   await page
     .locator('#verse-16')
-    .getByRole('button', { name: 'Study God: G3588, G2316', exact: true })
+    .getByRole('button', { name: 'Study the world: G3588, G2889', exact: true })
     .click()
   await modal.getByRole('link', { name: 'Explore G3588 occurrences' }).waitFor()
-  await modal.getByRole('link', { name: 'Explore G2316 occurrences' }).waitFor()
+  await modal.getByRole('link', { name: 'Explore G2889 occurrences' }).waitFor()
   await page.setViewportSize({ width: 390, height: 844 })
   assert.isTrue(
     await page.evaluate<boolean>('document.documentElement.scrollWidth <= window.innerWidth')
@@ -66,6 +68,29 @@ test('KJV word study preserves text, opens multiple entries and restores keyboar
   await page.getByLabel('Translation', { exact: true }).selectOption('web')
   await page.getByLabel('Strong’s word study', { exact: true }).waitFor({ state: 'detached' })
   assert.equal(await page.getByLabel('Strong’s word study', { exact: true }).count(), 0)
+})
+
+test('STEPBible senses and additional entries are available locally on narrow screens', async ({
+  browserContext,
+  assert,
+}) => {
+  const page = await browserContext.visit('/concordance?id=H1254')
+  await page.getByText('to fatten', { exact: false }).first().click()
+  await page
+    .locator('.strong-sense[open]')
+    .getByText('Part of speech: V', { exact: true })
+    .waitFor()
+  await page.getByRole('link', { name: 'Attribution & changes', exact: true }).waitFor()
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert.isTrue(
+    await page.evaluate<boolean>('document.documentElement.scrollWidth <= window.innerWidth')
+  )
+  await page.screenshot({ path: 'tmp/stepbible-senses-mobile.png', fullPage: true })
+  await page.getByLabel('Word or Strong’s number').fill('G6000')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await page.getByRole('link', { name: /G6000.*ἀγγέλλω/ }).click()
+  await page.getByText('No matches in our KJV tagging', { exact: false }).waitFor()
+  await page.getByText('to report', { exact: false }).first().waitFor()
 })
 
 test('different KJV wording opens explicit source phrases without guessed inline links', async ({

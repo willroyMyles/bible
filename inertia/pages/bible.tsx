@@ -6,8 +6,9 @@ import StudyReader, { type ReaderChapter } from '~/components/study_reader'
 import { passageUrl } from '../../shared/reader_study.js'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
-import type { AtlasSummary } from '../../shared/study_atlas'
+import type { ReaderAtlasEntry } from '../../shared/study_atlas'
 import { useStudy } from '~/hooks/use_study'
+import PassageSearch from '~/components/passage_search'
 
 type Book = {
   id: string
@@ -15,10 +16,11 @@ type Book = {
   testament: string
   chapterCount: number
   chapterVerseCounts: number[]
+  chapterVerseNumbers?: Record<number, number[]>
 }
 type Props = ReaderChapter & {
   books: Book[]
-  studyEntries: AtlasSummary[]
+  studyEntries: ReaderAtlasEntry[]
 }
 
 export default function Bible(props: Props) {
@@ -50,10 +52,18 @@ export default function Bible(props: Props) {
       <div className="bible-reader">
         <nav className="bible-books" aria-label="Bible books and chapters">
           <div className="bible-books__header">
-            <h2>Books of the Bible</h2>
-            <span>66 books · {translationName}</span>
+            <PassageSearch
+              books={books}
+              translation={translation}
+              threads={props.threads}
+              onNavigate={showChapter}
+            />
           </div>
           <div className="bible-books__list">
+            <div className="bible-books__intro">
+              <h2>Books of the Bible</h2>
+              <span>66 books · {translationName}</span>
+            </div>
             {['Old Testament', 'New Testament'].map((testament) => (
               <section key={testament} aria-label={testament}>
                 <h3 className="tag">{testament}</h3>
@@ -80,7 +90,10 @@ export default function Bible(props: Props) {
                           (number) => (
                             <Link
                               key={number}
-                              href={passageUrl(book.id, number, translation)}
+                              href={
+                                passageUrl(book.id, number, translation) +
+                                (props.threads ? `&threads=${props.threads}` : '')
+                              }
                               aria-label={`${book.name} ${number}`}
                               data-read={readChapters.has(`${book.id}:${number}`) || undefined}
                               title={readChapters.has(`${book.id}:${number}`) ? 'Read' : undefined}

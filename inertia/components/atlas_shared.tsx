@@ -29,11 +29,12 @@ export function PassageContext({ context }: { context: AtlasContext }) {
   ) : null
 }
 export function PassageLinks({ references }: { references: string[] }) {
+  const [visible, setVisible] = useState(12)
   const [reference, setReference] = useState<string | null>(null)
   return (
     <>
       <div className="atlas-passages">
-        {references.map((ref) => (
+        {references.slice(0, visible).map((ref) => (
           <a
             key={ref}
             href={referenceHref(ref)}
@@ -49,6 +50,16 @@ export function PassageLinks({ references }: { references: string[] }) {
           </a>
         ))}
       </div>
+      {visible < references.length && (
+        <button
+          type="button"
+          className="btn btn--secondary"
+          onClick={() => setVisible((count) => count + 24)}
+        >
+          Show more passages ({references.length - visible} remaining)
+        </button>
+      )}
+      {!references.length && <p className="atlas-muted">No KJV passages linked by this source.</p>}
       {reference && (
         <ReferenceModal key={reference} reference={reference} onClose={() => setReference(null)} />
       )}
@@ -101,34 +112,77 @@ export function Timeline({
   context: AtlasContext
   sources: AtlasSource[]
 }) {
-  const [model, setModel] = useState<'narrative' | 'historical'>(
-    events.some((event) => event.model === 'narrative') ? 'narrative' : 'historical'
+  const [model, setModel] = useState<AtlasEvent['model']>(
+    events.some((event) => event.model === 'narrative')
+      ? 'narrative'
+      : events.some((event) => event.model === 'theographic')
+        ? 'theographic'
+        : 'historical'
   )
-  const selected = events.filter((event) => event.model === model).sort((a, b) => a.order - b.order)
+  const [limit, setLimit] = useState(30)
+  const [query, setQuery] = useState('')
+  const selected = events
+    .filter(
+      (event) =>
+        event.model === model &&
+        `${event.title} ${event.description} ${event.references.join(' ')}`
+          .toLocaleLowerCase()
+          .includes(query.trim().toLocaleLowerCase())
+    )
+    .sort((a, b) => a.order - b.order)
   return (
     <section className="atlas-section">
       <h2>Timeline</h2>
       <div className="atlas-controls">
+        <label className="field atlas-search">
+          Search timeline
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setLimit(30)
+            }}
+            placeholder="Event or passage"
+          />
+        </label>
         <label className="field">
           Chronology model
-          <select value={model} onChange={(event) => setModel(event.target.value as typeof model)}>
+          <select
+            value={model}
+            onChange={(event) => {
+              setModel(event.target.value as typeof model)
+              setLimit(30)
+            }}
+          >
             <option value="narrative">Biblical narrative order</option>
             <option value="historical">Historical dates & rulers</option>
+            <option value="theographic">Theographic chronology</option>
           </select>
         </label>
       </div>
       <p className="atlas-muted">
         {model === 'narrative'
           ? 'Editorial sequence of the cited KJV narratives. Spacing does not measure elapsed time, and no absolute dates are assigned.'
-          : 'Selected historical anchors, attributed individually below. Disputed years are shown as alternatives. These dates do not establish a complete biblical chronology.'}
+          : model === 'theographic'
+            ? 'Dates follow Theographic’s Jones chronology (Acts: Todd Atwood), not a historical consensus. Known source issues are shown per event. Source coverage is incomplete.'
+            : 'Selected historical anchors, attributed individually below. Disputed years are shown as alternatives. These dates do not establish a complete biblical chronology.'}
+      </p>
+      <p className="atlas-muted" role="status">
+        {selected.length} events
       </p>
       {selected.length ? (
         <ol className="atlas-timeline">
-          {selected.map((event) => (
+          {selected.slice(0, limit).map((event) => (
             <li key={event.id}>
               <p className="atlas-date">{event.date}</p>
               <h3>{event.title}</h3>
               <p>{event.description}</p>
+              {event.warnings?.map((warning) => (
+                <p className="atlas-muted" key={warning}>
+                  Source note: {warning}
+                </p>
+              ))}
               <div className="atlas-passages">
                 {event.entities.map((id) => (
                   <EntityLink key={id} id={id} entities={entities} context={context} />
@@ -158,6 +212,15 @@ export function Timeline({
           full timeline.
         </p>
       )}
+      {selected.length > limit && (
+        <button
+          className="btn btn--secondary"
+          type="button"
+          onClick={() => setLimit((value) => value + 30)}
+        >
+          Show more events
+        </button>
+      )}
     </section>
   )
 }
@@ -172,18 +235,24 @@ export function FamilyTree({
 }) {
   const family = relations.filter((relation) => relation.family)
   if (!family.length)
-    return <p className="atlas-muted">No reviewed family relationships in this starter catalog.</p>
+    return <p className="atlas-muted">No family relationships linked for this entry.</p>
   return (
     <section className="atlas-section">
       <h2>Family connections</h2>
       <p className="atlas-muted">
-        Each branch is one cited relationship. Dashed branches are qualified; no missing generations
-        or common ancestors are inferred.
+        Immediate family connections. Dashed branches identify qualified or source-supplied
+        relationships. Imported passage links are mentions of the people, not independent
+        verification of their relationship.
       </p>
-      <FamilyGraph relations={family} entities={entities} />
+      {new Set(family.flatMap((relation) => [relation.from, relation.to])).size <= 12 && (
+        <FamilyGraph relations={family} entities={entities} />
+      )}
       <div className="atlas-family" aria-label="Family tree with passage citations">
         {family.map((relation) => (
-          <div className="atlas-family__branch" key={`${relation.from}-${relation.to}`}>
+          <div
+            className="atlas-family__branch"
+            key={`${relation.from}-${relation.to}-${relation.label}`}
+          >
             <div className="atlas-family__pair" data-qualified={relation.certainty === 'qualified'}>
               <EntityLink id={relation.from} entities={entities} context={context} />
               <span className="atlas-family__edge">{relation.label} →</span>

@@ -1,3 +1,19 @@
+export type StrongSense = {
+  id: string
+  language: 'hebrew' | 'aramaic' | 'greek'
+  lemma: string
+  transliteration: string | null
+  partOfSpeech: string | null
+  gloss: string | null
+  definition: string
+}
+
+export type StepBibleEntry = {
+  id: string
+  language: StrongSense['language']
+  senses: StrongSense[]
+}
+
 export type StrongEntry = {
   id: string
   lemma: string
@@ -7,6 +23,8 @@ export type StrongEntry = {
   definition: string
   derivation: string
   renderings: string
+  dictionarySource?: 'stepbible'
+  stepBible?: StepBibleEntry
 }
 export type StrongVerse = {
   words: { text: string; ids: string[] }[]

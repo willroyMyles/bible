@@ -4,7 +4,7 @@ import { readTranslation } from '#services/reader_translations'
 import { bibleBooks, readChapter } from '#services/bible_reader'
 import { translations } from '../../shared/reader_study.js'
 
-test('all nine translations retain canonical books, chapters, numbered text and version-aware links', async ({
+test('all bundled translations retain canonical books, chapters, numbered text and version-aware links', async ({
   assert,
 }) => {
   for (const translation of translations) {
@@ -46,6 +46,33 @@ test('all nine translations retain canonical books, chapters, numbered text and 
   assert.equal(john!.verseDetails[21].heading, 'John’s Testimony about Jesus')
 })
 
+test('imported translations preserve verse gaps and edition-specific Romans numbering', async ({
+  assert,
+}) => {
+  for (const code of ['rv', 'webu', 'wmb', 'wmbbe'] as const) {
+    const acts = await readTranslation('acts', '8', code)
+    assert.notInclude(acts!.verseNumbers, 37)
+    assert.equal(acts!.verseNumbers.at(-1), 40)
+    assert.match(acts!.verseDetails.find((verse) => verse.number === 38)!.text, /chariot/)
+    assert.include(acts!.copyright, 'thiagobodruk/bible')
+    assert.isUndefined(acts!.strongs)
+    const romans = await readTranslation('romans', '16', code)
+    if (code === 'rv') {
+      assert.notInclude(romans!.verseNumbers, 24)
+      assert.equal(romans!.verseNumbers.at(-1), 27)
+      const mark = await readTranslation('mark', '9', code)
+      assert.notInclude(mark!.verseNumbers, 44)
+      assert.notInclude(mark!.verseNumbers, 46)
+      assert.equal(mark!.verseNumbers.at(-1), 50)
+    } else {
+      assert.equal(romans!.verseNumbers.at(-1), 24)
+      const doxology = await readTranslation('romans', '14', code)
+      assert.equal(doxology!.verseNumbers.at(-1), 26)
+      assert.match(doxology!.verseDetails.at(-1)!.text, /only wise God/)
+    }
+  }
+})
+
 test('chapter endpoint validates inputs and returns only the requested translation chapter', async ({
   assert,
 }) => {
@@ -56,6 +83,20 @@ test('chapter endpoint validates inputs and returns only the requested translati
   assert.equal(data.translation, 'web')
   assert.equal(data.chapter, 3)
   assert.lengthOf(data.verses, 36)
+  for (const translation of ['rv', 'webu', 'wmb', 'wmbbe']) {
+    const imported = await fetch(
+      `${base}/bible/chapter?book=acts&chapter=8&translation=${translation}`
+    )
+    assert.equal(imported.status, 200)
+    const chapter = (await imported.json()) as { translation: string; verseNumbers: number[] }
+    assert.equal(chapter.translation, translation)
+    assert.notInclude(chapter.verseNumbers, 37)
+    assert.include(chapter.verseNumbers, 38)
+    const omitted = await fetch(
+      `${base}/bible?book=acts&chapter=8&translation=${translation}&verse=37`
+    )
+    assert.equal(omitted.status, 404)
+  }
   for (const query of [
     'book=unknown&chapter=1',
     'book=john&chapter=0',

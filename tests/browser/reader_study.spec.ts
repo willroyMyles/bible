@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import { scriptureSelection } from '../helpers/scripture_selection.js'
 import { emptyStudy } from '../../shared/reader_study.js'
 
 test('header reading settings opens a responsive modal with keyboard focus and persistent preferences', async ({
@@ -10,7 +11,13 @@ test('header reading settings opens a responsive modal with keyboard focus and p
     .locator('.header__right')
     .getByRole('button', { name: 'Reading settings', exact: true })
   const modal = page.getByRole('dialog', { name: 'Reading settings', exact: true })
-  assert.equal(await page.locator('.study-reader-toolbar button').count(), 0)
+  assert.equal(
+    await page
+      .locator('.study-reader-toolbar')
+      .getByRole('button', { name: 'Reading settings', exact: true })
+      .count(),
+    0
+  )
   await trigger.click()
   await modal.waitFor()
   await modal.getByLabel('Reading font', { exact: false }).selectOption('system')
@@ -140,11 +147,7 @@ test('annotation panel captures selected Scripture and preserves the draft when 
   await editor.getByLabel('Verse note', { exact: true }).fill('Keep this reflection.')
   await editor.getByRole('button', { name: 'blue highlight', exact: true }).click()
   // Select backwards across verses, as with dragging or Shift+Arrow selection.
-  await page.evaluate(`(() => {
-    const first = document.querySelector('#verse-16 .study-verse-text').firstChild;
-    const last = document.querySelector('#verse-18 .study-verse-text').firstChild;
-    window.getSelection().setBaseAndExtent(last, 20, first, 4);
-  })()`)
+  await page.evaluate(scriptureSelection(18, 20, 16, 4))
   await editor.getByLabel('Selected passage').filter({ hasText: 'God so loved' }).waitFor()
   assert.equal(await editor.getByLabel('From verse', { exact: true }).inputValue(), '16')
   assert.equal(await editor.getByLabel('Through verse', { exact: true }).inputValue(), '18')
@@ -159,10 +162,7 @@ test('annotation panel captures selected Scripture and preserves the draft when 
     'true'
   )
   // A second selection replaces the passage, without resetting the note or color.
-  await page.evaluate(`(() => {
-    const text = document.querySelector('#verse-17 .study-verse-text').firstChild;
-    window.getSelection().setBaseAndExtent(text, 0, text, 32);
-  })()`)
+  await page.evaluate(scriptureSelection(17, 0, 17, 32))
   const expected = await page.evaluate<string>(
     "document.querySelector('#verse-17 .study-verse-text').textContent.slice(0, 32).trim()"
   )
@@ -227,7 +227,7 @@ test('reader saves range annotations with tags, restores them, and hides them on
   await page.getByLabel('Annotation display').selectOption('full')
   await page.getByRole('button', { name: 'Close reading settings', exact: true }).click()
   await page.getByRole('button', { name: 'Edit annotation on verse 16' }).waitFor()
-  await page.getByRole('link', { name: 'My study', exact: true }).click()
+  await page.getByRole('link', { name: 'Study notes', exact: true }).click()
   await page.getByLabel('Filter by tag').selectOption('Grace')
   await page.getByText('Grace is a gift, not an achievement.', { exact: true }).waitFor()
   await page.getByRole('tab', { name: 'Backup', exact: true }).click()

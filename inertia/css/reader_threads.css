@@ -1,0 +1,133 @@
+.reader-threads {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.reader-threads > p {
+  margin: 0 0 16px;
+}
+.reader-threads-controls {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0 24px;
+}
+.reader-threads h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+.reader-threads blockquote {
+  margin: 0 0 10px;
+  padding-left: 14px;
+  border-left: 2px solid var(--line-2);
+  font-family: Georgia, serif;
+  font-size: 16px;
+}
+.reader-threads-muted,
+.reader-threads-credit {
+  font-size: 11px;
+  color: var(--muted);
+}
+.reader-threads-map {
+  margin: 20px 0;
+  border-block: 1px solid var(--line-2);
+  padding: 12px 0;
+}
+.reader-threads-map summary {
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.reader-threads-map p {
+  font-size: 11px;
+  color: var(--muted);
+}
+.reader-threads-map__scroll {
+  max-height: 330px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.reader-threads-map svg {
+  display: block;
+  width: 100%;
+}
+.reader-threads-map__verse {
+  cursor: pointer;
+  outline: none;
+}
+.reader-threads-map__verse rect {
+  fill: var(--card);
+  stroke: var(--line-2);
+}
+.reader-threads-map__verse text {
+  fill: var(--ink);
+}
+.reader-threads-map__verse[aria-pressed='true'] rect,
+.reader-threads-map__verse:focus rect,
+.reader-threads-map__verse:hover rect {
+  fill: var(--ink);
+  stroke: var(--ink);
+}
+.reader-threads-map__verse[aria-pressed='true'] text,
+.reader-threads-map__verse:focus text,
+.reader-threads-map__verse:hover text {
+  fill: var(--card);
+}
+.reader-threads-passages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.reader-threads-passages li {
+  padding: 18px 0;
+  border-top: 1px solid var(--line-2);
+}
+.reader-threads-passage-heading h4 {
+  margin: 0;
+  font-size: 15px;
+}
+.reader-threads-passage-heading span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.reader-threads-passages p {
+  margin: 10px 0;
+}
+.reader-threads-passages a {
+  display: block;
+  padding-block: 4px;
+}
+.reader-threads-pagination {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0;
+}
+.reader-threads-pagination span {
+  white-space: nowrap;
+  font-size: 11px;
+}
+.reader-threads-credit {
+  margin-top: 24px !important;
+}
+.reader-threads-credit a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.study-thread-marker {
+  display: inline-flex;
+  vertical-align: middle;
+  align-items: center;
+  justify-content: center;
+  margin-inline: 3px;
+  padding: 3px;
+  color: inherit;
+  opacity: 0.6;
+}
+.study-thread-marker:hover,
+.study-thread-marker:focus-visible {
+  opacity: 1;
+}
+.study-thread-marker[aria-pressed='true'] {
+  color: var(--ok);
+  opacity: 1;
+}

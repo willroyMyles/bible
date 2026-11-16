@@ -1,0 +1,155 @@
+.account-auth {
+  width: min(100% - 40px, 430px);
+  margin: clamp(104px, 14vh, 144px) auto 48px;
+}
+.account-auth h1 {
+  font: 500 clamp(30px, 5vw, 38px)/1.2 var(--serif);
+  margin: 14px 0;
+  letter-spacing: -0.025em;
+}
+.account-intro {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+  margin-bottom: 28px;
+}
+.account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 440px;
+}
+.account-form .field {
+  margin: 0;
+}
+.account-field-input input {
+  width: 100%;
+}
+.account-field-input {
+  position: relative;
+}
+.account-field-input input[type='password'],
+.account-field-input:has(button) input {
+  padding-right: 44px;
+}
+.account-field-input button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 42px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.account-form .field__hint {
+  margin-top: -12px;
+}
+.account-form .btn {
+  align-self: flex-start;
+}
+.account-auth .account-form .btn {
+  width: 100%;
+}
+.account-forgot {
+  font-size: 12px;
+  align-self: flex-end;
+}
+.account-switch {
+  font-size: 13px;
+  margin-top: 24px;
+  text-align: center;
+}
+.account-local-note {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin-block: 24px;
+}
+.account-guest {
+  display: block;
+  text-align: center;
+  font-size: 12px;
+}
+.account-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.account-settings .section + .section {
+  border-top: 1px solid var(--line);
+  padding-top: 28px;
+}
+.account-sessions {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 20px;
+}
+.account-sessions li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.account-sessions li > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--muted);
+}
+.account-sessions li > div {
+  flex: 1;
+  min-width: 0;
+}
+.account-sessions strong {
+  display: block;
+  font-weight: 550;
+}
+.account-sessions li > div > span {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 5px;
+}
+.account-sessions .tag {
+  margin-left: 5px;
+  white-space: nowrap;
+}
+.account-sessions form {
+  flex-shrink: 0;
+}
+.account-recovery-code {
+  display: block;
+  font: 500 19px/1.8 monospace;
+  background: var(--paper);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: 20px;
+  margin: 20px 0;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.account-confirm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  margin-block: 24px;
+}
+.account-auth [aria-disabled='true'] {
+  opacity: 0.5;
+}
+.account-auth :is(a, button, input):focus-visible,
+.account-settings :is(a, button, input):focus-visible {
+  outline: 2px solid var(--muted);
+  outline-offset: 3px;
+}
+@media (max-width: 720px) {
+  .account-form input {
+    font-size: 16px;
+  }
+  .account-sessions li {
+    flex-wrap: wrap;
+  }
+}

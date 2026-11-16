@@ -110,7 +110,7 @@ test('Graph preserves every verse-level connection, target range and canonical b
   assert,
 }) => {
   assert.lengthOf(graphBooks, 66)
-  assert.lengthOf(graphEdges, 344794)
+  assert.lengthOf(graphEdges, 344799)
   assert.equal(graphBooks[0].start, 0)
   assert.equal(graphBooks.at(-1)!.end, 31102)
   for (let index = 1; index < graphBooks.length; index++) {

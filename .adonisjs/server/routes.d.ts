@@ -8,10 +8,16 @@ export type ScannedRoutes = {
     'dashboard': { paramsTuple?: []; params?: {} }
     'bible.index': { paramsTuple?: []; params?: {} }
     'bible.reference': { paramsTuple?: []; params?: {} }
+    'bible.threads': { paramsTuple?: []; params?: {} }
     'bible.chapter': { paramsTuple?: []; params?: {} }
+    'bible.resources.catalog': { paramsTuple?: []; params?: {} }
+    'bible.resources.chapter': { paramsTuple?: []; params?: {} }
     'concordance.index': { paramsTuple?: []; params?: {} }
     'concordance.lookup': { paramsTuple?: []; params?: {} }
     'studyNotes.index': { paramsTuple?: []; params?: {} }
+    'studyPlans.index': { paramsTuple?: []; params?: {} }
+    'studyPlans.show': { paramsTuple: [ParamValue]; params: {'plan': ParamValue} }
+    'studyPlans.lesson': { paramsTuple: [ParamValue,ParamValue]; params: {'plan': ParamValue,'lesson': ParamValue} }
     'reference.index': { paramsTuple?: []; params?: {} }
     'crossReferences.index': { paramsTuple?: []; params?: {} }
     'crossReferences.bookReferences': { paramsTuple?: []; params?: {} }
@@ -22,16 +28,40 @@ export type ScannedRoutes = {
     'atlas.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'names.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'familyTree.index': { paramsTuple?: []; params?: {} }
+    'devotionals.index': { paramsTuple?: []; params?: {} }
+    'settings.index': { paramsTuple?: []; params?: {} }
+    'settings.devotionals.update': { paramsTuple?: []; params?: {} }
+    'settings.devotionals.sync': { paramsTuple?: []; params?: {} }
+    'search.index': { paramsTuple?: []; params?: {} }
+    'accounts.login.form': { paramsTuple?: []; params?: {} }
+    'accounts.signup.form': { paramsTuple?: []; params?: {} }
+    'accounts.forgot-password.form': { paramsTuple?: []; params?: {} }
+    'accounts.signup': { paramsTuple?: []; params?: {} }
+    'accounts.login': { paramsTuple?: []; params?: {} }
+    'accounts.reset': { paramsTuple?: []; params?: {} }
+    'accounts.logout': { paramsTuple?: []; params?: {} }
+    'settings.account': { paramsTuple?: []; params?: {} }
+    'accounts.recovery': { paramsTuple?: []; params?: {} }
+    'accounts.profile': { paramsTuple?: []; params?: {} }
+    'accounts.password': { paramsTuple?: []; params?: {} }
+    'accounts.new_recovery_code': { paramsTuple?: []; params?: {} }
+    'accounts.revoke': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   GET: {
     'home': { paramsTuple?: []; params?: {} }
     'dashboard': { paramsTuple?: []; params?: {} }
     'bible.index': { paramsTuple?: []; params?: {} }
     'bible.reference': { paramsTuple?: []; params?: {} }
+    'bible.threads': { paramsTuple?: []; params?: {} }
     'bible.chapter': { paramsTuple?: []; params?: {} }
+    'bible.resources.catalog': { paramsTuple?: []; params?: {} }
+    'bible.resources.chapter': { paramsTuple?: []; params?: {} }
     'concordance.index': { paramsTuple?: []; params?: {} }
     'concordance.lookup': { paramsTuple?: []; params?: {} }
     'studyNotes.index': { paramsTuple?: []; params?: {} }
+    'studyPlans.index': { paramsTuple?: []; params?: {} }
+    'studyPlans.show': { paramsTuple: [ParamValue]; params: {'plan': ParamValue} }
+    'studyPlans.lesson': { paramsTuple: [ParamValue,ParamValue]; params: {'plan': ParamValue,'lesson': ParamValue} }
     'reference.index': { paramsTuple?: []; params?: {} }
     'crossReferences.index': { paramsTuple?: []; params?: {} }
     'crossReferences.bookReferences': { paramsTuple?: []; params?: {} }
@@ -41,16 +71,30 @@ export type ScannedRoutes = {
     'atlas.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'names.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'familyTree.index': { paramsTuple?: []; params?: {} }
+    'devotionals.index': { paramsTuple?: []; params?: {} }
+    'settings.index': { paramsTuple?: []; params?: {} }
+    'search.index': { paramsTuple?: []; params?: {} }
+    'accounts.login.form': { paramsTuple?: []; params?: {} }
+    'accounts.signup.form': { paramsTuple?: []; params?: {} }
+    'accounts.forgot-password.form': { paramsTuple?: []; params?: {} }
+    'settings.account': { paramsTuple?: []; params?: {} }
+    'accounts.recovery': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'home': { paramsTuple?: []; params?: {} }
     'dashboard': { paramsTuple?: []; params?: {} }
     'bible.index': { paramsTuple?: []; params?: {} }
     'bible.reference': { paramsTuple?: []; params?: {} }
+    'bible.threads': { paramsTuple?: []; params?: {} }
     'bible.chapter': { paramsTuple?: []; params?: {} }
+    'bible.resources.catalog': { paramsTuple?: []; params?: {} }
+    'bible.resources.chapter': { paramsTuple?: []; params?: {} }
     'concordance.index': { paramsTuple?: []; params?: {} }
     'concordance.lookup': { paramsTuple?: []; params?: {} }
     'studyNotes.index': { paramsTuple?: []; params?: {} }
+    'studyPlans.index': { paramsTuple?: []; params?: {} }
+    'studyPlans.show': { paramsTuple: [ParamValue]; params: {'plan': ParamValue} }
+    'studyPlans.lesson': { paramsTuple: [ParamValue,ParamValue]; params: {'plan': ParamValue,'lesson': ParamValue} }
     'reference.index': { paramsTuple?: []; params?: {} }
     'crossReferences.index': { paramsTuple?: []; params?: {} }
     'crossReferences.bookReferences': { paramsTuple?: []; params?: {} }
@@ -60,9 +104,29 @@ export type ScannedRoutes = {
     'atlas.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'names.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'familyTree.index': { paramsTuple?: []; params?: {} }
+    'devotionals.index': { paramsTuple?: []; params?: {} }
+    'settings.index': { paramsTuple?: []; params?: {} }
+    'search.index': { paramsTuple?: []; params?: {} }
+    'accounts.login.form': { paramsTuple?: []; params?: {} }
+    'accounts.signup.form': { paramsTuple?: []; params?: {} }
+    'accounts.forgot-password.form': { paramsTuple?: []; params?: {} }
+    'settings.account': { paramsTuple?: []; params?: {} }
+    'accounts.recovery': { paramsTuple?: []; params?: {} }
   }
   POST: {
     'names.sync': { paramsTuple?: []; params?: {} }
+    'settings.devotionals.update': { paramsTuple?: []; params?: {} }
+    'settings.devotionals.sync': { paramsTuple?: []; params?: {} }
+    'accounts.signup': { paramsTuple?: []; params?: {} }
+    'accounts.login': { paramsTuple?: []; params?: {} }
+    'accounts.reset': { paramsTuple?: []; params?: {} }
+    'accounts.logout': { paramsTuple?: []; params?: {} }
+    'accounts.profile': { paramsTuple?: []; params?: {} }
+    'accounts.password': { paramsTuple?: []; params?: {} }
+    'accounts.new_recovery_code': { paramsTuple?: []; params?: {} }
+  }
+  DELETE: {
+    'accounts.revoke': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

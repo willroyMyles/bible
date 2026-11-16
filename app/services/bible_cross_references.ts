@@ -1,3 +1,4 @@
+import { threadDirection, type ChapterThreads } from '../../shared/reader_threads.js'
 import { readFile } from 'node:fs/promises'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import app from '@adonisjs/core/services/app'
@@ -33,6 +34,8 @@ export const graphBooks = bibleBooks.map((book) => {
   })
   return { ...book, start, end: verseOffset, chapterStarts }
 })
+const verseBooks = new Uint8Array(verses.length)
+graphBooks.forEach((book, index) => verseBooks.fill(index, book.start, book.end))
 export const graphEdges = Object.entries(connections).flatMap(([source, targets]) =>
   targets.map(([start, end]) => [Number(source), start, end] as const)
 )
@@ -217,5 +220,124 @@ export function browseCrossReferences(
     passages: matches
       .slice((page - 1) * pageSize, page * pageSize)
       .map(([start, end]) => passage(start, end)),
+  }
+}
+
+/** Chapter-sized summaries and paginated previews; never ship the full graph to the reader. */
+export function readChapterThreads(
+  bookInput: unknown,
+  chapterInput: unknown,
+  verseInput: unknown,
+  directionInput: unknown,
+  votesInput: unknown,
+  pageInput: unknown
+): ChapterThreads | null {
+  const chapter = readChapter(bookInput, chapterInput)
+  if (!chapter) return null
+  const book = graphBooks.find((item) => item.id === chapter.selectedBook.id)!
+  const start = book.chapterStarts[chapter.chapter - 1]
+  const end = start + chapter.verses.length
+  const verse = verseInput === undefined ? 1 : Number(verseInput)
+  if (
+    verseInput !== undefined &&
+    (typeof verseInput !== 'string' || !/^[1-9]\d*$/.test(verseInput))
+  )
+    return null
+  if (!Number.isInteger(verse) || verse < 1 || verse > chapter.verses.length) return null
+  const selected = start + verse - 1
+  const direction = threadDirection(directionInput)
+  const minVotes = votesInput === 'all' ? -Infinity : 4
+  const nodes = chapter.verses.map((_, index) => ({
+    verse: index + 1,
+    total: 0,
+    targets: new Map<number, number>(),
+  }))
+  const matches: {
+    from: number
+    start: number
+    end: number
+    votes: number
+    direction: 'outgoing' | 'incoming'
+  }[] = []
+  const add = (
+    here: number,
+    from: number,
+    to: number,
+    last: number,
+    votes: number,
+    incoming: boolean
+  ) => {
+    const node = nodes[here - start]
+    node.total++
+    const firstBook = verseBooks[incoming ? from : to]
+    const lastBook = verseBooks[incoming ? from : last]
+    for (let b = firstBook; b <= lastBook; b++) node.targets.set(b, (node.targets.get(b) ?? 0) + 1)
+    if (here === selected)
+      matches.push({
+        from,
+        start: to,
+        end: last,
+        votes,
+        direction: incoming ? 'incoming' : 'outgoing',
+      })
+  }
+  for (const [source, targets] of Object.entries(connections)) {
+    const from = Number(source)
+    const outgoing = direction !== 'incoming' && from >= start && from < end
+    for (const [to, last, votes] of targets) {
+      if (votes < minVotes) continue
+      if (outgoing) add(from, from, to, last, votes, false)
+      if (direction !== 'outgoing' && to < end && last >= start) {
+        // An incoming range connects to every verse it contains, not only its first verse.
+        for (let here = Math.max(start, to); here <= Math.min(end - 1, last); here++) {
+          if (outgoing && here === from) continue // A self-link appears once in Both.
+          add(here, from, to, last, votes, true)
+        }
+      }
+    }
+  }
+  matches.sort((a, b) => b.votes - a.votes || a.from - b.from || a.start - b.start || a.end - b.end)
+  const totalPages = Math.max(1, Math.ceil(matches.length / pageSize))
+  const page = Math.min(
+    totalPages,
+    typeof pageInput === 'string' && /^[1-9]\d*$/.test(pageInput) ? Number(pageInput) : 1
+  )
+  return {
+    book: book.id,
+    chapter: chapter.chapter,
+    verse,
+    direction,
+    minVotes: Number.isFinite(minVotes) ? minVotes : null,
+    books: graphBooks.map(({ id, name }) => ({ id, name })),
+    nodes: nodes.map((node) => ({
+      ...node,
+      targets: [...node.targets].map(([target, count]) => ({ book: target, count })),
+    })),
+    total: matches.length,
+    page,
+    totalPages,
+    passages: matches.slice((page - 1) * pageSize, page * pageSize).map((match) => {
+      const first = match.direction === 'incoming' ? match.from : match.start
+      const last = match.direction === 'incoming' ? match.from : match.end
+      const preview = passage(first, last)
+      return {
+        key: `${match.from}:${match.start}:${match.end}`,
+        direction: match.direction,
+        votes: match.votes,
+        reference: preview.reference,
+        text: preview.verses.map((item) => item.text).join(' '),
+        verseCount: preview.verseCount,
+        chapters: preview.chapters.map((item) => {
+          const parsed = readReference(item.reference)!
+          return {
+            book: parsed.selectedBook.id,
+            chapter: parsed.chapter,
+            verse: parsed.verse,
+            endVerse: parsed.endVerse,
+            label: item.reference,
+          }
+        }),
+      }
+    }),
   }
 }

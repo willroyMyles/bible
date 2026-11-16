@@ -60,6 +60,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/bible_controller').default['reference']>>>
     }
   }
+  'bible.threads': {
+    methods: ["GET","HEAD"]
+    pattern: '/bible/threads'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/bible_controller').default['threads']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/bible_controller').default['threads']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/bible_controller').default['threads']>>>
+    }
+  }
   'bible.chapter': {
     methods: ["GET","HEAD"]
     pattern: '/bible/chapter'
@@ -71,6 +84,32 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/bible_controller').default['chapter']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/bible_controller').default['chapter']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/bible_controller').default['chapter']>>>
+    }
+  }
+  'bible.resources.catalog': {
+    methods: ["GET","HEAD"]
+    pattern: '/bible/resources/catalog'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/bible_resources_controller').default['catalog']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/bible_resources_controller').default['catalog']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/bible_resources_controller').default['catalog']>>>
+    }
+  }
+  'bible.resources.chapter': {
+    methods: ["GET","HEAD"]
+    pattern: '/bible/resources/chapter'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/bible_resources_controller').default['chapter']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/bible_resources_controller').default['chapter']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/bible_resources_controller').default['chapter']>>>
     }
   }
   'concordance.index': {
@@ -110,6 +149,45 @@ export interface Registry {
       response: unknown
       errorResponse: unknown
       rawResponse: ExtractRawResponse<unknown>
+    }
+  }
+  'studyPlans.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/study-plans'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/study_plans_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/study_plans_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/study_plans_controller').default['index']>>>
+    }
+  }
+  'studyPlans.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/study-plans/:plan'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { plan: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/study_plans_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/study_plans_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/study_plans_controller').default['index']>>>
+    }
+  }
+  'studyPlans.lesson': {
+    methods: ["GET","HEAD"]
+    pattern: '/study-plans/:plan/:lesson'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { plan: ParamValue; lesson: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/study_plans_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/study_plans_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/study_plans_controller').default['index']>>>
     }
   }
   'reference.index': {
@@ -240,6 +318,240 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/family_tree_controller').default['index']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/family_tree_controller').default['index']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/family_tree_controller').default['index']>>>
+    }
+  }
+  'devotionals.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/devotionals'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/devotionals_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/devotionals_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/devotionals_controller').default['index']>>>
+    }
+  }
+  'settings.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/settings'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/devotionals_controller').default['settings']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/devotionals_controller').default['settings']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/devotionals_controller').default['settings']>>>
+    }
+  }
+  'settings.devotionals.update': {
+    methods: ["POST"]
+    pattern: '/settings/devotionals'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/devotionals_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/devotionals_controller').default['update']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/devotionals_controller').default['update']>>>
+    }
+  }
+  'settings.devotionals.sync': {
+    methods: ["POST"]
+    pattern: '/settings/devotionals/sync'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/devotionals_controller').default['sync']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/devotionals_controller').default['sync']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/devotionals_controller').default['sync']>>>
+    }
+  }
+  'search.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/search'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/search_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/search_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/search_controller').default['index']>>>
+    }
+  }
+  'accounts.login.form': {
+    methods: ["GET","HEAD"]
+    pattern: '/login'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['form']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['form']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['form']>>>
+    }
+  }
+  'accounts.signup.form': {
+    methods: ["GET","HEAD"]
+    pattern: '/signup'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['form']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['form']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['form']>>>
+    }
+  }
+  'accounts.forgot-password.form': {
+    methods: ["GET","HEAD"]
+    pattern: '/forgot-password'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['form']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['form']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['form']>>>
+    }
+  }
+  'accounts.signup': {
+    methods: ["POST"]
+    pattern: '/signup'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/account').signupValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/account').signupValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['signup']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['signup']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['signup']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'accounts.login': {
+    methods: ["POST"]
+    pattern: '/login'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/account').loginValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/account').loginValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['login']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['login']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['login']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'accounts.reset': {
+    methods: ["POST"]
+    pattern: '/forgot-password'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/account').resetValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/account').resetValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['reset']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['reset']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['reset']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'accounts.logout': {
+    methods: ["POST"]
+    pattern: '/logout'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['logout']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['logout']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['logout']>>>
+    }
+  }
+  'settings.account': {
+    methods: ["GET","HEAD"]
+    pattern: '/settings/account'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['account']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['account']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['account']>>>
+    }
+  }
+  'accounts.recovery': {
+    methods: ["GET","HEAD"]
+    pattern: '/account/recovery'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['recovery']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['recovery']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['recovery']>>>
+    }
+  }
+  'accounts.profile': {
+    methods: ["POST"]
+    pattern: '/settings/account/profile'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/account').profileValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/account').profileValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['profile']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['profile']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['profile']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'accounts.password': {
+    methods: ["POST"]
+    pattern: '/settings/account/password'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/account').passwordValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/account').passwordValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['password']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['password']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['password']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'accounts.new_recovery_code': {
+    methods: ["POST"]
+    pattern: '/settings/account/recovery'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/account').confirmValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/account').confirmValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['newRecoveryCode']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['newRecoveryCode']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['newRecoveryCode']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'accounts.revoke': {
+    methods: ["DELETE"]
+    pattern: '/settings/account/sessions/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['revoke']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['revoke']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['revoke']>>>
     }
   }
 }

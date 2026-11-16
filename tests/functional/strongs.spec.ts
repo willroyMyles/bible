@@ -50,7 +50,7 @@ test('concordance validates all verse spans and keeps every KJV verse unchanged'
 test('dictionary search and distinct verse occurrences support ids, languages, filters and pagination', ({
   assert,
 }) => {
-  assert.equal(browse().total, 14197)
+  assert.equal(browse().total, 18085)
   assert.lengthOf(browse().entries, 25)
   assert.equal(strongEntry('g00025')!.id, 'G25')
   assert.isNull(strongEntry('G99999'))
@@ -69,6 +69,45 @@ test('dictionary search and distinct verse occurrences support ids, languages, f
   assert.equal(browse({ id: 'G25', page: 999 }).page, 5)
   assert.equal(browse({ id: 'G25', book: 'genesis' }).total, 0)
   assert.isNull(browse({ passage: 'javascript:alert(1)' }).passage)
+})
+
+test('STEPBible adds searchable senses and new entries without replacing historical definitions', async ({
+  assert,
+}) => {
+  const { readFile } = await import('node:fs/promises')
+  const { gunzipSync } = await import('node:zlib')
+  const original = JSON.parse(
+    gunzipSync(await readFile('resources/bible/strongs/concordance.json.gz')).toString()
+  )
+  for (const [id, entry] of Object.entries(original.entries)) {
+    const enriched = strongEntry(id)!
+    assert.isDefined(enriched.stepBible, id)
+    for (const [field, value] of Object.entries(entry as Record<string, unknown>)) {
+      assert.deepEqual(enriched[field as keyof typeof enriched], value, `${id}.${field}`)
+    }
+  }
+  const created = strongEntry('H1254')!
+  assert.deepEqual(
+    created.stepBible!.senses.map((sense) => sense.id),
+    ['H1254A', 'H1254B']
+  )
+  assert.equal(strongEntry('H0002')!.stepBible!.senses[0].language, 'aramaic')
+  assert.equal(strongEntry('G0025')!.stepBible!.id, 'G0025')
+  assert.isNull(strongEntry('H1254A'))
+  assert.equal(browse({ query: 'H1254B' }).entries[0].id, 'H1254')
+  assert.equal(
+    browse({ query: 'to fatten' }).entries.some((entry) => entry.id === 'H1254'),
+    true
+  )
+  const added = browse({ id: 'G6000' })
+  assert.equal(added.selected!.dictionarySource, 'stepbible')
+  assert.equal(added.selected!.stepBible!.senses[0].gloss, 'to report')
+  assert.equal(added.selected!.verseCount, 0)
+  assert.deepEqual(added.occurrences, [])
+  assert.equal(
+    browse({ query: 'ἀγγέλλω' }).entries.some((entry) => entry.id === 'G6000'),
+    true
+  )
 })
 
 test('concordance endpoints reject malformed inputs and provide bounded lookup payloads', async ({

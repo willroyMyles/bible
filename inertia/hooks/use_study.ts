@@ -109,7 +109,9 @@ export function updateStudy(
         request.onsuccess = () => {
           try {
             const stored = request.result as StudyData | undefined
-            before = stored ? { ...stored, questions: stored.questions ?? [] } : emptyStudy()
+            before = stored
+              ? { ...stored, questions: stored.questions ?? [], notebook: stored.notebook ?? [] }
+              : emptyStudy()
             next = update(before)
             tx.objectStore('workspace').put(next, 'data')
           } catch (error) {

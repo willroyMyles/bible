@@ -40,7 +40,7 @@ export default function FamilyGraph({
         role="img"
         aria-labelledby="family-graph-title family-graph-desc"
       >
-        <title id="family-graph-title">Family tree of the reviewed relationships</title>
+        <title id="family-graph-title">Immediate family connections</title>
         <desc id="family-graph-desc">
           Parents appear above children. Horizontal branches connect spouses or other relatives.
           Dashed lines denote qualified relationships. Every branch is explained and cited in the
@@ -51,7 +51,7 @@ export default function FamilyGraph({
           const to = points.get(relation.to)!
           return (
             <line
-              key={`${relation.from}-${relation.to}`}
+              key={`${relation.from}-${relation.to}-${relation.label}`}
               x1={from.x}
               y1={from.y}
               x2={to.x}

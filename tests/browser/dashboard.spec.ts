@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import type { ActivityData } from '../../shared/study_activity.js'
+import { translations } from '../../shared/reader_study.js'
 
 const readActivity = `new Promise((resolve, reject) => {
   const request = indexedDB.open('bible-activity', 1);
@@ -94,7 +95,7 @@ test('dashboard follows real reading and annotation saves, persists counters, ex
   const report = JSON.parse(content)
   assert.equal(report.schema, 1)
   assert.lengthOf(report.books, 66)
-  assert.lengthOf(report.translations, 9)
+  assert.lengthOf(report.translations, translations.length)
   assert.isTrue(report.groups.some((g: { title: string }) => g.title === 'Names library'))
   assert.isTrue(report.groups.some((g: { title: string }) => g.title === 'Recorded activity'))
   assert.notInclude(content, 'A reflection on love and giving.')

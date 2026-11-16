@@ -8,7 +8,10 @@ import NavLink, { type NavItem } from '~/components/nav_link'
  *
  * `{ label: 'Profile', route: 'settings.profile', icon: User }`
  */
-const items: NavItem[] = []
+const items: NavItem[] = [
+  { label: 'Account', route: 'settings.account' },
+  { label: 'Devotional sources', route: 'settings.index' },
+]
 
 /**
  * Renders the settings heading, a sidebar of links and a card holding the
@@ -18,7 +21,10 @@ const items: NavItem[] = []
  */
 export default function SettingsLayout({ children }: { children: ReactNode }) {
   return (
-    <Page title="Settings" description="Manage your account settings and preferences.">
+    <Page
+      title="Settings"
+      description="Manage your account, library sources and display preferences."
+    >
       <div className="sidebar-layout">
         <nav className="sidebar-layout__nav" aria-label="Settings">
           {items.map(({ label, route, icon: Icon }) => (

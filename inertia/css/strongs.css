@@ -116,6 +116,28 @@
 .strong-entry .btn {
   justify-self: start;
 }
+.strong-senses {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.strong-senses h3 {
+  font-size: 16px;
+}
+.strong-sense {
+  border-top: 1px solid var(--line-2);
+  padding-top: 12px;
+}
+.strong-sense summary {
+  cursor: pointer;
+}
+.strong-sense p {
+  margin-top: 10px;
+}
+.strong-sense-definition {
+  white-space: pre-wrap;
+}
 .strong-occurrences li {
   border-bottom: 1px solid var(--line-2);
   padding: 23px 0;

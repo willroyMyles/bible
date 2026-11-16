@@ -7,7 +7,12 @@ export interface ApiDefinition {
   bible: {
     index: typeof routes['bible.index']
     reference: typeof routes['bible.reference']
+    threads: typeof routes['bible.threads']
     chapter: typeof routes['bible.chapter']
+    resources: {
+      catalog: typeof routes['bible.resources.catalog']
+      chapter: typeof routes['bible.resources.chapter']
+    }
   }
   concordance: {
     index: typeof routes['concordance.index']
@@ -15,6 +20,11 @@ export interface ApiDefinition {
   }
   studyNotes: {
     index: typeof routes['studyNotes.index']
+  }
+  studyPlans: {
+    index: typeof routes['studyPlans.index']
+    show: typeof routes['studyPlans.show']
+    lesson: typeof routes['studyPlans.lesson']
   }
   reference: {
     index: typeof routes['reference.index']
@@ -35,5 +45,37 @@ export interface ApiDefinition {
   }
   familyTree: {
     index: typeof routes['familyTree.index']
+  }
+  devotionals: {
+    index: typeof routes['devotionals.index']
+  }
+  settings: {
+    index: typeof routes['settings.index']
+    devotionals: {
+      update: typeof routes['settings.devotionals.update']
+      sync: typeof routes['settings.devotionals.sync']
+    }
+    account: typeof routes['settings.account']
+  }
+  search: {
+    index: typeof routes['search.index']
+  }
+  accounts: {
+    login: typeof routes['accounts.login'] & {
+      form: typeof routes['accounts.login.form']
+    }
+    signup: typeof routes['accounts.signup'] & {
+      form: typeof routes['accounts.signup.form']
+    }
+    forgotPassword: {
+      form: typeof routes['accounts.forgot-password.form']
+    }
+    reset: typeof routes['accounts.reset']
+    logout: typeof routes['accounts.logout']
+    recovery: typeof routes['accounts.recovery']
+    profile: typeof routes['accounts.profile']
+    password: typeof routes['accounts.password']
+    newRecoveryCode: typeof routes['accounts.new_recovery_code']
+    revoke: typeof routes['accounts.revoke']
   }
 }

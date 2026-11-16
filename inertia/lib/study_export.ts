@@ -93,7 +93,13 @@ export function studyMarkdown(data: StudyData): string {
         `## ${escape(q.question)}\n\n${passageLabel(q.book, q.chapter, q.start, q.end)} (${q.translation.toUpperCase()})\n\n> ${escape(q.quote).split('\n').join('\n> ')}\n\n${q.answers.map((a, index) => `### Answer ${index + 1}\n\n${escape(a.text)}\n`).join('\n')}\n[Read passage](${passageUrl(q.book, q.chapter, q.translation, q.start, q.end)})\n`
     )
     .join('\n---\n\n')
-  return `# Bible study notes\n\n${data.annotations.map((a) => `## ${passageLabel(a.book, a.chapter, a.start, a.end)} (${a.translation.toUpperCase()})\n\nSet: ${escape(a.set)}\n\n> ${a.quote.split('\n').join('\n> ')}\n\n${escape(a.note)}\n\n${a.tags.map((t) => `#${t.replace(/\s+/g, '-')}`).join(' ')}\n\n[Read passage](${passageUrl(a.book, a.chapter, a.translation, a.start, a.end)})\n`).join('\n---\n\n')}\n# Sermon notes\n\n${data.sermons.map((s) => `## ${escape(s.title || 'Untitled sermon')}\n\n${escape(s.date)} · ${escape(s.speaker)}\n\n${noteMarkdown(s.html)}\n`).join('\n---\n\n')}\n# Questions & answers\n\n${questions}`
+  const notebook = data.notebook
+    .map(
+      (page) =>
+        `## ${escape(page.title || 'Untitled page')}\n\n${escape(page.text)}\n\nTags: ${page.tags.map(escape).join(', ')}\n\nColor: ${page.color || 'none'}\n\n[${escape(page.source.title)}](${page.source.href.replace(/\(/g, '%28').replace(/\)/g, '%29')})\n`
+    )
+    .join('\n---\n\n')
+  return `# Global notebook\n\n${notebook}\n# Bible study notes\n\n${data.annotations.map((a) => `## ${passageLabel(a.book, a.chapter, a.start, a.end)} (${a.translation.toUpperCase()})\n\nSet: ${escape(a.set)}\n\n> ${a.quote.split('\n').join('\n> ')}\n\n${escape(a.note)}\n\n${a.tags.map((t) => `#${t.replace(/\s+/g, '-')}`).join(' ')}\n\n[Read passage](${passageUrl(a.book, a.chapter, a.translation, a.start, a.end)})\n`).join('\n---\n\n')}\n# Sermon notes\n\n${data.sermons.map((s) => `## ${escape(s.title || 'Untitled sermon')}\n\n${escape(s.date)} · ${escape(s.speaker)}\n\n${noteMarkdown(s.html)}\n`).join('\n---\n\n')}\n# Questions & answers\n\n${questions}`
 }
 
 export function downloadStudy(content: string, name: string, mime: string) {

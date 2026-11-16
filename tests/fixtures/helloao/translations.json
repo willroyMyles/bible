@@ -1,0 +1,62 @@
+{
+  "translations": [
+    {
+      "id": "ARBNAV",
+      "name": "كتاب الحياة",
+      "website": "https://ebible.org/Scriptures/details.php?id=arbnav",
+      "licenseUrl": "https://ebible.org/Scriptures/details.php?id=arbnav",
+      "license": {
+        "attribution": "required",
+        "commercialUse": "allowed",
+        "derivatives": "allowed",
+        "copyleft": true,
+        "publicDomain": false
+      },
+      "shortName": "NAV",
+      "englishName": "New Arabic Version (Book of Life)",
+      "language": "arb",
+      "textDirection": "rtl",
+      "sha256": "a0024b9e483301fe867c93d29439db28435485394dfc6e649854889511376ad6",
+      "availableFormats": [
+        "json"
+      ],
+      "listOfBooksApiLink": "/api/ARBNAV/books.json",
+      "completeTranslationApiLink": "/api/ARBNAV/complete.json",
+      "simpleCompleteTranslationApiLink": "/api/ARBNAV/complete.simple.json",
+      "numberOfBooks": 66,
+      "totalNumberOfChapters": 1189,
+      "totalNumberOfVerses": 31103,
+      "languageName": "العربية",
+      "languageEnglishName": "Arabic"
+    },
+    {
+      "id": "BSB",
+      "name": "Berean Standard Bible",
+      "website": "https://berean.bible/",
+      "licenseUrl": "https://berean.bible/",
+      "license": {
+        "attribution": "not-required",
+        "commercialUse": "allowed",
+        "derivatives": "allowed",
+        "copyleft": false,
+        "publicDomain": true
+      },
+      "shortName": "BSB",
+      "englishName": "Berean Standard Bible",
+      "language": "eng",
+      "textDirection": "ltr",
+      "sha256": "788081b7dabf8ec026509b367254d8f2ba112314f2e8eaaeec8d96fa23a00fc9",
+      "availableFormats": [
+        "json"
+      ],
+      "listOfBooksApiLink": "/api/BSB/books.json",
+      "completeTranslationApiLink": "/api/BSB/complete.json",
+      "simpleCompleteTranslationApiLink": "/api/BSB/complete.simple.json",
+      "numberOfBooks": 66,
+      "totalNumberOfChapters": 1189,
+      "totalNumberOfVerses": 31086,
+      "languageName": "English",
+      "languageEnglishName": "English"
+    }
+  ]
+}

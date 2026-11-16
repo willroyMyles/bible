@@ -22,11 +22,13 @@ export default function NavLink({
   route,
   exact = false,
   className,
+  title,
   children,
 }: {
   route: NavRoute
   exact?: boolean
   className?: string
+  title?: string
   children: ReactNode
 }) {
   const { url } = usePage()
@@ -35,7 +37,12 @@ export default function NavLink({
   const isActive = exact ? path === href : path === href || path.startsWith(`${href}/`)
 
   return (
-    <Link href={href} className={className} aria-current={isActive ? 'page' : undefined}>
+    <Link
+      href={href}
+      title={title}
+      className={className}
+      aria-current={isActive ? 'page' : undefined}
+    >
       {children}
     </Link>
   )

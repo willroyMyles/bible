@@ -3,6 +3,7 @@ import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 import { atlasHref, PassageContext, Sources, Timeline } from '~/components/atlas_shared'
 import AtlasMap from '~/components/atlas_map'
+import type { OpenBiblePlace } from '../../shared/openbible_geocoding'
 import type {
   AtlasContext,
   AtlasEntity,
@@ -13,6 +14,8 @@ import type {
 } from '../../shared/study_atlas'
 
 type Props = {
+  pagination: { page: number; perPage: number; total: number; totalPages: number }
+  stats: { entries: number; people: number; places: number; events: number }
   entries: AtlasSummary[]
   entities: AtlasSummary[]
   search: string
@@ -22,6 +25,7 @@ type Props = {
   context: AtlasContext
   inPassage: boolean
   places: AtlasEntity[]
+  openBiblePlaces: OpenBiblePlace[]
   journeys: AtlasJourney[]
   events: AtlasEvent[]
   sources: AtlasSource[]
@@ -31,6 +35,14 @@ export default function Atlas(props: Props) {
   const { entries, search, kind, kinds, view, context, inPassage } = props
   const viewHref = (next: string) =>
     `${atlasHref('', context, next)}${inPassage ? '&scope=passage' : ''}`
+  const pageHref = (page: number) => {
+    const params = new URLSearchParams({ view, page: String(page) })
+    if (search) params.set('search', search)
+    if (kind) params.set('kind', kind)
+    if (context) params.set('passage', context.reference)
+    if (inPassage) params.set('scope', 'passage')
+    return `/atlas?${params}`
+  }
   return (
     <Page
       title="Study atlas"
@@ -59,8 +71,10 @@ export default function Atlas(props: Props) {
           ))}
         </nav>
         <p className="atlas-coverage">
-          A curated starter collection: 28 entries, with selected passages and connections. Missing
-          coverage means “not yet reviewed,” not “absent from the Bible.”
+          {props.stats.entries.toLocaleString()} entries · {props.stats.people.toLocaleString()}{' '}
+          people · {props.stats.places.toLocaleString()} places ·{' '}
+          {props.stats.events.toLocaleString()} events. Explore KJV passage links, family
+          connections, and Easton’s dictionary with Theographic metadata.
         </p>
         <form
           className="atlas-controls"
@@ -71,7 +85,7 @@ export default function Atlas(props: Props) {
         >
           <input type="hidden" name="view" value={view} />
           {context && <input type="hidden" name="passage" value={context.reference} />}
-          {view === 'entries' && (
+          {view !== 'timeline' && (
             <>
               <label className="field atlas-search">
                 Search entries
@@ -105,12 +119,12 @@ export default function Atlas(props: Props) {
                 name="scope"
                 defaultValue={inPassage ? 'passage' : 'all'}
               >
-                <option value="all">All reviewed content</option>
+                <option value="all">All atlas content</option>
                 <option value="passage">Linked to {context.label}</option>
               </select>
             </label>
           )}
-          {(view === 'entries' || context) && (
+          {(view !== 'timeline' || context) && (
             <button className="btn btn--primary" type="submit">
               Apply
             </button>
@@ -124,7 +138,9 @@ export default function Atlas(props: Props) {
         {view === 'entries' && (
           <section aria-label="Dictionary entries">
             <p className="atlas-muted" role="status">
-              {entries.length} {entries.length === 1 ? 'entry' : 'entries'}
+              {props.pagination.total.toLocaleString()}{' '}
+              {props.pagination.total === 1 ? 'entry' : 'entries'} · Page {props.pagination.page} of{' '}
+              {props.pagination.totalPages}
             </p>
             {entries.length ? (
               <ul className="atlas-entry-list">
@@ -144,19 +160,35 @@ export default function Atlas(props: Props) {
               </ul>
             ) : (
               <div className="atlas-empty">
-                <h2>No reviewed entries match</h2>
+                <h2>No entries match</h2>
                 <p>
-                  Try another name or alias, clear the type filter, or browse all reviewed content.
+                  Try another name or alias, clear the type filter, or browse all atlas content.
                 </p>
                 <Link className="il" href={atlasHref('', context)}>
                   Browse all entries
                 </Link>
               </div>
             )}
+            {props.pagination.totalPages > 1 && (
+              <nav className="atlas-controls" aria-label="Entry pages">
+                {props.pagination.page > 1 && (
+                  <Link className="btn btn--secondary" href={pageHref(props.pagination.page - 1)}>
+                    Previous page
+                  </Link>
+                )}
+                {props.pagination.page < props.pagination.totalPages && (
+                  <Link className="btn btn--secondary" href={pageHref(props.pagination.page + 1)}>
+                    Next page
+                  </Link>
+                )}
+              </nav>
+            )}
           </section>
         )}
         {view === 'map' && (
           <AtlasMap
+            key={`${search}:${context?.reference}:${inPassage}`}
+            openBiblePlaces={props.openBiblePlaces}
             places={props.places}
             journeys={props.journeys}
             events={props.events}
@@ -175,10 +207,23 @@ export default function Atlas(props: Props) {
         <details className="atlas-provenance">
           <summary>About this collection & sources</summary>
           <p>
-            Catalog version {props.version}. Original editorial summaries based on cited KJV
-            passages. Family links describe the cited narratives. Names from BibleAsk retain
-            separate identities and are never matched automatically by spelling. No Theographic
-            material has been imported.
+            Catalog version {props.version}. Original editorial entries are enriched with
+            Theographic JSON records and source-linked Easton’s dictionary articles. Imported
+            relationships are source claims; chronology is shown in its own model. Coverage and
+            source tagging may be incomplete. BibleAsk identities remain separate. The adapted
+            Theographic catalog is licensed CC BY-SA 4.0.
+          </p>
+          <p>
+            <a className="il" href="/licenses/theographic.txt">
+              Theographic license
+            </a>{' '}
+            ·{' '}
+            <a
+              className="il"
+              href="https://github.com/robertrouse/theographic-bible-metadata/blob/8100f4704f1284e179e01011f3b062f7d7ec6788/data-quality/issues.yaml"
+            >
+              Known source issues
+            </a>
           </p>
           <Sources sources={props.sources} />
         </details>

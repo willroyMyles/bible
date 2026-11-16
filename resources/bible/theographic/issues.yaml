@@ -1,0 +1,1720 @@
+# Theographic data-quality ledger
+#
+# One entry per issue. This file is the system of record for known data problems,
+# whatever their origin: found by hand, by a consumer build (e.g. the timeline poster),
+# by an automated rule, or reported through the GitHub "Data correction" issue form.
+# Fixes happen in Airtable; the next export plus `checks` below confirm them.
+#
+# Fields
+#   id          DQ-#### (never reused)
+#   title       one line
+#   status      open | needs-research | fixed | wontfix
+#   type        wrong-value | off-by-one | bad-link | typo | missing-record |
+#               missing-link (record exists, its verse links do not) |
+#               duplicate-record | schema (a field's shape, not its value)
+#   severity    high (wrong on a published chart) | medium | low (cosmetic)
+#   table       events | people | places | verses | books | ...
+#   records     [{ id: Airtable rec ID, key: human-readable key }]
+#   field       field name as exported to json/
+#   current     value at `found.sha`
+#   proposed    the correct value, if known
+#   evidence    Scripture, a source from docs/data-source-bibliography.md, or the data's own rules
+#   checks      machine-checkable assertions that are true once fixed
+#               ops: equals | not_equals | contains | not_contains | matches | not_matches
+#   rule        name of the automated rule that detects this class of problem (optional)
+#   found       { date, by, sha }   sha = theographic commit the issue was observed at
+#   fixed       { date, sha }       filled when checks pass on an export
+#   github      issue number, if one exists
+#   affects     downstream consumers that showed the problem
+#   notes       free text
+#
+# Standing rules
+#   - Any verse tagging change must update BOTH the structured arrays (verses.people /
+#     places / peopleGroups and their reverse links) AND the inline markdown links in
+#     mdText and richText.
+#   - Person tags stay whenever the verse names the person, even in a later context.
+#     Collective phrases ("children of Israel") get the group ADDED alongside the person.
+#   - Geo changes must sync between Airtable places and the geo/ GeoJSON (Linked Places).
+#     Rerun the geo consistency check after every geo build or Airtable place edit.
+#   - Geo review: when a place confidently matches a Pleiades record, Pleiades is
+#     authoritative for location. Geo issues follow the same review process as all others.
+
+- id: DQ-0001
+  title: Lifetime of Jacob uses Isaac's age (180 years) instead of 147
+  status: fixed
+  type: wrong-value
+  severity: high
+  table: events
+  records:
+    - { id: recTkocSMI0NxpIrw, key: "Lifetime of Jacob (eventID 86)" }
+  field: duration
+  current: "180Y"
+  proposed: "147Y"
+  evidence: >-
+    Gen 47:28 (Jacob lived 147 years). Death of Jacob (recwCFb0NhrYMkl8t) is already
+    Birth of Jacob and Esau + 147Y = -1688, so the lifetime bar ends 33 years after his death.
+  checks:
+    - { record: recTkocSMI0NxpIrw, field: duration, equals: "147Y" }
+  rule: lifetime-matches-birth-death
+  found: { date: 2026-11-04, by: "timeline poster v0.2 (normalize.mjs)", sha: 3f461f2 }
+  fixed: { date: 2026-11-09, sha: 2aa6cd3 }
+  github: null
+  affects: [timeline-poster]
+
+- id: DQ-0002
+  title: Lifetime of Abraham starts a year before Birth of Abraham
+  status: fixed
+  type: off-by-one
+  severity: medium
+  table: events
+  records:
+    - { id: recfnatCOLEHFYeLB, key: "Lifetime of Abraham (eventID 66)" }
+  field: startDate
+  current: "-1996"
+  proposed: "-1995"
+  evidence: >-
+    Birth of Abraham (recXveJRjCtPNMLqs) was corrected to -1995 (1996 BC) in October 2026;
+    Death of Abraham is -1820 = birth + 175Y. The lifetime span was not updated.
+    Its predecessor is Birth of Abraham, so it currently starts before its own predecessor.
+  checks:
+    - { record: recfnatCOLEHFYeLB, field: startDate, equals: "-1995" }
+  rule: lifetime-matches-birth-death
+  found: { date: 2026-11-04, by: "timeline poster v0.2 (normalize.mjs)", sha: 3f461f2 }
+  fixed: { date: 2026-11-09, sha: 2aa6cd3 }
+  github: null
+  affects: [timeline-poster]
+  notes: Moving the start also moves the column-1/column-2 boundary used by the poster (-1996).
+
+- id: DQ-0003
+  title: Death of Moses is a year earlier than its own predecessor + lag rule
+  status: fixed
+  type: off-by-one
+  severity: medium
+  table: events
+  records:
+    - { id: recxj71m6XPSaqIg2, key: "Death of Moses (eventID 129)" }
+  field: startDate
+  current: "-1451"
+  proposed: "-1450"
+  evidence: >-
+    Predecessor Birth of Moses (-1570) + lag 120Y FS = -1450 (1451 BC). Deut 34:7 (120 years).
+    Lifetime of Moses (recJOhn4C4yKIJmvH) already ends at -1450. Confirm against Jones, Appendix F.
+  checks:
+    - { record: recxj71m6XPSaqIg2, field: startDate, equals: "-1450" }
+  rule: date-matches-predecessor-lag
+  found: { date: 2026-11-04, by: "timeline poster v0.2 (normalize.mjs)", sha: 3f461f2 }
+  fixed: { date: 2026-11-09, sha: 2aa6cd3 }
+  github: null
+  affects: [timeline-poster]
+
+- id: DQ-0004
+  title: Joshua's lifetime and death disagree by 13 years
+  status: needs-research
+  type: wrong-value
+  severity: medium
+  table: events
+  records:
+    - { id: rechguBS4b9kXx3z3, key: "Lifetime of Joshua (eventID 124)" }
+    - { id: recnPiyyKviVUPHO6, key: "Death of Joshua (eventID 133)" }
+  field: startDate
+  current: "Lifetime -1520 + 110Y = -1410; Death -1423"
+  proposed: null
+  evidence: >-
+    Josh 24:29 (110 years). Either the lifetime starts at -1533 or the death is at -1410;
+    check Jones. Death of Joshua also carries lag 110Y FS but has no predecessor (no Birth of Joshua event).
+  checks: []
+  rule: lifetime-matches-birth-death
+  found: { date: 2026-11-04, by: "timeline poster v0.2 (normalize.mjs)", sha: 3f461f2 }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: [timeline-poster]
+
+- id: DQ-0005
+  title: Death of Isaac lists itself as its predecessor
+  status: fixed
+  type: bad-link
+  severity: low
+  table: events
+  records:
+    - { id: recnTimjDqmxMYqRZ, key: "Death of Isaac (eventID 110)" }
+  field: predecessor
+  current: "[recnTimjDqmxMYqRZ] (itself), lag 180Y FS"
+  proposed: "Birth of Isaac, lag 180Y FS"
+  evidence: Gen 35:28. A self-link creates a cycle for any topological ordering of events.
+  checks:
+    - { record: recnTimjDqmxMYqRZ, field: predecessor, not_contains: recnTimjDqmxMYqRZ }
+  rule: predecessor-acyclic
+  found: { date: 2026-11-04, by: "timeline poster v0.2 (normalize.mjs)", sha: 3f461f2 }
+  fixed: { date: 2026-11-09, sha: 2aa6cd3 }
+  github: null
+  affects: [timeline-poster]
+
+- id: DQ-0006
+  title: Reign of Jehu has Reign of Joash (later) as its predecessor
+  status: open
+  type: bad-link
+  severity: low
+  table: events
+  records:
+    - { id: reck6rXD9hZiDk0Kz, key: "Reign of Jehu (eventID 190)" }
+  field: predecessor
+  current: "[recwy2j4O3x7NcWz5 Reign of Joash], lag 7Y SS"
+  proposed: "the reign Jehu follows (Reign of Joram of Israel), with the correct lag"
+  evidence: >-
+    Joash's own predecessor is Jehu (lag 7Y SS, correct). Jehu's link looks like that relationship
+    copied in reverse, and it forms a two-event cycle.
+  checks:
+    - { record: reck6rXD9hZiDk0Kz, field: predecessor, not_contains: recwy2j4O3x7NcWz5 }
+  rule: predecessor-acyclic
+  found: { date: 2026-11-04, by: "timeline poster v0.2 (normalize.mjs)", sha: 3f461f2 }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: [timeline-poster]
+
+- id: DQ-0007
+  title: Jerusalem Council (AD 46) has Paul Writes Galatians (AD 49) as its predecessor
+  status: needs-research
+  type: bad-link
+  severity: low
+  table: events
+  records:
+    - { id: recwmsQ1HEDGztu9O, key: "Jerusalem Council (eventID 344)" }
+    - { id: reco0fEiYQ6hKFYc5, key: "Paul Writes Galatians (eventID 347)" }
+  field: predecessor
+  current: "Jerusalem Council 0046, predecessor Paul Writes Galatians 0049-10-01"
+  proposed: null
+  evidence: Either the link or one of the dates is wrong; check against Atwood's Acts timeline.
+  checks: []
+  rule: predecessor-not-later
+  found: { date: 2026-11-04, by: "timeline poster v0.2 (normalize.mjs)", sha: 3f461f2 }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: [timeline-poster]
+
+- id: DQ-0008
+  title: Misspelled event titles
+  status: fixed
+  type: typo
+  severity: low
+  table: events
+  records:
+    - { id: rec2xII53pVseJCB6, key: "The Annuciation (250)" }
+    - { id: recbbehq3RkfnSmCE, key: "The Transfiguation (406)" }
+    - { id: reclZp6jMKWzYmop9, key: "Lazarus Raised form the Dead (433)" }
+    - { id: recVUI3XqN3CdNF1k, key: "Jesus Circumsized (259)" }
+    - { id: recqtoV4JQiYCmkZN, key: "Discourse with Pharisees and Saducees (402)" }
+    - { id: rec1qE6wAe0XINRoV, key: "Gamaliel advises the counsel and Apostles freed (318)" }
+    - { id: recmY05Xj0sxEcdCh, key: "Reign of Johoahaz (Shallum) (237)" }
+    - { id: recsgU87rUrPKR9uA, key: "Death of Jehoahash (201)" }
+  field: title
+  current: see records
+  proposed: >-
+    The Annunciation; The Transfiguration; Lazarus Raised from the Dead; Jesus Circumcised;
+    Discourse with Pharisees and Sadducees; Gamaliel advises the council and Apostles freed;
+    Reign of Jehoahaz (Shallum); Death of Jehoash
+  evidence: Spelling; the last two should match the person records' names.
+  checks:
+    - { record: rec2xII53pVseJCB6, field: title, not_matches: "Annuciation" }
+    - { record: recbbehq3RkfnSmCE, field: title, not_matches: "Transfiguation" }
+    - { record: reclZp6jMKWzYmop9, field: title, not_matches: " form " }
+    - { record: recVUI3XqN3CdNF1k, field: title, not_matches: "Circumsized" }
+    - { record: recqtoV4JQiYCmkZN, field: title, not_matches: "Saducees" }
+    - { record: rec1qE6wAe0XINRoV, field: title, not_matches: "counsel" }
+    - { record: recmY05Xj0sxEcdCh, field: title, not_matches: "Johoahaz" }
+    - { record: recsgU87rUrPKR9uA, field: title, not_matches: "Jehoahash" }
+  rule: null
+  found: { date: 2026-11-04, by: "timeline poster v0.2 (visual proof)", sha: 3f461f2 }
+  fixed: { date: 2026-11-09, sha: 2aa6cd3 }
+  github: null
+  affects: [timeline-poster]
+  notes: Fixed when every check passes; partial fixes stay open.
+
+- id: DQ-0009
+  title: No events for the Exile and Return
+  status: wontfix
+  type: missing-record
+  severity: medium
+  table: events
+  records: []
+  field: null
+  current: "After -584 the events table has only Prophecies of Haggai, Zechariah and Malachi."
+  proposed: >-
+    Fall of Samaria; fall of Jerusalem and the deportations; decree of Cyrus; temple rebuilt;
+    Esther; Ezra's return; Nehemiah's walls, all dated per Jones.
+  evidence: 2 Kgs 17, 25; Ezra 1-10; Neh 1-13; Esth 1-10
+  checks: []
+  rule: null
+  found: { date: 2026-11-04, by: "timeline poster v0.2 (column 3 review)", sha: 3f461f2 }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: [timeline-poster]
+  notes: "Reign end dates already imply two anchors: Hoshea ends -720 (721 BC), Zedekiah ends -585 (586 BC). Closed Nov 9 2026 as a duplicate of DQ-0054, which lists every dated Jones Appendix F entry for the exile and return."
+
+# --- Found by theographic-web (v2 data pipeline, CP-01..CP-08) ---------------
+# DQ-0010..DQ-0017 were first reported in GitHub issue #49 (at cfb1c48) and are
+# confirmed still present at 3f461f2. DQ-0018..DQ-0023 came out of the generated
+# definitions run (CP-08), where the model's notes and the citation checker
+# flagged records whose data disagrees with the verses.
+
+- id: DQ-0010
+  title: people."Disambiguation (temp)" is misaligned across rows
+  status: open
+  type: wrong-value
+  severity: medium
+  table: people
+  records:
+    - { id: recNRRITyGzXsl4yp, key: "john_1676 (John the Baptist)" }
+    - { id: recfvViTrCO4UyG8T, key: "john_1678 (John, relative of the high priest)" }
+    - { id: rec87gwGfBFi3eIZx, key: "judas_1757 (Judas of Galilee)" }
+    - { id: recrxBjuAgqdAeTfn, key: "simon_2749" }
+  field: Disambiguation (temp)
+  current: >-
+    john_1676 "John(son of Zebedee)"; john_1678 carries the Baptist's description (camel's hair);
+    judas_1757 carries Judas Iscariot's text; simon_2749 "Matt (from Cyrene, ...)"
+  proposed: Realign each row with its own person, or drop the field (theographic-web ignores it).
+  evidence: The text describes a different person than the row's displayTitle.
+  checks:
+    - { record: recNRRITyGzXsl4yp, field: "Disambiguation (temp)", not_matches: "Zebedee" }
+    - { record: recfvViTrCO4UyG8T, field: "Disambiguation (temp)", not_matches: "camel" }
+    - { record: rec87gwGfBFi3eIZx, field: "Disambiguation (temp)", not_matches: "Iscariot" }
+  rule: null
+  found: { date: 2026-09-15, by: "theographic-web CP-01 normalizer", sha: cfb1c48 }
+  fixed: { date: null, sha: null }
+  github: 49
+  affects: [theographic-web]
+  notes: >-
+    Confirmed at 3f461f2. Only four rows were checked by hand; the misalignment looks like a
+    shifted column, so other rows are probably affected too. simon_2749 needs a look to see
+    which Simon the row is.
+
+- id: DQ-0011
+  title: Mount of Olives alias is an editorial note, not a name
+  status: fixed
+  type: wrong-value
+  severity: low
+  table: places
+  records:
+    - { id: recOahYbjltSaaIV0, key: "mount_of_olives_828" }
+  field: aliases
+  current: '4b is just "mount" or "mountain"'
+  proposed: "Olivet (2 Sam 15:30; Acts 1:12), or empty"
+  evidence: The value is a note to an editor. theographic-web drops it with an override (overrides.json).
+  checks:
+    - { record: recOahYbjltSaaIV0, field: aliases, not_matches: "4b is" }
+  rule: null
+  found: { date: 2026-09-15, by: "theographic-web CP-01 normalizer", sha: cfb1c48 }
+  fixed: { date: 2026-11-09, sha: 2aa6cd3 }
+  github: 49
+  affects: [theographic-web]
+  notes: Record recOahYbjltSaaIV0 was deleted when the Mount of Olives places were merged into mount_of_olives_861 (rec5wqkJ6JXv03dvF, aliases "Olivet, mount Olivet"; GeoJSON side was PR #62, merged). No export file carries the editor's note.
+
+- id: DQ-0012
+  title: books.writers on 1 and 2 Samuel holds a comma-joined string
+  status: open
+  type: schema
+  severity: low
+  table: books
+  records:
+    - { id: rec4GS8yWh2R4mpdB, key: "1Sam" }
+    - { id: recMYdxLC2GjLRomD, key: "2Sam" }
+  field: writers
+  current: >-
+    1Sam ["samuel_2469", "samuel_2469, gad_1263, nathan_2153"];
+    2Sam ["samuel_2469, gad_1263, nathan_2153"]
+  proposed: '["samuel_2469", "gad_1263", "nathan_2153"] (one element per writer, no duplicates)'
+  evidence: >-
+    Every other book has one writer per element. Issue #49 reported a single string; at 3f461f2
+    1Sam has a correct element plus the old joined string, so the fix was partial.
+  checks:
+    - { record: rec4GS8yWh2R4mpdB, field: writers, not_matches: ", " }
+    - { record: recMYdxLC2GjLRomD, field: writers, not_matches: ", " }
+  rule: null
+  found: { date: 2026-09-15, by: "theographic-web CP-01 normalizer", sha: cfb1c48 }
+  fixed: { date: null, sha: null }
+  github: 49
+  affects: [theographic-web]
+
+- id: DQ-0013
+  title: verses.mdText links are malformed in 16,519 verses
+  status: open
+  type: typo
+  severity: low
+  table: verses
+  records:
+    - { id: rec7mkRLwey2ntUG9, key: "Gen.1.1 (one of 16,519)" }
+  field: mdText
+  current: "In the beginning [God]([/person/god_1324) created the heaven and the earth."
+  proposed: "[God](/person/god_1324): drop the stray \"([\"; or drop mdText, since richText carries the same links"
+  evidence: Every linked verse has "](["; richText has the correct form.
+  checks:
+    - { record: rec7mkRLwey2ntUG9, field: mdText, not_matches: "\\]\\(\\[" }
+  rule: null
+  found: { date: 2026-09-15, by: "theographic-web CP-01 normalizer", sha: cfb1c48 }
+  fixed: { date: null, sha: null }
+  github: 49
+  affects: [theographic-web]
+  notes: The check samples Gen 1:1; a checker should scan all verses for "](['.
+
+- id: DQ-0014
+  title: alsoCalled for Jesus and God includes common words
+  status: needs-research
+  type: wrong-value
+  severity: low
+  table: people
+  records:
+    - { id: recgkFqZovgbr3pAi, key: "jesus_905" }
+    - { id: reccZB8SVU5bEMcgo, key: "god_1324" }
+  field: alsoCalled
+  current: >-
+    jesus_905: Lord, Son, Lamb, Saviour, God, Holy, Word, JESUS, prophet, master, Light, Prince, ...;
+    god_1324: LORD, Lord, Father, hosts, Almighty, Holy, GOD, Saviour, last, ...
+  proposed: >-
+    Keep titles used as names ("Immanuel", "Lamb of God"); move descriptive words ("Holy",
+    "last", "hosts", "root") out of alsoCalled or into a separate titles field.
+  evidence: >-
+    The words collide with other entities' names and with ordinary vocabulary in search;
+    theographic-web treats aliases as weighted hints for this reason.
+  checks: []
+  rule: null
+  found: { date: 2026-09-15, by: "theographic-web CP-01 normalizer", sha: cfb1c48 }
+  fixed: { date: null, sha: null }
+  github: 49
+  affects: [theographic-web]
+  notes: An editorial decision rather than a clear error.
+
+- id: DQ-0015
+  title: richText links point at person/place slugs that do not exist
+  status: open
+  type: bad-link
+  severity: medium
+  table: verses
+  records:
+    - { id: recunmcQR70tG8yXP, key: "Gen.19.8 (one of 8 linking daughter_of_lot_-_younger_984)" }
+    - { id: recbMdCc04boGO1Hi, key: "Gen.19.31 (one of 4 linking daughter_of_lot_-_older_985)" }
+    - { id: recKVWDulm9S6ak8B, key: "Gen.36.12 (one of 2 linking timna_2859)" }
+    - { id: recaAgMfzFTXTNisT, key: "Ps.60.6 (links valey_of_succoth_1221)" }
+  field: richText
+  current: >-
+    /person/daughter_of_lot_-_younger_984 (8 verses), /person/daughter_of_lot_-_older_985 (4),
+    /person/timna_2859 (Gen 36:12, 1 Chr 1:36), /place/valey_of_succoth_1221 (Ps 60:6)
+  proposed: >-
+    daughter_of_lot_younger_984; daughter_of_lot_older_985; valley_of_succoth_1221;
+    timna_2859: research. No person 2859 exists; timna_2860 is the likely target, Eliphaz's concubine.
+  evidence: The slugs were renamed or misspelled ("valey"); the records exist under the corrected slugs.
+  checks:
+    - { record: recunmcQR70tG8yXP, field: richText, not_matches: "daughter_of_lot_-_" }
+    - { record: recbMdCc04boGO1Hi, field: richText, not_matches: "daughter_of_lot_-_" }
+    - { record: recKVWDulm9S6ak8B, field: richText, not_matches: "timna_2859" }
+    - { record: recaAgMfzFTXTNisT, field: richText, not_matches: "valey_of_succoth" }
+  rule: richtext-links-resolve
+  found: { date: 2026-11-07, by: "theographic-web (alias mining, CP-03)", sha: 3f461f2 }
+  fixed: { date: null, sha: null }
+  github: 49
+  affects: [theographic-web]
+  notes: Issue #49 promised the exact slugs in a comment; these are they (four, not three).
+
+- id: DQ-0016
+  title: Five places have a latitude but no longitude
+  status: open
+  type: schema
+  severity: low
+  table: places
+  records:
+    - { id: recAPCFiiSX6hmHhX, key: "azotus_132" }
+    - { id: recU8S3zWJLQkEpwO, key: "chios_296" }
+    - { id: recFrC0435yiaHYOu, key: "clauda_280" }
+    - { id: recb5itcp169E9Vsj, key: "lasea_717" }
+    - { id: reco41jQa2HDPSWx2, key: "phrygia_946" }
+  field: longitude
+  current: (empty)
+  proposed: Add the longitude, or clear the latitude; half a coordinate is unusable.
+  evidence: theographic-web treats these as having no coordinates.
+  checks:
+    - { record: recAPCFiiSX6hmHhX, field: longitude, matches: "\\d" }
+    - { record: recU8S3zWJLQkEpwO, field: longitude, matches: "\\d" }
+    - { record: recFrC0435yiaHYOu, field: longitude, matches: "\\d" }
+    - { record: recb5itcp169E9Vsj, field: longitude, matches: "\\d" }
+    - { record: reco41jQa2HDPSWx2, field: longitude, matches: "\\d" }
+  rule: coordinates-complete
+  found: { date: 2026-09-15, by: "theographic-web CP-01 sanity gate", sha: cfb1c48 }
+  fixed: { date: null, sha: null }
+  github: 49
+  affects: [theographic-web]
+
+- id: DQ-0017
+  title: kjvName carries a disambiguation in parentheses on eight places
+  status: open
+  type: wrong-value
+  severity: low
+  table: places
+  records:
+    - { id: recKAFuMIt8BAi2OH, key: "antioch_68 (Antioch (Syria))" }
+    - { id: recevhMicAECGWRVk, key: "antioch_69 (Antioch (Pisidia))" }
+    - { id: recMRitcM5QeA7Q4M, key: "benjamin-territory_1293 (Benjamin (Territory))" }
+    - { id: rechavO1cdznGQVRh, key: "east-manasseh-half-tribe_1290 (East Manasseh (Half-Tribe))" }
+    - { id: rect3olmTnwW17ieJ, key: "ephraim-territory_1292 (Ephraim (Territory))" }
+    - { id: recM4RAfBVSEH5W7l, key: "judah-southern_1281 (Judah (Southern))" }
+    - { id: recRBhWSqBkqZk8fe, key: "sidon_494 (Sidon (Zidon))" }
+    - { id: reckXhjBX8I6jSNkg, key: "sidon_1094 (Sidon (the great))" }
+  field: kjvName
+  current: see records
+  proposed: The KJV name alone in kjvName; the parenthetical only in displayTitle.
+  evidence: >-
+    kjvName is the name as the KJV text spells it. theographic-web strips a trailing
+    parenthetical into its title field. Issue #49 counted four; there are eight at 3f461f2.
+  checks:
+    - { record: recKAFuMIt8BAi2OH, field: kjvName, not_matches: "\\(" }
+    - { record: recevhMicAECGWRVk, field: kjvName, not_matches: "\\(" }
+    - { record: recMRitcM5QeA7Q4M, field: kjvName, not_matches: "\\(" }
+    - { record: rechavO1cdznGQVRh, field: kjvName, not_matches: "\\(" }
+    - { record: rect3olmTnwW17ieJ, field: kjvName, not_matches: "\\(" }
+    - { record: recM4RAfBVSEH5W7l, field: kjvName, not_matches: "\\(" }
+    - { record: recRBhWSqBkqZk8fe, field: kjvName, not_matches: "\\(" }
+    - { record: reckXhjBX8I6jSNkg, field: kjvName, not_matches: "\\(" }
+  rule: null
+  found: { date: 2026-09-15, by: "theographic-web CP-01 normalizer", sha: cfb1c48 }
+  fixed: { date: null, sha: null }
+  github: 49
+  affects: [theographic-web]
+  notes: Sidon (Zidon) is an alternate spelling, which may belong in aliases instead.
+
+- id: DQ-0018
+  title: Five possessive duplicate place records with no verses
+  status: open
+  type: duplicate-record
+  severity: medium
+  table: places
+  records:
+    - { id: recb3HpTdDfZCDwrP, key: "samarias_1023 (Samaria's); base samaria_1022 recEP3QZ3HUmIkv4Q" }
+    - { id: recHLZEykCCOixlEm, key: "jerusalems_637 (Jerusalem's); base jerusalem_636 recL1WV82pXaRBQ59" }
+    - { id: rec1TOi8sIOGfx3kH, key: "egypts_363 (Egypt's); base egypt_362 recfrXyxhuYOczKTm" }
+    - { id: recixwLRyYolnIwB6, key: "zions_1264 (Zion's); base zion_1263 reczPjeq0UdahiRrn" }
+    - { id: reckWxV3dWFM3clrQ, key: "ashdods_102 (Ashdod's); base ashdod_101 recN2YJFW0fYzSL9r" }
+  field: null
+  current: Each has a possessive displayTitle, copies the base place's coordinates, and links to no verses.
+  proposed: Delete them; their base records already carry the verses.
+  evidence: >-
+    0 verses each. They look like tagging artifacts from possessive forms in the text
+    ("Jerusalem's", "Zion's"). theographic-web built a page and a generated definition for each,
+    and the definitions failed the citation check because there was nothing to cite.
+  checks: []
+  rule: place-has-verses
+  found: { date: 2026-10-23, by: "theographic-web CP-08 definitions run (no citable verses)", sha: 3f461f2 }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: [theographic-web]
+  notes: Confirm by hand once deleted, since the checks format has no "record absent" op.
+
+- id: DQ-0019
+  title: Benjamin's Gate, Ham and Jaar link to no verses although the KJV names them
+  status: open
+  type: missing-link
+  severity: medium
+  table: places
+  records:
+    - { id: recvLUMajbYnYDikr, key: "benjamins_gate_437" }
+    - { id: recft3Ujk5x5izu4h, key: "ham_515" }
+    - { id: recFPH7XyfXrfRhTc, key: "jaar_608" }
+  field: verses
+  current: (empty)
+  proposed: >-
+    Benjamin's Gate: Jer 20:2, Jer 37:13, Jer 38:7, Zech 14:10 ("high gate of Benjamin",
+    "Benjamin's gate"); Ezek 48:32 names a gate of Benjamin in the vision city, so consider
+    a separate record for it. Ham: Gen 14:5 ("the Zuzims in Ham"). Jaar: Ps 132:6, where the
+    KJV has "the fields of the wood" and the ESV has "the fields of Jaar".
+  evidence: The verses above, in verseText at 3f461f2.
+  checks:
+    - { record: recvLUMajbYnYDikr, field: verses, matches: "rec" }
+    - { record: recft3Ujk5x5izu4h, field: verses, matches: "rec" }
+    - { record: recFPH7XyfXrfRhTc, field: verses, matches: "rec" }
+  rule: place-has-verses
+  found: { date: 2026-10-23, by: "theographic-web CP-08 definitions run (no citable verses)", sha: 3f461f2 }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: [theographic-web]
+  notes: >-
+    Ham's coordinates (30.108, 31.338) are Egypt's ("land of Ham", Ps 105:23), but Gen 14:5's
+    Ham is east of the Jordan, so the record may conflate the two. Check before linking.
+
+- id: DQ-0020
+  title: Aram-naharaim and Aram-zobah have no verses
+  status: needs-research
+  type: missing-link
+  severity: low
+  table: places
+  records:
+    - { id: recGIXb55AmC8m4aT, key: "aram-naharaim_84" }
+    - { id: rec5lsWLp4xB8ECtt, key: "aram-zobah_85" }
+  field: verses
+  current: (empty)
+  proposed: >-
+    Both names occur only in the Psalm 60 superscription, which is not a verse in the KJV
+    verse text. Options: link Ps 60:1, record the superscription somewhere, or merge
+    Aram-naharaim with mesopotamia_790 (rec8Dy0OPNtiTqsoS), its KJV rendering elsewhere (Gen 24:10).
+  evidence: No match for either name in verseText at 3f461f2.
+  checks: []
+  rule: place-has-verses
+  found: { date: 2026-10-23, by: "theographic-web CP-08 definitions run (no citable verses)", sha: 3f461f2 }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: [theographic-web]
+
+- id: DQ-0021
+  title: Hezron (place) is mapped in Galilee but lies on Judah's southern border
+  status: needs-research
+  type: wrong-value
+  severity: medium
+  table: places
+  records:
+    - { id: recfa19LQGbnLBD0G, key: "hezron_568" }
+  field: latitude
+  current: "33.017182, 35.56804857 (north of the Sea of Galilee)"
+  proposed: >-
+    The Negev near Kadesh-barnea, between Kadesh and Adar. The exact site is uncertain; Num 34:4
+    has "Hazar-addar" for the same stretch of the border.
+  evidence: >-
+    Josh 15:3, its only verse, traces Judah's southern border past Kadesh-barnea to Hezron and
+    on to Adar and Karkaa. The coordinates look like they belong to a different Hezron or Hazor.
+  checks:
+    - { record: recfa19LQGbnLBD0G, field: latitude, matches: "^(29|30|31)\\." }
+  rule: null
+  found: { date: 2026-10-21, by: "theographic-web CP-08 generated definition (dry run)", sha: 3f461f2 }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: [theographic-web]
+
+- id: DQ-0022
+  title: Two more misspelled event titles (Sampson, Zaccheus)
+  status: fixed
+  type: typo
+  severity: low
+  table: events
+  records:
+    - { id: reccUeZb53JJ02Lv9, key: "Sampson destroys Temple of Dagon (154)" }
+    - { id: reccSs8loWRLm8LAb, key: "Zaccheus Converted and Parable of the Pounds (440)" }
+  field: title
+  current: see records
+  proposed: Samson destroys Temple of Dagon; Zacchaeus Converted and Parable of the Pounds
+  evidence: The KJV text spells them Samson (Judg 16) and Zacchaeus (Luke 19:2, 5, 8).
+  checks:
+    - { record: reccUeZb53JJ02Lv9, field: title, not_matches: "Sampson" }
+    - { record: reccSs8loWRLm8LAb, field: title, not_matches: "Zaccheus" }
+  rule: null
+  found: { date: 2026-10-23, by: "theographic-web CP-08 definitions run", sha: 3f461f2 }
+  fixed: { date: 2026-11-09, sha: 2aa6cd3 }
+  github: null
+  affects: [theographic-web]
+  notes: Companion to DQ-0008; the slugs derive from titles, so changing them changes event slugs.
+
+- id: DQ-0023
+  title: Deliverance by Ehud lasts 62 years; Judg 3:30 gives 80 years of rest
+  status: needs-research
+  type: wrong-value
+  severity: low
+  table: events
+  records:
+    - { id: recxl5FkotW1u50nA, key: "Deliverance by Ehud (eventID 137)" }
+  field: duration
+  current: "62Y (startDate -1359)"
+  proposed: null
+  evidence: >-
+    Judg 3:30 ("the land had rest fourscore years"). 62Y may instead run to the next judge or
+    follow a chronology that overlaps the judges; check against the source used for the period.
+  checks: []
+  rule: null
+  found: { date: 2026-10-21, by: "theographic-web CP-08 generated definition (dry run)", sha: 3f461f2 }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: [theographic-web]
+- id: DQ-0024
+  title: Collective nation and tribe references lack a group tag
+  status: needs-research
+  type: missing-link
+  severity: medium
+  table: verses
+  records: 
+    - { id: recqWpJgCvTnPl0Mu, key: "Exod.1.7" }
+  field: people, peopleGroups, mdText, richText
+  current: >-
+    Collective phrases are tagged only to the ancestor person. Exod.1.7 reads "children of [Israel](/person/israel_682)" with no group link. Inline, 728 "Israel" links point to israel_682 (638 "children of Israel", 22 other group phrases, 68 bare); similar group phrases for Judah 136, Canaan 73, Benjamin 72, Manasseh 61, Reuben 44, Gad 44, Moab 43, Levi 42, Ephraim 35, Esau/Edom 34, Dan 31. Tribe of Judah has 278 members and 1 verse; Tribe of Levi 180 members, 0 verses; Nation of Israel 12 verses, 0 members.
+  proposed: >-
+    Keep the person tag (the verse does name the ancestor) and ADD the appropriate peopleGroups record where the group is the true subject, in both the arrays and the inline markdown. Review occurrences; no bulk fix.
+  evidence: >-
+    Exod 1:7 is about the multiplying people, while still naming Israel. Prov 25:1 already links to Tribe of Judah, so group verse links are supported. GitHub JSON and Airtable agree on the counts.
+  checks: []
+  rule: null
+  found: { date: 2026-11-07, by: "external user report, verified against GitHub JSON and Airtable", sha: 4af2272ffcc5c77621e3877c7567b742adb0824f }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: [consumer-timeline]
+  notes: >-
+    Reported externally, verified by us. Jacob has a single record (israel_682), so both "Jacob" and "Israel" resolve there. Depends on DQ-0025 (inline group link type).
+- id: DQ-0025
+  title: Inline markdown has no group link type
+  status: open
+  type: schema
+  severity: medium
+  table: verses
+  records: []
+  field: mdText, richText
+  current: >-
+    Inline links exist only as /person/ (33,384) and /place/ (7,306); there is no /group/ link. 13 verses list a peopleGroup with no inline tag, e.g. Ps.14.7, Ps.53.6, Ps.76.1, Ps.78.21.
+  proposed: >-
+    Add a /group/<lookup> inline link type and tag group references in the text.
+  evidence: >-
+    Count of link prefixes across all 31,102 verses in json/verses.json.
+  checks: []
+  rule: null
+  found: { date: 2026-11-07, by: "markdown tag analysis", sha: 4af2272ffcc5c77621e3877c7567b742adb0824f }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    Prerequisite for DQ-0024.
+- id: DQ-0026
+  title: mdText has malformed link syntax and punctuation inside links
+  status: open
+  type: schema
+  severity: medium
+  table: verses
+  records: []
+  field: mdText
+  current: >-
+    16,519 verses have an extra bracket, e.g. Gen.1.1 "[God]([/person/god_1324)". mdText also puts punctuation inside link text ("[Adam,](...)"). mdText and richText differ in 13,581 verses.
+  proposed: >-
+    "[God](/person/god_1324)" with punctuation outside the link, matching richText.
+  evidence: >-
+    Regex scan of mdText vs richText; richText is clean.
+  checks: []
+  rule: null
+  found: { date: 2026-11-07, by: "markdown tag analysis", sha: 4af2272ffcc5c77621e3877c7567b742adb0824f }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    Likely an exporter bug; fix once in the generator rather than per row.
+- id: DQ-0027
+  title: Inline links to nonexistent person id for Lot's younger daughter
+  status: open
+  type: bad-link
+  severity: medium
+  table: verses
+  records: []
+  field: mdText, richText
+  current: >-
+    14 inline links point to ids missing from people.json, mainly "daughter_of_lot_-_younger_984" in Gen.19.8, Gen.19.12, Gen.19.14, Gen.19.15.
+  proposed: >-
+    daughter_of_lot_younger_984 (the existing lookup).
+  evidence: >-
+    Inline link ids joined to people.json personLookup; the stray "-_" variant has no match.
+  checks: []
+  rule: null
+  found: { date: 2026-11-07, by: "markdown tag analysis", sha: 4af2272ffcc5c77621e3877c7567b742adb0824f }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    Check the remaining few broken ids in the same pass.
+- id: DQ-0028
+  title: Inline tags and verse people/places lists disagree
+  status: needs-research
+  type: missing-link
+  severity: medium
+  table: verses
+  records: []
+  field: people, places, richText
+  current: >-
+    726 places in a verse list are not tagged in the text (e.g. Gen.2.8, Gen.2.10, Gen.2.11); 67 people listed but untagged (mostly Lot's daughters, Gen 19); 37 people tagged in text but not listed (Gen.12.5 "[Canaan]" tagged as person canaan_914; Gen.18.25 "[Judge]" to god_1324); 8 places tagged but not listed (Ps.83.7 Amalek, Isa.30.7 Egyptians, Isa.62.1 Zion's). Obad.1.1 has "[Edom](/person/esau_1216)" though Esau is not in its people list.
+  proposed: >-
+    Make text tags and arrays agree: Gen.12.5 Canaan as the place; add God to Gen.18.25 people; review each place-list gap.
+  evidence: >-
+    Join of richText links against verses.people and verses.places.
+  checks: []
+  rule: null
+  found: { date: 2026-11-07, by: "markdown tag analysis", sha: 4af2272ffcc5c77621e3877c7567b742adb0824f }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    Reverse links on person/place/group records not yet checked.
+- id: DQ-0029
+  title: Same name split across several place records
+  status: needs-research
+  type: duplicate-record
+  severity: medium
+  table: verses
+  records: []
+  field: places, richText
+  current: >-
+    "Egypt" links to egypt_362 (594), egypt_259 (9), egypts_363 (1); "Babylon" links to babylonia_152 (6); "Judah" links to judea_657 and hodevah_1542.
+  proposed: >-
+    One record per real place unless genuinely distinct; correct the Judah to hodevah link.
+  evidence: >-
+    Inline link text grouped by target id.
+  checks: []
+  rule: null
+  found: { date: 2026-11-07, by: "markdown tag analysis", sha: 4af2272ffcc5c77621e3877c7567b742adb0824f }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    Check against geo/ GeoJSON when consolidating (geo sync rule).
+- id: DQ-0030
+  title: Adjacent duplicate tags for one referent
+  status: open
+  type: typo
+  severity: low
+  table: verses
+  records: []
+  field: mdText, richText
+  current: >-
+    527 cases of neighbouring words tagged separately to the same record, almost all "[LORD](/person/god_1324) [God](/person/god_1324)".
+  proposed: >-
+    "[LORD God](/person/god_1324)" as one link.
+  evidence: >-
+    Adjacent-link scan. No nested or overlapping tags found.
+  checks: []
+  rule: null
+  found: { date: 2026-11-07, by: "markdown tag analysis", sha: 4af2272ffcc5c77621e3877c7567b742adb0824f }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    Cosmetic.
+- id: DQ-0031
+  title: Place coordinates differ between Airtable and GeoJSON
+  status: needs-research
+  type: wrong-value
+  severity: high
+  table: places
+  records: []
+  field: latitude, longitude
+  current: >-
+    678 places differ: 390 by 1-25 km, 288 by over 25 km (34 over 500 km). Abana Airtable 33.5451, 36.2247 vs GeoJSON 33.5135, 36.305; Achaia 37.5, 22.5 vs 38.72, 22.54; Ophir 27.5, 67.5 (Pakistan) vs 18.22, 42.5 (Arabia).
+  proposed: >-
+    Pick one master source for coordinates and sync the other; review and reconcile all differences over 25 km first.
+  evidence: >-
+    Features matched to Airtable lookup via Theographic link; haversine distance. Airtable mostly from OpenBible, GeoJSON from Pleiades and DigitalManna.
+  checks: []
+  rule: null
+  found: { date: 2026-11-07, by: "geo consistency check (Airtable vs geo/bible-places.geojson)", sha: 4af2272ffcc5c77621e3877c7567b742adb0824f }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: [geo]
+  notes: >-
+    Root cause: GeoJSON is built on the geo-pipeline branch with no write-back to Airtable. Rerunnable check at /workspace/dq-geo/geo_check.py.
+- id: DQ-0032
+  title: Missing or half-filled coordinates between Airtable and GeoJSON
+  status: open
+  type: missing-link
+  severity: medium
+  table: places
+  records: []
+  field: latitude, longitude
+  current: >-
+    22 places have a GeoJSON point but no full Airtable coordinate: Gihon (Eden) none vs 31.4653, 30.3667; latitude without longitude for azotus_132, clauda_280, chios_296 (38.414 vs GeoJSON 38.3725, 26.1375), lasea_717, phrygia_946. Reverse: Biziothiah (31.245, 34.841) and Nebaioth have Airtable points but empty GeoJSON geometry.
+  proposed: >-
+    Fill Airtable from GeoJSON for the 22; set GeoJSON points or mark unlocated for Biziothiah and Nebaioth.
+  evidence: >-
+    Null and partial coordinate scan across both sources.
+  checks: []
+  rule: null
+  found: { date: 2026-11-07, by: "geo consistency check (Airtable vs geo/bible-places.geojson)", sha: 4af2272ffcc5c77621e3877c7567b742adb0824f }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: [geo]
+  notes: >-
+    Half-filled records suggest a source-field gap.
+- id: DQ-0033
+  title: Airtable place records absent from GeoJSON, several not real places
+  status: needs-research
+  type: missing-record
+  severity: medium
+  table: places
+  records: []
+  field: places
+  current: >-
+    11 main records missing from GeoJSON: Holy Place (x2), Most Holy Place (x2), Most Holy, Azazel, Nodab, Nohah, Naphish, "There", "Judgment".
+  proposed: >-
+    Merge into the right main record, reclassify (e.g. Nodab and Naphish as peoples, Azazel), or remove from places.
+  evidence: >-
+    Set difference of Airtable main records vs GeoJSON features.
+  checks: []
+  rule: null
+  found: { date: 2026-11-07, by: "geo consistency check (Airtable vs geo/bible-places.geojson)", sha: 4af2272ffcc5c77621e3877c7567b742adb0824f }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: [geo]
+  notes: >-
+    Leave GeoJSON as is.
+- id: DQ-0034
+  title: Feature type and precision not mapped consistently
+  status: open
+  type: schema
+  severity: medium
+  table: places
+  records: []
+  field: featureType, precision
+  current: >-
+    featureType filled on only 744 of 1,298 Airtable records. 6 GeoJSON settlements are Airtable "Region", 5 GeoJSON water features are "Landmark". 56 "Rough" and 1 "Unlocated" are GeoJSON certain; 30 "Related-*" are less-certain.
+  proposed: >-
+    Define mapping (Precise/Center to certain; Rough/Unlocated to less-certain) and backfill featureType from GeoJSON class after review.
+  evidence: >-
+    Field-by-field comparison of matched records.
+  checks: []
+  rule: null
+  found: { date: 2026-11-07, by: "geo consistency check (Airtable vs geo/bible-places.geojson)", sha: 4af2272ffcc5c77621e3877c7567b742adb0824f }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: [geo]
+  notes: >-
+    
+- id: DQ-0035
+  title: Place names and titles differ between Airtable and GeoJSON
+  status: open
+  type: typo
+  severity: low
+  table: places
+  records: []
+  field: displayTitle, aliases
+  current: >-
+    23 Airtable titles not among GeoJSON names, mostly variants (Beersheba vs Beer-Sheba, Engedi). Generic lookups on specific places: river_1010 "River" (Euphrates), rock_1011 "Rock" (Maon), tower_1177 "Tower" (Tower of Hananel); kadesh_662 matched to Tahtim-Hodshi looks wrong. Alias "Mars Hill" missing from Areopagus names.
+  proposed: >-
+    Add variants as GeoJSON names; give generic titles specific names; fix kadesh_662 link.
+  evidence: >-
+    Name and alias set comparison.
+  checks: []
+  rule: null
+  found: { date: 2026-11-07, by: "geo consistency check (Airtable vs geo/bible-places.geojson)", sha: 4af2272ffcc5c77621e3877c7567b742adb0824f }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: [geo]
+  notes: >-
+    
+- id: DQ-0036
+  title: Implausibly deep first-attestation dates in GeoJSON
+  status: open
+  type: wrong-value
+  severity: low
+  table: places
+  records: []
+  field: when
+  current: >-
+    Accho -2,600,000; Euphrates -18,000; Tyre -10,000.
+  proposed: >-
+    Clamp to biblical-narrative or sensible Pleiades period dates.
+  evidence: >-
+    Range scan of when.start values.
+  checks: []
+  rule: null
+  found: { date: 2026-11-07, by: "geo consistency check (Airtable vs geo/bible-places.geojson)", sha: 4af2272ffcc5c77621e3877c7567b742adb0824f }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: [geo]
+  notes: >-
+    Likely inherited from Pleiades prehistoric periods.
+
+- id: DQ-0037
+  title: Reign of Uzziah links to Jeroboam I instead of Jeroboam II
+  status: open
+  type: bad-link
+  severity: medium
+  table: events
+  records:
+    - { id: recOJfWD0IUcT4yJD, key: "Reign of Uzziah (eventID 204)" }
+  field: predecessor, lag
+  current: "[rec824qPcsyF7GtTh Reign of Jeroboam I (-974)], lag 27Y SS; start -809, so predecessor start + lag = -947 (138 years off)"
+  proposed: "[recGe7VTJOGbn63NQ Reign of Jeroboam II (-824)], lag 15Y SS (-824 + 15 = -809)"
+  evidence: >-
+    2 Ki 15:1 "In the twenty-seventh year of Jeroboam's reign over Israel, Azariah son of Amaziah
+    became king of Judah" refers to Jeroboam II (son of Jehoash). Jones, Appendix F: Jeroboam II
+    pro-rex 837 BC, sole rex 825 BC (stored -824); Uzziah 810 BC (stored -809). The 27th year
+    counts from the 837 BC pro-rex start; from the stored sole-reign start it is 15 elapsed years.
+  checks:
+    - { record: recOJfWD0IUcT4yJD, field: predecessor, contains: recGe7VTJOGbn63NQ }
+    - { record: recOJfWD0IUcT4yJD, field: predecessor, not_contains: rec824qPcsyF7GtTh }
+    - { record: recOJfWD0IUcT4yJD, field: lag, equals: "15Y" }
+  rule: lag-matches-start
+  found: { date: 2026-11-09, by: "lag audit (predecessor start + lag vs startDate, live Airtable)", sha: 8e73bfc }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    Lag convention (Robert, Nov 9 2026): lags work like project scheduling, so SS lag = successor
+    start - predecessor start in elapsed years. The biblical "Nth year" wording goes in notes, not the lag.
+
+- id: DQ-0038
+  title: Construction of Solomon's Temple follows Reign of Saul instead of Reign of Solomon
+  status: open
+  type: bad-link
+  severity: medium
+  table: events
+  records:
+    - { id: recYlpu8OdsUJoG8g, key: "Construction of Solomon's Temple (eventID 162)" }
+  field: predecessor, lag, lagType
+  current: "[recKRsEFLaEueJvei Reign of Saul (-1094, 40Y)], lag 4Y2M FS; start -1011, so predecessor end + lag = about -1050 (39 years off)"
+  proposed: "[recKTbnO8VY7lXLeX Reign of Solomon (-1014)], lag 3Y SS (-1014 + 3 = -1011)"
+  evidence: >-
+    1 Ki 6:1: in the 480th year after the Exodus, "in the fourth year of Solomon's reign over
+    Israel, in the month of Ziv, the second month, he began to build the house of the LORD".
+    Jones, Appendix F: Solomon sole rex 1015 BC (stored -1014), founding of the Temple 1012 BC
+    (stored -1011); Judah's accession-year counting makes the 4th year 3 elapsed years.
+    Cross-check: Exodus 1491 BC (-1490) + 479 = -1011, the same year.
+  checks:
+    - { record: recYlpu8OdsUJoG8g, field: predecessor, contains: recKTbnO8VY7lXLeX }
+    - { record: recYlpu8OdsUJoG8g, field: lag, equals: "3Y" }
+    - { record: recYlpu8OdsUJoG8g, field: lagType, equals: "SS" }
+  rule: lag-matches-start
+  found: { date: 2026-11-09, by: "lag audit (predecessor start + lag vs startDate, live Airtable)", sha: 8e73bfc }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    A month-level lag (3Y1M for the second month) only works if startDate also carries the month.
+
+- id: DQ-0039
+  title: Exodus from Egypt counts Moses' 40 years in Midian twice
+  status: open
+  type: wrong-value
+  severity: medium
+  table: events
+  records:
+    - { id: recjkmUO88wihv8Ci, key: "Exodus from Egypt (eventID 125)" }
+  field: lag, lagType
+  current: "predecessor [recwofVaBASTvL8lL Moses Flees Pharaoh (-1530, duration 40Y)], lag 40Y FS; -1530 + 40 + 40 = -1450, but start is -1490 (40 years off)"
+  proposed: "lag 40Y SS (-1530 + 40 = -1490), or keep FS with lag 0Y"
+  evidence: >-
+    Acts 7:30 "after forty years had passed" since the flight; Ex 7:7 (Moses 80 at the Exodus,
+    40 at the flight, Acts 7:23). Jones, Appendix F: flight 1531 BC (-1530), Exodus 1491 BC (-1490).
+    The predecessor's 40Y duration already covers the Midian years, so FS + 40Y adds them again.
+  checks:
+    - { record: recjkmUO88wihv8Ci, field: lagType, equals: "SS" }
+    - { record: recjkmUO88wihv8Ci, field: lag, equals: "40Y" }
+  rule: lag-matches-start
+  found: { date: 2026-11-09, by: "lag audit (predecessor start + lag vs startDate, live Airtable)", sha: 8e73bfc }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    Checks assume the SS option; adjust them if FS 0Y is chosen.
+
+- id: DQ-0040
+  title: Reign of Amaziah synchronism points to Joash of Judah, not Jehoash of Israel
+  status: needs-research
+  type: bad-link
+  severity: medium
+  table: events
+  records:
+    - { id: rec75MawjODD5ju3b, key: "Reign of Amaziah (eventID 198)" }
+  field: predecessor, lag
+  current: "[recwy2j4O3x7NcWz5 Reign of Joash (-878)], lag 2Y SS; start -838, so predecessor start + lag = -876 (38 years off)"
+  proposed: >-
+    Either the synchronism: [rec70XpPIr8MiLTVb Reign of Jehoash (-839)], lag 1Y SS (-839 + 1 = -838);
+    or, if predecessor means the previous king of Judah: keep Reign of Joash with lag 40Y SS (or 0Y FS)
+  evidence: >-
+    2 Ki 14:1 "In the second year of the reign of Jehoash son of Jehoahaz over Israel, Amaziah son
+    of Joash became king of Judah". Jones, Appendix F: Jehoash sole rex over Israel 840 BC (-839),
+    Amaziah 839 BC (-838); Joash of Judah 879 BC (-878), reigned 40 years (2 Ki 12:1).
+  checks: []
+  rule: lag-matches-start
+  found: { date: 2026-11-09, by: "lag audit (predecessor start + lag vs startDate, live Airtable)", sha: 8e73bfc }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    Needs a decision on what predecessor means for kings (synchronism vs. throne succession)
+    before fixing. Either option makes the lag math work. Related: DQ-0041.
+
+- id: DQ-0041
+  title: Reign of Jotham synchronism points to Pekahiah instead of Pekah
+  status: open
+  type: bad-link
+  severity: low
+  table: events
+  records:
+    - { id: recEOMPybxT6g8y8E, key: "Reign of Jotham (eventID 219)" }
+  field: predecessor, lag
+  current: "[recQRI9PzXBoW4QVD Reign of Pekahiah (-760)], lag 2Y SS; start -757, so predecessor start + lag = -758 (1 year off)"
+  proposed: "[recuwnodcdBQpgk6J Reign of Pekah (-758)], lag 1Y SS (-758 + 1 = -757)"
+  evidence: >-
+    2 Ki 15:32 "In the second year of the reign of Pekah son of Remaliah over Israel, Jotham son of
+    Uzziah became king of Judah". Jones, Appendix F: Pekah 759 BC (-758), Jotham sole rex 758 BC (-757).
+  checks:
+    - { record: recEOMPybxT6g8y8E, field: predecessor, contains: recuwnodcdBQpgk6J }
+    - { record: recEOMPybxT6g8y8E, field: lag, equals: "1Y" }
+  rule: lag-matches-start
+  found: { date: 2026-11-09, by: "lag audit (predecessor start + lag vs startDate, live Airtable)", sha: 8e73bfc }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+
+- id: DQ-0042
+  title: Reign of Jehoram (Judah) lag taken from the reverse synchronism
+  status: open
+  type: wrong-value
+  severity: low
+  table: events
+  records:
+    - { id: recb9vQAySe8NXtZn, key: "Reign of Jehoram (eventID 188)" }
+  field: lag
+  current: "2Y SS after [receNV351SLbofU0a Reign of Joram (-896)]; start -892, so predecessor start + lag = -894 (2 years off)"
+  proposed: "4Y SS (-896 + 4 = -892)"
+  evidence: >-
+    The lag matches 2 Ki 1:17, which runs the other way: Joram of Israel began "in the second year
+    of the reign of Jehoram son of Jehoshaphat". 2 Ki 8:16: "In the fifth year of Joram son of Ahab
+    ... Jehoram son of Jehoshaphat began to reign" (5th year = 4 elapsed). Jones, Appendix F: Joram
+    897 BC (-896); Jehoram pro-rex 898, co-rex 893 BC (stored -892), sole rex 889 BC.
+  checks:
+    - { record: recb9vQAySe8NXtZn, field: lag, equals: "4Y" }
+  rule: lag-matches-start
+  found: { date: 2026-11-09, by: "lag audit (predecessor start + lag vs startDate, live Airtable)", sha: 8e73bfc }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+
+- id: DQ-0043
+  title: Reign of Jehoash (Israel) lag counts to his co-reign, start is his sole reign
+  status: needs-research
+  type: wrong-value
+  severity: low
+  table: events
+  records:
+    - { id: rec70XpPIr8MiLTVb, key: "Reign of Jehoash (eventID 197)" }
+  field: lag, startDate
+  current: "37Y SS after [recwy2j4O3x7NcWz5 Reign of Joash (-878)]; start -839, so predecessor start + lag = -841 (2 years off)"
+  proposed: "lag 39Y SS keeping start -839 (sole reign); or start -842 (pro-rex, 843 BC) with lag 36Y SS"
+  evidence: >-
+    2 Ki 13:10 "In the thirty-seventh year of Joash king of Judah, Jehoash son of Jehoahaz became king
+    over Israel". Jones, Appendix F: Joash of Judah 879 BC (-878); Jehoash pro-rex 843 BC (37th year,
+    36 elapsed), sole rex 840 BC (stored -839).
+  checks: []
+  rule: lag-matches-start
+  found: { date: 2026-11-09, by: "lag audit (predecessor start + lag vs startDate, live Airtable)", sha: 8e73bfc }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    Choose whether the event starts at the co-reign or the sole reign. Moving the start also moves
+    Amaziah's synchronism (DQ-0040) and the 16Y duration.
+
+- id: DQ-0044
+  title: Reign of Omri lag counts to his sole rule, start is when the army made him king
+  status: open
+  type: wrong-value
+  severity: low
+  table: events
+  records:
+    - { id: recbKVjuSUpIxKCDm, key: "Reign of Omri (eventID 176)" }
+  field: lag
+  current: "31Y SS after [recmEKC9vgAJDYa2z Reign of Asa (-955)]; start -928, so predecessor start + lag = -924 (4 years off)"
+  proposed: "27Y SS (-955 + 27 = -928)"
+  evidence: >-
+    1 Ki 16:15-16: the army made Omri king in Asa's 27th year, when Zimri reigned 7 days.
+    1 Ki 16:23: "In the thirty-first year of Asa ... Omri became king over Israel" (sole rule after
+    Tibni, 16:21-22). Jones, Appendix F: army makes Omri king 929 BC (stored -928); Tibni dies,
+    Omri rules alone 925 BC.
+  checks:
+    - { record: recbKVjuSUpIxKCDm, field: lag, equals: "27Y" }
+  rule: lag-matches-start
+  found: { date: 2026-11-09, by: "lag audit (predecessor start + lag vs startDate, live Airtable)", sha: 8e73bfc }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    Omri's 12Y duration (1 Ki 16:23) counts from 929 BC, which supports keeping the start.
+
+- id: DQ-0045
+  title: Reign of Hezekiah lag is one year short of Jones's dates
+  status: open
+  type: off-by-one
+  severity: low
+  table: events
+  records:
+    - { id: recRusMYR5At9TlEV, key: "Reign of Hezekiah (eventID 226)" }
+  field: lag
+  current: "3Y SS after [recj8DXN0Leolmr8O Reign of Hoshea (-729)]; start -725, so predecessor start + lag = -726 (1 year off)"
+  proposed: "4Y SS (-729 + 4 = -725)"
+  evidence: >-
+    2 Ki 18:1 "In the third year of Hoshea son of Elah king of Israel, Hezekiah son of Ahaz began to
+    reign". Jones, Appendix F: Hoshea 730 BC (-729), Hezekiah 726 BC (-725), 4 elapsed years. The
+    text's 3rd year would be 2 or 3 elapsed, so Jones's handling of the year boundary differs here.
+  checks:
+    - { record: recRusMYR5At9TlEV, field: lag, equals: "4Y" }
+  rule: lag-matches-start
+  found: { date: 2026-11-09, by: "lag audit (predecessor start + lag vs startDate, live Airtable)", sha: 8e73bfc }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    The startDate follows Jones exactly; the lag is what should change.
+
+- id: DQ-0046
+  title: Judgeship of Eli has a lag but no predecessor
+  status: needs-research
+  type: bad-link
+  severity: low
+  table: events
+  records:
+    - { id: rec3z1OqSDMH0rR7y, key: "Judgeship of Eli (eventID 145)" }
+  field: predecessor, lag
+  current: "predecessor empty, lag 28Y FS; start -1161, duration 40Y"
+  proposed: "clear the lag, or add the predecessor the 28Y was meant to count from"
+  evidence: >-
+    A lag with no predecessor has nothing to count from. Jones, Appendix F: Eli judges as High Priest
+    1162 BC (stored -1161); Eli dies when the Ark is captured 1122 BC (-1121, 1 Sam 4:15-18, judged
+    Israel 40 years). No obvious source for 28 years was found.
+  checks: []
+  rule: lag-has-predecessor
+  found: { date: 2026-11-09, by: "lag audit (predecessor start + lag vs startDate, live Airtable)", sha: 8e73bfc }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+
+- id: DQ-0047
+  title: Death of Joshua has a lag but no predecessor, and Joshua's dates disagree by 13 years
+  status: needs-research
+  type: bad-link
+  severity: low
+  table: events
+  records:
+    - { id: recnPiyyKviVUPHO6, key: "Death of Joshua (eventID 133)" }
+    - { id: rechguBS4b9kXx3z3, key: "Lifetime of Joshua (eventID 124)" }
+  field: predecessor, lag, startDate
+  current: >-
+    Death of Joshua: predecessor empty, lag 110Y FS, start -1423. Lifetime of Joshua: start -1520,
+    duration 110Y, so it ends at -1410, 13 years after the stored death.
+  proposed: >-
+    Decide Joshua's birth year, then link Death of Joshua to it with lag 110Y. Keeping the death at
+    -1423 (Jones, approx.) means Lifetime of Joshua should start -1533.
+  evidence: >-
+    Josh 24:29 "Joshua son of Nun, the servant of the LORD, died at the age of 110". Jones, Appendix
+    F: Death of Joshua 1424 BC (approx.), stored -1423.
+  checks: []
+  rule: lag-has-predecessor
+  found: { date: 2026-11-09, by: "lag audit (predecessor start + lag vs startDate, live Airtable)", sha: 8e73bfc }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    The 13-year Joshua date conflict is the same problem as DQ-0004 (logged Nov 4); fix both together.
+
+- id: DQ-0048
+  title: Eleven kings' lags counted the Bible's "Nth year" as N elapsed years
+  status: open
+  type: off-by-one
+  severity: low
+  table: events
+  records:
+    - { id: recDK5FF0d1qrz8sn, key: "Reign of Abijam (168)" }
+    - { id: recmEKC9vgAJDYa2z, key: "Reign of Asa (170)" }
+    - { id: receNV351SLbofU0a, key: "Reign of Joram (187)" }
+    - { id: rec8neSzth86PNqvR, key: "Reign of Ahaziah (Jehoahaz) (189)" }
+    - { id: reck6rXD9hZiDk0Kz, key: "Reign of Jehu (190)" }
+    - { id: rec8OzyADaljQSqmd, key: "Reign of Jehoahaz (195)" }
+    - { id: recGe7VTJOGbn63NQ, key: "Reign of Jeroboam II (199)" }
+    - { id: recmYpqEy1fUpISEt, key: "Reign of Shallum (209)" }
+    - { id: recKk6oSdN570sACg, key: "Reign of Menahem (212)" }
+    - { id: recQRI9PzXBoW4QVD, key: "Reign of Pekahiah (214)" }
+    - { id: recuwnodcdBQpgk6J, key: "Reign of Pekah (216)" }
+  field: lag
+  current: "Abijam 18Y, Asa 20Y, Joram 18Y, Ahaziah 12Y, Jehu 12Y (7Y in this export, see DQ-0006), Jehoahaz 23Y, Jeroboam II 15Y, Shallum 39Y, Menahem 39Y, Pekahiah 50Y, Pekah 52Y (all SS)"
+  proposed: "Abijam 17Y, Asa 19Y, Joram 17Y, Ahaziah 11Y, Jehu 11Y, Jehoahaz 22Y, Jeroboam II 14Y, Shallum 38Y, Menahem 38Y, Pekahiah 49Y, Pekah 51Y"
+  evidence: >-
+    Each lag was the ordinal in the text ("in the 18th year of Jeroboam", 1 Ki 15:1; 15:9; 2 Ki 3:1;
+    8:25; 13:1; 14:23; 15:13, 17, 23, 27), but the stored startDates (all equal to Jones, Appendix F)
+    are N-1 years after the predecessor's start, so predecessor start + lag landed one year late.
+    Rule (Robert, Nov 9 2026): lags work like project scheduling, SS lag = elapsed years.
+  checks:
+    - { record: recDK5FF0d1qrz8sn, field: lag, equals: "17Y" }
+    - { record: recmEKC9vgAJDYa2z, field: lag, equals: "19Y" }
+    - { record: receNV351SLbofU0a, field: lag, equals: "17Y" }
+    - { record: rec8neSzth86PNqvR, field: lag, equals: "11Y" }
+    - { record: reck6rXD9hZiDk0Kz, field: lag, equals: "11Y" }
+    - { record: rec8OzyADaljQSqmd, field: lag, equals: "22Y" }
+    - { record: recGe7VTJOGbn63NQ, field: lag, equals: "14Y" }
+    - { record: recmYpqEy1fUpISEt, field: lag, equals: "38Y" }
+    - { record: recKk6oSdN570sACg, field: lag, equals: "38Y" }
+    - { record: recQRI9PzXBoW4QVD, field: lag, equals: "49Y" }
+    - { record: recuwnodcdBQpgk6J, field: lag, equals: "51Y" }
+  rule: lag-matches-start
+  found: { date: 2026-11-09, by: "lag audit (predecessor start + lag vs startDate, live Airtable)", sha: 8e73bfc }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    Fixed in Airtable Nov 9 2026 (only the lag field); confirm on the next export. Jehu's lag was
+    set to 12Y earlier the same day under DQ-0006 and is now 11Y. The Genesis age-at-birth lags
+    (48 events) already matched and were not changed.
+
+- id: DQ-0049
+  title: "Nimrod's kingdom begins uses Jones's year-of-world number as the BC year"
+  status: open
+  type: wrong-value
+  severity: medium
+  table: events
+  records:
+    - { id: recmnGiHVM3Hylr7r, key: "Nimrod's kingdom begins (eventID 87)" }
+  field: startDate
+  current: "-1821 (1822 BC)"
+  proposed: "-2181 (2182 BC)"
+  evidence: >-
+    Jones, Appendix F p.278: AM 1822 / 2182 BC "Nimrod's kingdom began, Ctesias date". Jones text p.42: "According to Ctesias of Cnidus ... Nimrod's kingdom began in 2182 BC ... 166 years after the Flood". The stored 1822 BC equals the AM column, not the BC column.
+  checks:
+    - { record: recmnGiHVM3Hylr7r, field: startDate, equals: "-2181" }
+  rule: null
+  found: { date: 2026-11-09, by: "Jones Appendix F audit, Nov 9 2026 (events vs Jones App. F pp. 278-280)", sha: c01ef52 }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    Moving it 360 years earlier puts it before Peleg's birth (-2246) and the Tower of Babel (DQ-0051); check any predecessor links when fixing.
+
+- id: DQ-0050
+  title: "Prophecies of Malachi is a year early (BC entered as a negative year without the +1)"
+  status: open
+  type: off-by-one
+  severity: low
+  table: events
+  records:
+    - { id: recpSNqfLiST1KQqq, key: "Prophecies of Malachi (eventID 247)" }
+  field: startDate
+  current: "-441 (442 BC)"
+  proposed: "-440 (441 BC)"
+  evidence: >-
+    Jones, Appendix F p.280: AM 3563 / 441 BC "Malachi, end of the O.T.". 441 BC is astronomical -440; -441 is 442 BC.
+  checks:
+    - { record: recpSNqfLiST1KQqq, field: startDate, equals: "-440" }
+  rule: null
+  found: { date: 2026-11-09, by: "Jones Appendix F audit, Nov 9 2026 (events vs Jones App. F pp. 278-280)", sha: c01ef52 }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    Conversion slip (BC year typed as a negative number).
+
+- id: DQ-0051
+  title: "Tower of Babel date differs from Jones's Appendix F row (Seder Olam date)"
+  status: needs-research
+  type: wrong-value
+  severity: low
+  table: events
+  records:
+    - { id: recy4o2BxavybTuX6, key: "Tower of Babel (eventID 53)" }
+  field: startDate
+  current: "-2245 (2246 BC, the year after Peleg's birth)"
+  proposed: >-
+    Decide which date to follow: keep -2245 (Ussher, within Peleg's lifetime, Gen 10:25), -2241 (2242 BC, Manetho as cited by Jones p.42), or -2007 (2008 BC, Appendix F).
+  evidence: >-
+    Jones, Appendix F p.278: AM 1996 / 2008 BC "Tower of Babel, Jews in Seder Olam", labelled as the Jewish (Seder Olam) date. Jones text p.42 only places Babel within Peleg's lifetime and notes that Manetho puts it in 2242 BC, five years after Peleg's birth.
+  checks: []
+  rule: null
+  found: { date: 2026-11-09, by: "Jones Appendix F audit, Nov 9 2026 (events vs Jones App. F pp. 278-280)", sha: c01ef52 }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    Chronology choice, not a typo. Robert treats Ussher as primary.
+
+- id: DQ-0052
+  title: "Acts chronology is 1-5 years off Jones; align the New Testament events with Jones"
+  status: open
+  type: wrong-value
+  severity: medium
+  table: events
+  records:
+    - { id: recgcZKRVZDvMUMOa, key: "Stephen is stoned (eventID 322)" }
+    - { id: recCz7opcoITkiZiq, key: "Saul is converted (eventID 326)" }
+    - { id: rec4fFrtrUuDVkTNK, key: "Peter meets Cornelius (eventID 329)" }
+    - { id: recCCk6aW2ZbOCRTd, key: "Herod kills James (eventID 333)" }
+    - { id: recTAdkQX4sglPtLl, key: "Herod dies (eventID 336)" }
+    - { id: recrre0r2IHdN3Y7Z, key: "Mission to Lystra and Derbe (eventID 342)" }
+    - { id: recwmsQ1HEDGztu9O, key: "Jerusalem Council (eventID 344)" }
+    - { id: reciR4wcxOAcLxak0, key: "Second Missionary Journey (eventID 345)" }
+    - { id: recsnRcoxqD4pQGHp, key: "Second Missionary Journey begins (eventID 348)" }
+    - { id: receG7A0Y0VjWPff1, key: "Third Missionary Journey Begins (eventID 362)" }
+    - { id: rec4bAiAcAOo9mPwO, key: "Third Missionary Journey (eventID 363)" }
+    - { id: recuV2kc7FiAUIuBQ, key: "Paul arrested in the Temple (eventID 372)" }
+    - { id: recODnfv69EyvRMvA, key: "Paul sent to Felix (eventID 376)" }
+    - { id: recZZnST3yj4b1akY, key: "Agrippa and Bernice meet Festus (eventID 378)" }
+    - { id: recltAvLmGRfERhYp, key: "Paul goes before Agrippa (eventID 379)" }
+    - { id: recuZhS7z4CatBOO0, key: "Paul arrives at Rome (eventID 384)" }
+    - { id: recGrIgOxWnxVl8h0, key: "Paul's First Roman imprisonment (eventID 385)" }
+  field: startDate, duration
+  current: |-
+    - Stephen is stoned (#322, recgcZKRVZDvMUMOa) start: current 0031 -> Jones AD 32 ("Martyrdom of Stephen", AM 4035)
+    - Saul is converted (#326, recCz7opcoITkiZiq) start: current 0032 -> Jones AD 33 ("Conversion of Paul", AM 4036)
+    - Peter meets Cornelius (#329, rec4fFrtrUuDVkTNK) start: current 0038 -> Jones AD 41 ("Conversion of Cornelius", AM 4044)
+    - Herod kills James (#333, recCCk6aW2ZbOCRTd) start: current 0040 -> Jones AD 44 ("Martyrdom of James, Acts 12", AM 4047)
+    - Herod dies (#336, recTAdkQX4sglPtLl) start: current 0045 -> Jones AD 44 ("Death of Herod Agrippa I, Acts 12", AM 4047)
+    - Mission to Lystra and Derbe (#342, recrre0r2IHdN3Y7Z) start: current 0046-03-01 -> Jones AD 45 ("Paul stoned at Lystra, Acts 14", AM 4048)
+    - Jerusalem Council (#344, recwmsQ1HEDGztu9O) start: current 0046 -> Jones AD 50 ("Jerusalem Council on Circumcision", AM 4053)
+    - Second Missionary Journey (#345, reciR4wcxOAcLxak0) start: current 0046 -> Jones AD 51 ("Second Missionary Journey, Acts 15", AM 4055; AM gives AD 52)
+    - Second Missionary Journey begins (#348, recsnRcoxqD4pQGHp) start: current 0047-04-01 -> Jones AD 51 ("Second Missionary Journey, Acts 15", AM 4055; AM gives AD 52)
+    - Third Missionary Journey Begins (#362, receG7A0Y0VjWPff1) start: current 0050-04-01 -> Jones AD 54 ("Third Missionary Journey, Acts 18", AM 4059; AM gives AD 56)
+    - Third Missionary Journey (#363, rec4bAiAcAOo9mPwO) start: current 0050 -> Jones AD 54 ("Third Missionary Journey, Acts 18", AM 4059; AM gives AD 56)
+    - Paul arrested in the Temple (#372, recuV2kc7FiAUIuBQ) start: current 0054 -> Jones AD 58 ("Paul mobbed - arrested at the Temple", AM 4063; AM gives AD 60)
+    - Paul sent to Felix (#376, recODnfv69EyvRMvA) start: current 0056 -> Jones AD 58 ("Paul before Felix: imprisoned 2 years", AM 4063; AM gives AD 60)
+    - Agrippa and Bernice meet Festus (#378, recZZnST3yj4b1akY) start: current 0056 -> Jones AD 60 ("Paul before Festus and Agrippa II", AM 4065; AM gives AD 62)
+    - Paul goes before Agrippa (#379, recltAvLmGRfERhYp) start: current 0056 -> Jones AD 60 ("Paul before Festus and Agrippa II", AM 4065; AM gives AD 62)
+    - Paul arrives at Rome (#384, recuZhS7z4CatBOO0) start: current 0057 -> Jones AD 61 ("Paul’s 1st arrival in Rome: 2 yr. arrest", AM 4066; AM gives AD 63)
+    - Paul's First Roman imprisonment (#385, recGrIgOxWnxVl8h0) start: current 0057 -> Jones AD 61 ("Paul’s 1st arrival in Rome: 2 yr. arrest", AM 4066; AM gives AD 63)
+    - Paul's First Roman imprisonment (#385, recGrIgOxWnxVl8h0) end: current AD 60 -> Jones AD 63 ("Paul released from house arrest", AM 4068; AM gives AD 65)
+  proposed: >-
+    Move the 17 Acts events (and the events that are part of or follow them) to Jones's years, and add the missing NT events listed in notes. The Gospel events already match Jones (birth of John 5 BC, birth of Jesus 4 BC, baptism AD 26, crucifixion AD 30).
+  evidence: >-
+    Jones, Appendix F p.280 (AD rows). From the Jerusalem Council on, Jones's printed AD year and his AM column disagree by 1-2 years (e.g. AM 4055 gives AD 52, printed AD 51), so decide which Jones column to follow before fixing.
+  checks: []
+  rule: null
+  found: { date: 2026-11-09, by: "Jones Appendix F audit, Nov 9 2026 (events vs Jones App. F pp. 278-280)", sha: c01ef52 }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: |-
+    - Related: DQ-0007 (Jerusalem Council's predecessor is Paul Writes Galatians, which is later); fix together.
+    - Missing related NT events in Appendix F (no Theographic event):
+    - 4 BC (AM 4000): Death of Herod the Great (p.280)
+    - 27 AD (AM 4030): 30 yr old Jesus began public ministry (p.280)
+    - 66 AD (AM 4069): Paul’s 2nd arrest, imprisoned-chained (p.280)
+    - 67 AD (AM 4070): Martyrdom of Paul and Peter (p.280)
+    - 70 AD (AM 4073): Titus razed Jerusalem and Temple (p.280)
+    - 96 AD (AM 4099): John the Apostle banished to Patmos (p.280)
+    - 96 AD (AM 4099): John released upon Nerva’s accession (p.280)
+    - date not given (AM ?): John the Apostle dies in Trajan’s reign (p.280)
+
+- id: DQ-0053
+  title: "Reign and kingdom spans end a year off Jones because durations count years inclusively"
+  status: open
+  type: off-by-one
+  severity: low
+  table: events
+  records:
+    - { id: rec0t3McGWoyd6kTB, key: "War with Canaanites (eventID 131)" }
+    - { id: recKRsEFLaEueJvei, key: "Reign of Saul (eventID 155)" }
+    - { id: rec5W0YtPdi4yrvaY, key: "Southern Kingdom (Judah) (eventID 163)" }
+    - { id: rec824qPcsyF7GtTh, key: "Reign of Jeroboam I (eventID 167)" }
+    - { id: recDK5FF0d1qrz8sn, key: "Reign of Abijam (eventID 168)" }
+    - { id: recmEKC9vgAJDYa2z, key: "Reign of Asa (eventID 170)" }
+    - { id: recoThUM3VEzmvB2Y, key: "Reign of Nadab (eventID 171)" }
+    - { id: recDnpywTo9ng7E08, key: "Reign of Baasha (eventID 172)" }
+    - { id: reczLjmDT8D3PwoN1, key: "Reign of Elah (eventID 173)" }
+    - { id: recbKVjuSUpIxKCDm, key: "Reign of Omri (eventID 176)" }
+    - { id: rec44ed0m1pZUujzb, key: "Reign of Ahab (eventID 178)" }
+    - { id: rec6ssNxDhVqVIQb5, key: "Reign of Ahaziah (eventID 184)" }
+    - { id: receNV351SLbofU0a, key: "Reign of Joram (eventID 187)" }
+    - { id: recb9vQAySe8NXtZn, key: "Reign of Jehoram (eventID 188)" }
+    - { id: rec8neSzth86PNqvR, key: "Reign of Ahaziah (Jehoahaz) (eventID 189)" }
+    - { id: reck6rXD9hZiDk0Kz, key: "Reign of Jehu (eventID 190)" }
+    - { id: rec70XpPIr8MiLTVb, key: "Reign of Jehoash (eventID 197)" }
+    - { id: recUQaOuprbt82K3O, key: "Reign of Zachariah (eventID 208)" }
+    - { id: recKk6oSdN570sACg, key: "Reign of Menahem (eventID 212)" }
+  field: duration
+  current: |-
+    - War with Canaanites (#131, rec0t3McGWoyd6kTB): start -1450, duration 7Y -> end -1443; Jones end -1444 (1445 BC "7-year war with Canaanites, etc. ends", p.278); 1 year late; suggested duration 6Y.
+    - Reign of Saul (#155, recKRsEFLaEueJvei): start -1094, duration 40Y -> end -1054; Jones end -1055 (1056 BC "Death of Saul and Jonathan", p.279); 1 year late; suggested duration 39Y.
+    - Southern Kingdom (Judah) (#163, rec5W0YtPdi4yrvaY): start -974, duration 390Y -> end -584; Jones end -585 (586 BC "Babylonians sack Jerusalem", p.280); 1 year late; suggested duration 389Y.
+    - Reign of Jeroboam I (#167, rec824qPcsyF7GtTh): start -974, duration 22Y -> end -952; Jones end -953 (954 BC "Nadab becomes king over Israel", p.279); 1 year late; suggested duration 21Y.
+    - Reign of Abijam (#168, recDK5FF0d1qrz8sn): start -957, duration 3Y -> end -954; Jones end -955 (956 BC "Asa becomes king over Judah", p.279); 1 year late; suggested duration 2Y.
+    - Reign of Asa (#170, recmEKC9vgAJDYa2z): start -955, duration 41Y -> end -914; Jones end -913 (914 BC "Jehoshaphat becomes king of Judah", p.279); 1 year early; suggested duration 42Y.
+    - Reign of Nadab (#171, recoThUM3VEzmvB2Y): start -953, duration 2Y -> end -951; Jones end -952 (953 BC "Baasha becomes king over Israel", p.279); 1 year late; suggested duration 1Y.
+    - Reign of Baasha (#172, recDnpywTo9ng7E08): start -952, duration 24Y -> end -928; Jones end -929 (930 BC "Elah becomes king over Israel", p.279); 1 year late; suggested duration 23Y.
+    - Reign of Elah (#173, reczLjmDT8D3PwoN1): start -929, duration 2Y -> end -927; Jones end -928 (929 BC "Zimri reigns over Israel for 7 days", p.279); 1 year late; suggested duration 1Y.
+    - Reign of Omri (#176, recbKVjuSUpIxKCDm): start -928, duration 12Y -> end -916; Jones end -917 (918 BC "Ahab becomes king over Israel", p.279); 1 year late; suggested duration 11Y.
+    - Reign of Ahab (#178, rec44ed0m1pZUujzb): start -917, duration 22Y -> end -895; Jones end -896 (897 BC "Ahaziah becomes king over Israel", p.279); 1 year late; suggested duration 21Y.
+    - Reign of Ahaziah (#184, rec6ssNxDhVqVIQb5): start -896, duration 2Y -> end -894; Jones end -896 (897 BC "Joram becomes king over Israel", p.279); 2 years late; suggested duration 0Y. Nominal 2-year reign overlaps Joram (both 897 BC in Jones); decide whether to keep 2Y.
+    - Reign of Joram (#187, receNV351SLbofU0a): start -896, duration 12Y -> end -884; Jones end -885 (886 BC "Jehu becomes king over Israel", p.279); 1 year late; suggested duration 11Y.
+    - Reign of Jehoram (#188, recb9vQAySe8NXtZn): start -892, duration 8Y -> end -884; Jones end -885 (886 BC "Ahaziah became sole rex over Judah", p.279); 1 year late; suggested duration 7Y.
+    - Reign of Ahaziah (Jehoahaz) (#189, rec8neSzth86PNqvR): start -885, duration 1Y -> end -884; Jones end -885 (886 BC "Usurpation of Athaliah over Judah", p.279); 1 year late; suggested duration 0Y. 0Y would mean the reign starts and ends in 886 BC; Jones has Ahaziah pro-rex 887 BC and sole rex 886 BC.
+    - Reign of Jehu (#190, reck6rXD9hZiDk0Kz): start -885, duration 28Y -> end -857; Jones end -856 (857 BC "Jehoahaz becomes king over Israel", p.279); 1 year early; suggested duration 29Y.
+    - Reign of Jehoash (#197, rec70XpPIr8MiLTVb): start -839, duration 16Y -> end -823; Jones end -824 (825 BC "Jeroboam II became sole rex of Israel", p.279); 1 year late; suggested duration 15Y.
+    - Reign of Zachariah (#208, recUQaOuprbt82K3O): start -783, duration 11Y -> end -772; Jones end -771 (772 BC "Shallum rules Israel for 1-month", p.279); 1 year early; suggested duration 12Y. Jones's 784-772 BC includes 'Zachariah rules Israel or Interregnum'; Zachariah reigned 6 months (2 Ki 15:8).
+    - Reign of Menahem (#212, recKk6oSdN570sACg): start -771, duration 10Y -> end -761; Jones end -760 (761 BC "Pekahiah becomes king over Israel", p.279); 1 year early; suggested duration 11Y.
+  proposed: >-
+    Duration = elapsed years from start to Jones's end (the next event's start), as in scheduling software: start + duration = Jones end. This is the same rule as the lag fix in DQ-0048, applied to duration.
+  evidence: >-
+    Jones, Appendix F pp.278-280 successor rows (listed per span). The text's regnal years (e.g. Jeroboam 22 years, 1 Ki 14:20) count the accession year inclusively in Israel's non-accession reckoning (Jones p.130), so start + regnal years lands a year late; Asa, Jehu, Zachariah and Menahem land a year early.
+  checks: []
+  rule: null
+  found: { date: 2026-11-09, by: "Jones Appendix F audit, Nov 9 2026 (events vs Jones App. F pp. 278-280)", sha: c01ef52 }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    Related: DQ-0043 (Jehoash co-reign) and DQ-0044 (Omri) also touch spans listed here; fix them together. Ahaziah of Israel, Ahaziah of Judah and Zachariah need a decision rather than a mechanical change.
+
+- id: DQ-0054
+  title: "HIGH PRIORITY: exile and return events are missing (606-442 BC)"
+  status: open
+  type: missing-record
+  severity: high
+  table: events
+  records: []
+  field: events
+  current: >-
+    No Theographic event for 39 Jones Appendix F entries in this era.
+  proposed: |-
+    - 606 BC (AM 3398): Prince Nebuchadnezzar invades Judah (p.280)
+    - 606 BC (AM 3398): 1st Deportation to Babylon-Daniel 1 [only matched to Prophecies of Daniel; no standalone event] (p.280)
+    - 605 BC (AM 3399): Battle of Carchemish - Neco defeated (p.280)
+    - 605 BC (AM 3399): Nebuchadnezzar’s year of accession (p.280)
+    - 604 BC (AM 3400): Nebuchad’s 1st official yr as sole rex (p.280)
+    - 604 BC (AM 3400): Daniel interprets Nebuchad’s dream (p.280)
+    - 598 BC (AM 3406): Minor deportation of captives 2 Ki 24:2 (p.280)
+    - 597 BC (AM 3407): 2nd Deportation to Babylon (p.280)
+    - 593 BC (AM 3411): Zedekiah visits Babylon (p.280)
+    - 592 BC (AM 3412): The glory departs from the Temple (p.280)
+    - 589 BC (AM 3415): Zedekiah rebels (Jos. Antiq. 10.7.3.) (p.280)
+    - 588 BC (AM 3416): Final siege of Jerusalem begins (p.280)
+    - 588 BC (AM 3416): Pharaoh approaches-siege briefly lifted (p.280)
+    - 586 BC (AM 3418): 3rd Deportation to Babylon (p.280)
+    - 586 BC (AM 3418): Babylonians sack Jerusalem [only as the end of Southern Kingdom / Reign of Zedekiah; no standalone event] (p.280)
+    - 582 BC (AM 3422): Minor deportation - Nebuchad’s 23rd (p.280)
+    - 561 BC (AM 3443): Jeconiah released by Evil-Merodach (p.280)
+    - 539 BC (AM 3465): Babylon falls to Darius the Mede (p.280)
+    - 536 BC (AM 3468): Cyrus’ Decree for the Jews Return (p.280)
+    - 536 BC (AM 3468): Return under Zerubbabel (p.280)
+    - 535 BC (AM 3469): Foundation of the 2nd Temple laid (p.280)
+    - 522 BC (AM 3482): Pseudo-Smerdis stops Temple repairs (p.280)
+    - 520 BC (AM 3484): Darius' 2nd yr, began rebuilding Temple [only matched to Prophecies of Haggai/Zechariah; no standalone event] (p.280)
+    - 519 BC (AM 3485): Ahasuerus’ (Darius I) 180 day feast (p.280)
+    - 516 BC (AM 3488): Completion of the second Temple (p.280)
+    - 515 BC (AM 3489): Esther taken to king Ahasuerus-2:16 (p.280)
+    - 515 BC (AM 3490): Esther is Queen: Darius’ yr 7-Est 2:17 (p.280)
+    - 510 BC (AM 3494): Haman initiates plot against the Jews (p.280)
+    - 509 BC (AM 3495): Ahasuerus’ insomnia: Nisan 17 (p.280)
+    - 509 BC (AM 3495): Haman hanged – Mordecai promoted (p.280)
+    - 509 BC (AM 3496): Mordecai & Esther deliver the Jews (p.280)
+    - 467 BC (AM 3537): Ezra beautifies Temple-Artaxerxes 7th (p.280)
+    - 467 BC (AM 3537): Jews Divorce their Gentile Wives (p.280)
+    - 455 BC (AM 3549): Nehemiah hears of Jerusalem’s status (p.280)
+    - 454 BC (AM 3550): Artaxerxes’ Decree in his 20th year (p.280)
+    - 454 BC (AM 3550): Begin Daniel’s 70 “Weeks” to Messiah (p.280)
+    - 454 BC (AM 3550): Nehemiah comes to Jerusalem (p.280)
+    - 454 BC (AM 3550): Wall of Jerusalem built & dedicated (p.280)
+    - 442 BC (AM 3562): Nehemiah returns to Persia (p.280)
+  evidence: >-
+    Jones, Appendix F (Dates of Major Bible Events), pp.278-280. Each line gives Jones's BC/AD year, his AM (year of the world) and the Appendix F wording. Theographic has the prophets' spans (Daniel, Ezekiel, Haggai, Zechariah, Malachi) but no events for the deportations, the fall of Jerusalem, the fall of Babylon, Cyrus's decree, the returns, the Temple rebuilding, Esther, Ezra or Nehemiah.
+  checks: []
+  rule: null
+  found: { date: 2026-11-09, by: "Jones Appendix F audit, Nov 9 2026 (events vs Jones App. F pp. 278-280)", sha: c01ef52 }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    Priority: HIGH (Robert, Nov 9 2026). The ledger has no priority field, so this is marked severity high and in the title. Same gap as DQ-0009 (logged Nov 4 from the timeline poster, which also lists the fall of Samaria); this entry carries the full dated Jones list, so DQ-0009 can be closed as a duplicate of it. New events need verses, participants, locations and predecessor/lag links.
+
+- id: DQ-0055
+  title: "Patriarchal-era events missing from Theographic (4003-1732 BC)"
+  status: open
+  type: missing-record
+  severity: low
+  table: events
+  records: []
+  field: events
+  current: >-
+    No Theographic event for 15 Jones Appendix F entries in this era.
+  proposed: |-
+    - 4003 BC (AM 1): Birth of Cain (p.278)
+    - 2448 BC (AM 1556): Birth of Japheth (p.278)
+    - 2234 BC (AM 1770): Chaldean date for founding of Babylon (p.278)
+    - 1987 BC (AM 2018): Birth of Sarah (p.278)
+    - 1897 BC (AM 2107): Circumcision instituted (p.278)
+    - 1891 BC (AM 2113): Weaning of Isaac (p.278)
+    - 1863 BC (AM 2141): Abraham to offer up Isaac (p.278)
+    - 1860 BC (AM 2144): Death of Sarah (p.278)
+    - 1796 BC (AM 2208): First marriage of Esau (p.278)
+    - 1759 BC (AM 2245): Flight of Jacob to Laban (p.278)
+    - 1759 BC (AM 2245): Marriage of Jacob to Leah & Rachel (p.278)
+    - 1755 BC (AM 2249): Rachel gives Bilhah to Jacob (p.278)
+    - 1754 BC (AM 2250): Leah gives Zilpah to Jacob (p.278)
+    - 1739 BC (AM 2265): Departure of Jacob from Laban (p.278)
+    - 1732 BC (AM 2272): Dinah raped (p.278)
+  evidence: >-
+    Jones, Appendix F (Dates of Major Bible Events), pp.278-280. Each line gives Jones's BC/AD year, his AM (year of the world) and the Appendix F wording. 
+  checks: []
+  rule: null
+  found: { date: 2026-11-09, by: "Jones Appendix F audit, Nov 9 2026 (events vs Jones App. F pp. 278-280)", sha: c01ef52 }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: ""
+
+- id: DQ-0056
+  title: "Wilderness, conquest and judges events missing from Theographic (1452-1121 BC)"
+  status: open
+  type: missing-record
+  severity: low
+  table: events
+  records: []
+  field: events
+  current: >-
+    No Theographic event for 9 Jones Appendix F entries in this era.
+  proposed: |-
+    - 1452 BC (AM 2552): Return of the Israelites to Kadesh (p.278)
+    - 1452 BC (AM 2552): Death of Miriam and Aaron (p.278)
+    - 1452 BC (AM 2552): Sihon King of Heshbon conquered (p.278)
+    - 1444 BC (AM 2560): Tabernacle moved - Gilgal to Shiloh (p.278)
+    - 1444 BC (AM 2560): Finish dividing Canaan to last 7 Tribes (p.278)
+    - 1420 BC (AM 2584): Micah’s priest, tribe of Dan, Jud 17-18 (p.278)
+    - 1419 BC (AM 2585): The Levite’s concubine, Jud 19–21 (p.278)
+    - 1278 BC (AM 2726): Shamgar’s Judgeship? in days of Jael (p.278)
+    - 1121 BC (AM 2883): Ark at Kiriath-Jearim (p.279)
+  evidence: >-
+    Jones, Appendix F (Dates of Major Bible Events), pp.278-280. Each line gives Jones's BC/AD year, his AM (year of the world) and the Appendix F wording. 
+  checks: []
+  rule: null
+  found: { date: 2026-11-09, by: "Jones Appendix F audit, Nov 9 2026 (events vs Jones App. F pp. 278-280)", sha: c01ef52 }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    Lifetime of Joshua ending 13 years before Death of Joshua is already covered by DQ-0004 and DQ-0047; not repeated here.
+
+- id: DQ-0057
+  title: "Saul, David and Solomon events missing from Theographic (1095-1015 BC)"
+  status: open
+  type: missing-record
+  severity: medium
+  table: events
+  records: []
+  field: events
+  current: >-
+    No Theographic event for 22 Jones Appendix F entries in this era.
+  proposed: |-
+    - 1095 BC (AM 2909): Defeat of the Ammonites by Saul (p.279)
+    - 1093 BC (AM 2911): War of Saul with the Philistines (p.279)
+    - 1085 BC (AM 2919): Birth of David (p.279)
+    - 1070 BC (AM 2934): David is secretly anointed by Samuel (p.279)
+    - 1065 BC (AM 2939): Flight of David from Saul’s Court (p.279)
+    - 1065 BC (AM 2939): Refuge of David at Gath, etc. (p.279)
+    - 1060 BC (AM 2944): Death of Samuel (p.279)
+    - 1059 BC (AM 2945): David spares Saul the 2nd time (p.279)
+    - 1058 BC (AM 2946): Residence of David at Ziklag (p.279)
+    - 1053 BC (AM 2951): Civil War – David and Ish-Bosheth (p.279)
+    - 1048 BC (AM 2956): David made king over all the tribes (p.279)
+    - 1048 BC (AM 2956): David takes Jerusalem from Jebusites (p.279)
+    - 1047 BC (AM 2957): David defeats Philistines (p.279)
+    - 1047 BC (AM 2957): Ark brought to Jerusalem (p.279)
+    - 1040 BC (AM 2964): David restores Mephibosheth (p.279)
+    - 1037 BC (AM 2967): Adultery of David with Bathsheba (p.279)
+    - 1036 BC (AM 2968): Birth of Solomon (p.279)
+    - 1035 BC (AM 2969): Incest of Amnon with Tamar (p.279)
+    - 1027 BC (AM 2977): Rebellion of Absalom (p.279)
+    - 1016 BC (AM 2988): Birth of Rehoboam (p.279)
+    - 1015 BC (AM 2989): Usurpation of Adonijah (p.279)
+    - 1015 BC (AM 2989): Solomon made pro-rex, then co-rex (p.279)
+  evidence: >-
+    Jones, Appendix F (Dates of Major Bible Events), pp.278-280. Each line gives Jones's BC/AD year, his AM (year of the world) and the Appendix F wording. Reign of Saul, David and Solomon, David Kills Goliath, and the deaths of Saul and David exist; almost none of David's life does.
+  checks: []
+  rule: null
+  found: { date: 2026-11-09, by: "Jones Appendix F audit, Nov 9 2026 (events vs Jones App. F pp. 278-280)", sha: c01ef52 }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: ""
+
+- id: DQ-0058
+  title: "Divided-kingdom events missing from Theographic (971-609 BC)"
+  status: open
+  type: missing-record
+  severity: low
+  table: events
+  records: []
+  field: events
+  current: >-
+    No Theographic event for 38 Jones Appendix F entries in this era.
+  proposed: |-
+    - 971 BC (AM 3033): Shishak invades Judah (p.279)
+    - 950 BC (AM 3054): Birth of Jehoshaphat (p.279)
+    - 925 BC (AM 3079): Birth of Jehoram of Judah (p.279)
+    - 917 BC (AM 3087): Asa’s feet diseased (p.279)
+    - 908 BC (AM 3096): Birth of Ahaziah of Judah (p.279)
+    - 898 BC (AM 3106): Jehoram made pro-rex of Judah (p.279)
+    - 889 BC (AM 3115): Elijah’s prophetic letter to Jehoram (p.279)
+    - 887 BC (AM 3117): Ahaziah made pro-rex over Judah (p.279)
+    - 863 BC (AM 3141): Birth of Amaziah of Judah (p.279)
+    - 857 BC (AM 3147): Temple not yet repaired, Joash’s 23rd (p.279)
+    - 843 BC (AM 3161): Jehoash made pro-rex over Israel (p.279)
+    - 837 BC (AM 3167): Jeroboam II made pro-rex over Israel (p.279)
+    - 827 BC (AM 3177): Birth of Uzziah of Judah (p.279)
+    - 784 BC (AM 3220): Birth of Jotham of Judah (p.279)
+    - 763 BC (AM 3241): Birth of Ahaz of Judah (p.279)
+    - 752 BC (AM 3252): Birth of Hezekiah of Judah (p.279)
+    - 723 BC (AM 3281): Shalmaneser besieges Samaria (p.279)
+    - 713 BC (AM 3291): Sennacherib’s 1st invasion as Tartan (p.279)
+    - 713 BC (AM 3291): Hezekiah ill, Life extended 15 years (p.279)
+    - 713 BC (AM 3291): Sargon besieges Ashdod, Isa. 20:1 (p.279)
+    - 712 BC (AM 3292): Merodach-Baladan sends Embassy (p.279)
+    - 711 BC (AM 3293): Ashdod falls to Sargon (p.279)
+    - 709 BC (AM 3295): Sennacherib’s 2nd invasion as pro-rex (p.279)
+    - 709 BC (AM 3295): Angel slays 185,000 Assyrians (p.279)
+    - 709 BC (AM 3295): Birth of Manasseh of Judah (p.279)
+    - 709 BC (AM 3295): 15th Year of Jubilee begins, Isa 37:30 (p.279)
+    - 649 BC (AM 3355): Birth of Josiah of Judah (p.279)
+    - 634 BC (AM 3370): Birth of Jehoiakim of Judah (p.280)
+    - 633 BC (AM 3371): Conversion of Josiah (p.280)
+    - 632 BC (AM 3372): Birth of Jehoahaz of Judah (p.280)
+    - 629 BC (AM 3375): Josiah’s 1st reform – idols destroyed (p.280)
+    - 623 BC (AM 3381): Josiah repairs Temple-finds the Law (p.280)
+    - 618 BC (AM 3386): Birth of Zedekiah of Judah (p.280)
+    - 616 BC (AM 3388): Jeconiah (Jehoiachin) of Judah born (p.280)
+    - 612 BC (AM 3392): Nineveh falls to the Babylonians (p.280)
+    - 610 BC (AM 3394): Haran falls to the Babylonians (p.280)
+    - 609 BC (AM 3395): Josiah anoints Jeconiah as successor (p.280)
+    - 609 BC (AM 3395): Assyrian counter-attack fails (p.280)
+  evidence: >-
+    Jones, Appendix F (Dates of Major Bible Events), pp.278-280. Each line gives Jones's BC/AD year, his AM (year of the world) and the Appendix F wording. 
+  checks: []
+  rule: null
+  found: { date: 2026-11-09, by: "Jones Appendix F audit, Nov 9 2026 (events vs Jones App. F pp. 278-280)", sha: c01ef52 }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    Many rows are kings' births (better as people birth years) or pro-rex/co-rex milestones (relevant to DQ-0043 and DQ-0053); decide which deserve events.
+
+- id: DQ-0059
+  title: "Intertestamental and secular events missing from Theographic (331 BC-AD 98)"
+  status: open
+  type: missing-record
+  severity: low
+  table: events
+  records: []
+  field: events
+  current: >-
+    No Theographic event for 25 Jones Appendix F entries in this era.
+  proposed: |-
+    - 331 BC (AM 3673): Persian Empire falls to Alexander (p.280)
+    - 323 BC (AM 3681): Alexander dies, Empire divided 4 ways (p.280)
+    - 171 BC (AM 3833): Antiochus Epiphanes plunders Temple (p.280)
+    - 168 BC (AM 3836): Antiochus offers a sow on the altar (p.280)
+    - 168 BC (AM 3836): Maccabean revolt against the Syrians (p.280)
+    - 165 BC (AM 3839): Temple services renewed, 25th Kislev (p.280)
+    - 63 BC (AM 3941): Jerusalem taken by Pompey (p.280)
+    - 40 BC (AM 3964): Rome appoints Herod the Great king (p.280)
+    - 37 BC (AM 3967): Herod takes Jerusalem by Storm (p.280)
+    - 20 BC (AM 3984): Herod begins Temple renovation (p.280)
+    - 1 AD (AM 4004): Beginning of the Christian Era (p.280)
+    - 12 AD (AM 4015): 1st year of Tiberius as co-rex (p.280)
+    - 14 AD (AM 4017): Augustus dies, Tiberius sole rex (p.280)
+    - 26 AD (AM 4029): Pontius Pilate Procurator of Judea (p.280)
+    - 37 AD (AM 4040): Caligula becomes Roman Emperor (p.280)
+    - 39 AD (AM 4042): Herod Antipas banished to Gaul (p.280)
+    - 41 AD (AM 4044): Claudius becomes Roman Emperor (p.280)
+    - 52 AD (AM 4055): Felix made proculator of Judea (p.280)
+    - 54 AD (AM 4057): Nero becomes Roman Emperor (p.280)
+    - 60 AD (AM 4065): Festus Procurator of Judea (p.280)
+    - 64 AD (AM 4068): Nero began persecution of Christians (p.280)
+    - 79 AD (AM 4082): Titus becomes Roman Emperor (p.280)
+    - 81 AD (AM 4084): Domitian becomes Roman Emperor (p.280)
+    - 96 AD (AM 4099): Nerva becomes Roman Emperor (p.280)
+    - 98 AD (AM 4101): Trajan, Roman Emperor until AD 117 (p.280)
+  evidence: >-
+    Jones, Appendix F (Dates of Major Bible Events), pp.278-280. Each line gives Jones's BC/AD year, his AM (year of the world) and the Appendix F wording. Alexander, the Maccabees, Pompey, Herod's kingship, Roman emperors and procurators.
+  checks: []
+  rule: null
+  found: { date: 2026-11-09, by: "Jones Appendix F audit, Nov 9 2026 (events vs Jones App. F pp. 278-280)", sha: c01ef52 }
+  fixed: { date: null, sha: null }
+  github: null
+  affects: []
+  notes: >-
+    Lowest priority. NT-narrative entries (Herod's death, Jesus's ministry, Paul's second arrest and death, fall of Jerusalem, John at Patmos) are listed in DQ-0052.

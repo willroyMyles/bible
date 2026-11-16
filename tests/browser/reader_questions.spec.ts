@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import { scriptureSelection } from '../helpers/scripture_selection.js'
 import { emptyStudy } from '../../shared/reader_study.js'
 
 test('Q&A selection saves a question, multiple answers, verse markers and restores legacy storage', async ({
@@ -24,14 +25,10 @@ test('Q&A selection saves a question, multiple answers, verse markers and restor
   await page.getByText('Saved in this browser', { exact: true }).first().waitFor()
   await page.getByRole('button', { name: 'Collapse study pane' }).click()
   await page.locator('#verse-16').scrollIntoViewIfNeeded()
-  await page.evaluate(`(() => {
-    const first = document.querySelector('#verse-16 .study-verse-text').firstChild;
-    const last = document.querySelector('#verse-17 .study-verse-text').firstChild;
-    window.getSelection().setBaseAndExtent(last, 35, first, 4);
-  })()`)
+  await page.evaluate(scriptureSelection(17, 35, 16, 4))
   const actions = page.getByRole('group', { name: 'Selected scripture actions' })
   await actions.waitFor()
-  assert.equal(await actions.getByRole('button').count(), 4)
+  assert.equal(await actions.getByRole('button').count(), 5)
   await page.screenshot({ path: 'tmp/qa-selection-popup.png', fullPage: false })
   await actions.getByRole('button', { name: 'Ask a question about selected scripture' }).click()
   const pane = page.getByRole('tabpanel', { name: 'Q&A', exact: true })
@@ -116,10 +113,7 @@ test('selection popup opens annotations and Strong’s and supports Q&A in other
   const page = await browserContext.visit('/bible?book=john&chapter=3')
   await page.getByText('Saved in this browser', { exact: true }).first().waitFor()
   await page.locator('#verse-16').scrollIntoViewIfNeeded()
-  const select = `(() => {
-    const node = document.querySelector('#verse-16 .study-verse-text').firstChild;
-    window.getSelection().setBaseAndExtent(node, 4, node, 20);
-  })()`
+  const select = scriptureSelection(16, 4, 16, 20)
   await page.evaluate(select)
   await page.getByRole('button', { name: 'Strong’s for selected scripture' }).click()
   const modal = page.getByRole('dialog')

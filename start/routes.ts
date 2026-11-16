@@ -9,15 +9,24 @@
 
 import { controllers } from '#generated/controllers'
 import router from '@adonisjs/core/services/router'
+import { middleware } from '#start/kernel'
 
 router.on('/').renderInertia('home', {}).as('home')
 router.get('/dashboard', [controllers.Dashboard, 'index']).as('dashboard')
 router.get('/bible', [controllers.Bible, 'index']).as('bible.index')
 router.get('/bible/reference', [controllers.Bible, 'reference']).as('bible.reference')
+router.get('/bible/threads', [controllers.Bible, 'threads']).as('bible.threads')
 router.get('/bible/chapter', [controllers.Bible, 'chapter']).as('bible.chapter')
+const BibleResources = () => import('#controllers/bible_resources_controller')
+router.get('/bible/resources/catalog', [BibleResources, 'catalog']).as('bible.resources.catalog')
+router.get('/bible/resources/chapter', [BibleResources, 'chapter']).as('bible.resources.chapter')
 router.get('/concordance', [controllers.Concordance, 'index']).as('concordance.index')
 router.get('/concordance/lookup', [controllers.Concordance, 'lookup']).as('concordance.lookup')
 router.on('/study-notes').renderInertia('study_notes', {}).as('studyNotes.index')
+const StudyPlans = () => import('#controllers/study_plans_controller')
+router.get('/study-plans', [StudyPlans, 'index']).as('studyPlans.index')
+router.get('/study-plans/:plan', [StudyPlans, 'index']).as('studyPlans.show')
+router.get('/study-plans/:plan/:lesson', [StudyPlans, 'index']).as('studyPlans.lesson')
 router.get('/reference', [controllers.References, 'index']).as('reference.index')
 router.get('/cross-references', [controllers.CrossReferences, 'index']).as('crossReferences.index')
 router
@@ -34,3 +43,37 @@ router.get('/atlas/:id', [controllers.Atlas, 'show']).as('atlas.show')
 router.get('/names/:id', [controllers.Names, 'show']).as('names.show')
 
 router.get('/family-tree', [controllers.FamilyTree, 'index']).as('familyTree.index')
+
+router.get('/devotionals', [controllers.Devotionals, 'index']).as('devotionals.index')
+router.get('/settings', [controllers.Devotionals, 'settings']).as('settings.index')
+router
+  .post('/settings/devotionals', [controllers.Devotionals, 'update'])
+  .as('settings.devotionals.update')
+router
+  .post('/settings/devotionals/sync', [controllers.Devotionals, 'sync'])
+  .as('settings.devotionals.sync')
+
+router.get('/search', [() => import('#controllers/search_controller'), 'index']).as('search.index')
+
+const Accounts = () => import('#controllers/accounts_controller')
+for (const path of ['/login', '/signup', '/forgot-password']) {
+  router.get(path, [Accounts, 'form']).as(`accounts.${path.slice(1)}.form`)
+}
+router.post('/signup', [Accounts, 'signup']).use(middleware.accountAttempt())
+router.post('/login', [Accounts, 'login']).use(middleware.accountAttempt())
+router.post('/forgot-password', [Accounts, 'reset']).use(middleware.accountAttempt())
+router.post('/logout', [Accounts, 'logout'])
+router
+  .group(() => {
+    router.get('/settings/account', [Accounts, 'account']).as('settings.account')
+    router.get('/account/recovery', [Accounts, 'recovery'])
+    router.post('/settings/account/profile', [Accounts, 'profile']).use(middleware.accountAttempt())
+    router
+      .post('/settings/account/password', [Accounts, 'password'])
+      .use(middleware.accountAttempt())
+    router
+      .post('/settings/account/recovery', [Accounts, 'newRecoveryCode'])
+      .use(middleware.accountAttempt())
+    router.delete('/settings/account/sessions/:id', [Accounts, 'revoke'])
+  })
+  .use(middleware.account())

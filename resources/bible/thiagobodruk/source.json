@@ -1,0 +1,149 @@
+{
+  "repository": "https://github.com/thiagobodruk/bible",
+  "commit": "4c8b8a4a7bd75fee381e1b55523b152191d6a1a5",
+  "transformations": "Mapped stable book abbreviations to canonical IDs; preserved verse strings exactly; restored omitted verse numbers; retained Romans doxology placement. Paragraphs start at verse 1; the reader adds separate BSB editorial headings.",
+  "limitations": "Upstream scraped text can contain inline footnote prose and unusual punctuation. These are retained, not heuristically rewritten. This import is not a proofread publisher edition.",
+  "omittedVerseNumbers": {
+    "rv": {
+      "luke:17": [
+        36
+      ],
+      "acts:8": [
+        37
+      ],
+      "acts:15": [
+        34
+      ],
+      "acts:24": [
+        7
+      ],
+      "matthew:17": [
+        21
+      ],
+      "matthew:18": [
+        11
+      ],
+      "matthew:23": [
+        14
+      ],
+      "mark:7": [
+        16
+      ],
+      "mark:9": [
+        44,
+        46
+      ],
+      "mark:11": [
+        26
+      ],
+      "mark:15": [
+        28
+      ],
+      "john:5": [
+        4
+      ],
+      "acts:28": [
+        29
+      ],
+      "romans:16": [
+        24
+      ]
+    },
+    "webu": {
+      "luke:17": [
+        36
+      ],
+      "acts:8": [
+        37
+      ],
+      "acts:15": [
+        34
+      ],
+      "acts:24": [
+        7
+      ]
+    },
+    "wmb": {
+      "luke:17": [
+        36
+      ],
+      "acts:8": [
+        37
+      ],
+      "acts:15": [
+        34
+      ],
+      "acts:24": [
+        7
+      ]
+    },
+    "wmbbe": {
+      "luke:17": [
+        36
+      ],
+      "acts:8": [
+        37
+      ],
+      "acts:15": [
+        34
+      ],
+      "acts:24": [
+        7
+      ]
+    }
+  },
+  "versions": [
+    {
+      "code": "rv",
+      "name": "Revised Version (1885)",
+      "sourceCode": "en_engrv",
+      "copyright": "Revised Version (1885) · Public-domain text via thiagobodruk/bible. Source formatting: MIT.",
+      "licenseUrl": "https://ebible.org/eng-rv/copyright.htm",
+      "numberingReference": "https://ebible.org/eng-rv/",
+      "sourceSha256": "beedc3620f394af90960db401c6cefb0b1fc2a52e89d4829953a61257f7316a5",
+      "outputSha256": "4c8358f9dbacbd5d97fb84d71ab12aed5476023389d828c57659520cd48a0f34",
+      "books": 66,
+      "chapters": 1189,
+      "verses": 31087
+    },
+    {
+      "code": "webu",
+      "name": "World English Bible Updated",
+      "sourceCode": "en_webu",
+      "copyright": "World English Bible Updated · Public-domain text via thiagobodruk/bible. Source formatting: MIT.",
+      "licenseUrl": "https://ebible.org/engwebu/copyright.htm",
+      "numberingReference": "https://ebible.org/engwebu/",
+      "sourceSha256": "b8b8202a7f513366aa4f62578c6c7bd37fb9063aac9fea66bd57a0c2727ce75d",
+      "outputSha256": "123e665c4ba8af63ca6f9924a41f944962d9b46721864771ca0e13dcc55a44ca",
+      "books": 66,
+      "chapters": 1189,
+      "verses": 31098
+    },
+    {
+      "code": "wmb",
+      "name": "World Messianic Bible",
+      "sourceCode": "en_wmb",
+      "copyright": "World Messianic Bible · Public-domain text via thiagobodruk/bible. Source formatting: MIT.",
+      "licenseUrl": "https://ebible.org/engwmb/copyright.htm",
+      "numberingReference": "https://ebible.org/engwmb/",
+      "sourceSha256": "8b7e9f8a64682d99e292c5b9895fa7dbe672449c8dc7d0501bd779e52650258b",
+      "outputSha256": "4bfcb011506a2984814cf274b35cd59d2f4cf73e2c475f05758d62d2a41049a8",
+      "books": 66,
+      "chapters": 1189,
+      "verses": 31098
+    },
+    {
+      "code": "wmbbe",
+      "name": "World Messianic Bible (British)",
+      "sourceCode": "en_wmbbe",
+      "copyright": "World Messianic Bible (British) · Public-domain text via thiagobodruk/bible. Source formatting: MIT.",
+      "licenseUrl": "https://ebible.org/engwmbb/copyright.htm",
+      "numberingReference": "https://ebible.org/engwmbb/",
+      "sourceSha256": "7a7333102ff87b2cca90acf6ebb266b7e3d23807431c7c0c1ea2d3c14e78a402",
+      "outputSha256": "5c2517898b3cb8be350a1b822bdda55a952730155900445bfaf4b1684720cb02",
+      "books": 66,
+      "chapters": 1189,
+      "verses": 31098
+    }
+  ]
+}

@@ -339,11 +339,11 @@ export default function ReferenceGraph({
         , via{' '}
         <a
           className="il"
-          href="https://github.com/scrollmapper/bible_databases"
+          href="https://github.com/trekhleb/bible-cross-references"
           target="_blank"
           rel="noreferrer"
         >
-          scrollmapper/bible_databases
+          trekhleb/bible-cross-references
         </a>{' '}
         ·{' '}
         <a

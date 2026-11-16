@@ -7,8 +7,165 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
+export class AccountAttemptSchema extends BaseModel {
+  static $columns = ['count', 'key', 'windowStart'] as const
+  $columns = AccountAttemptSchema.$columns
+  @column()
+  declare count: number
+  @column({ isPrimary: true })
+  declare key: string
+  @column()
+  declare windowStart: bigint | number
+}
+
+export class AccountSessionSchema extends BaseModel {
+  static $columns = ['createdAt', 'device', 'id', 'lastUsedAt', 'tokenHash', 'userId'] as const
+  $columns = AccountSessionSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare device: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column.dateTime()
+  declare lastUsedAt: DateTime
+  @column()
+  declare tokenHash: string
+  @column()
+  declare userId: number
+}
+
+export class DevotionalSettingSchema extends BaseModel {
+  static $columns = [
+    'archiveSyncedAt',
+    'lastError',
+    'lastSyncedAt',
+    'lockToken',
+    'lockUntil',
+    'pageSize',
+    'previewLength',
+    'showImages',
+    'source',
+    'sourceTotal',
+  ] as const
+  $columns = DevotionalSettingSchema.$columns
+  @column()
+  declare archiveSyncedAt: string | null
+  @column()
+  declare lastError: string | null
+  @column()
+  declare lastSyncedAt: string | null
+  @column()
+  declare lockToken: string | null
+  @column()
+  declare lockUntil: bigint | number
+  @column()
+  declare pageSize: number
+  @column()
+  declare previewLength: number
+  @column()
+  declare showImages: boolean
+  @column({ isPrimary: true })
+  declare source: string
+  @column()
+  declare sourceTotal: number | null
+}
+
+export class DevotionalTermSchema extends BaseModel {
+  static $columns = ['devotionalId', 'kind', 'name', 'termId'] as const
+  $columns = DevotionalTermSchema.$columns
+  @column({ isPrimary: true })
+  declare devotionalId: number
+  @column()
+  declare kind: string
+  @column()
+  declare name: string
+  @column()
+  declare termId: number
+}
+
+export class DevotionalSchema extends BaseModel {
+  static $columns = [
+    'apiUrl',
+    'author',
+    'authorId',
+    'authorUrl',
+    'excerpt',
+    'id',
+    'imageAlt',
+    'imageUrl',
+    'importedAt',
+    'modifiedAt',
+    'publishedAt',
+    'publishedDate',
+    'scripture',
+    'searchText',
+    'slug',
+    'source',
+    'sourceId',
+    'sourceMetadata',
+    'sourceUrl',
+    'terms',
+    'theme',
+    'title',
+  ] as const
+  $columns = DevotionalSchema.$columns
+  @column()
+  declare apiUrl: string
+  @column()
+  declare author: string | null
+  @column()
+  declare authorId: number | null
+  @column()
+  declare authorUrl: string | null
+  @column()
+  declare excerpt: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare imageAlt: string
+  @column()
+  declare imageUrl: string | null
+  @column()
+  declare importedAt: string
+  @column()
+  declare modifiedAt: string
+  @column()
+  declare publishedAt: string
+  @column()
+  declare publishedDate: string
+  @column()
+  declare scripture: string
+  @column()
+  declare searchText: string
+  @column()
+  declare slug: string
+  @column()
+  declare source: string
+  @column()
+  declare sourceId: number
+  @column()
+  declare sourceMetadata: string
+  @column()
+  declare sourceUrl: string
+  @column()
+  declare terms: string
+  @column()
+  declare theme: string | null
+  @column()
+  declare title: string
+}
+
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'email', 'fullName', 'id', 'password', 'updatedAt'] as const
+  static $columns = [
+    'createdAt',
+    'email',
+    'fullName',
+    'id',
+    'password',
+    'recoveryHash',
+    'updatedAt',
+  ] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -20,6 +177,8 @@ export class UserSchema extends BaseModel {
   declare id: number
   @column({ serializeAs: null })
   declare password: string
+  @column()
+  declare recoveryHash: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

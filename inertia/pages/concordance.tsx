@@ -140,7 +140,7 @@ export default function Concordance(props: ConcordanceProps) {
             </div>
             <p className="strong-muted">
               Search English renderings, definitions, original words, transliterations, or an exact
-              H/G number.
+              H/G number. STEPBible senses, glosses, and parts of speech are also searchable.
             </p>
             <ul className="strong-entry-list">
               {entries.map((entry) => (
@@ -159,7 +159,11 @@ export default function Concordance(props: ConcordanceProps) {
                       </h3>
                       <p>{[entry.derivation, entry.definition].filter(Boolean).join(' ')}</p>
                       <small>
-                        {entry.language} · {entry.verseCount.toLocaleString()} tagged verses
+                        {entry.language} · {entry.verseCount.toLocaleString()} tagged KJV verses
+                        {' · '}
+                        {entry.dictionarySource === 'stepbible'
+                          ? 'STEPBible'
+                          : 'Open Scriptures + STEPBible'}
                       </small>
                     </div>
                   </Link>
@@ -194,6 +198,15 @@ export default function Concordance(props: ConcordanceProps) {
         </nav>
         <details className="strong-sources">
           <summary>Sources & coverage</summary>
+          <p>
+            18,085 searchable entries include STEPBible’s brief lexicon senses, glosses, and parts
+            of speech, with 3,888 entries beyond our historical dictionary. Definitions are bundled
+            locally; word study does not require a live API connection.{' '}
+            <a className="il" href="/licenses/stepbible.txt">
+              STEPBible attribution & changes
+            </a>
+            .
+          </p>
           <p>
             14,197 historical dictionary entries from{' '}
             <a className="il" href="https://github.com/openscriptures/strongs">

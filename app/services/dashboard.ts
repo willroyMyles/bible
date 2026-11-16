@@ -1,10 +1,10 @@
 import { readFile } from 'node:fs/promises'
-import { gunzipSync } from 'node:zlib'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import { bibleBooks, chapterVerseCounts, readChapter } from '#services/bible_reader'
 import { graphEdges } from '#services/bible_cross_references'
 import { strongsMetrics } from '#services/strongs'
+import { loadTranslationData } from '#services/translation_data'
 import {
   atlasEntities,
   atlasEvents,
@@ -40,18 +40,7 @@ async function bundledLibrary() {
         for (let chapter = 1; chapter <= book.chapterCount; chapter++)
           words += wordCount(readChapter(book.id, String(chapter))!.verses.join(' '))
     } else {
-      const data = JSON.parse(
-        gunzipSync(
-          await readFile(app.makePath(`resources/bible/scribbles/${translation.code}.json.gz`))
-        ).toString()
-      ) as {
-        books: {
-          id: string
-          chapters: {
-            verses: { number: number; text: string; heading?: string; footnotes?: string[] }[]
-          }[]
-        }[]
-      }
+      const data = await loadTranslationData(translation.code)
       for (const book of data.books) {
         counts[book.id] = book.chapters.map((chapter, index) => {
           const numbers = chapter.verses.map((v) => v.number)
@@ -138,7 +127,7 @@ async function bundledLibrary() {
     {
       title: 'Study atlas & family tree',
       description:
-        'Selected editorial atlas coverage and the supplied family hierarchy; these are separate catalogs.',
+        'Editorial and Theographic atlas coverage alongside the separate supplied family hierarchy.',
       metrics: metrics([
         ['Atlas entries', atlasEntities.length],
         ['Atlas entry types', new Set(atlasEntities.map((e) => e.kind)).size],
@@ -155,6 +144,7 @@ async function bundledLibrary() {
         ['Timeline events', atlasEvents.length],
         ['Narrative events', atlasEvents.filter((e) => e.model === 'narrative').length],
         ['Historical events', atlasEvents.filter((e) => e.model === 'historical').length],
+        ['Theographic events', atlasEvents.filter((e) => e.model === 'theographic').length],
         ['Journeys', atlasJourneys.length],
         ['Journey stops', atlasJourneys.reduce((n, j) => n + j.stops.length, 0)],
         ['Atlas sources', atlasSources.length],

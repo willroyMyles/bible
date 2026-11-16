@@ -1,0 +1,309 @@
+{
+  "dataset": {
+    "id": "bsb-interlinear",
+    "name": "Berean Standard Bible Interlinear",
+    "website": "https://bereanbible.com/",
+    "licenseUrl": "https://berean.bible/terms.htm",
+    "licenseNotes": "The Berean Standard Bible and its interlinear tables are in the public domain. Changes were made to the data to fit the Free Use Bible API format.",
+    "englishName": "Berean Standard Bible Interlinear",
+    "language": "eng",
+    "textDirection": "ltr",
+    "sha256": "5d48325c55371efa69bc99debc2131d8974b15ab6116e49b00a07a95973c91be",
+    "availableFormats": [
+      "json"
+    ],
+    "listOfBooksApiLink": "/api/d/bsb-interlinear/books.json",
+    "numberOfBooks": 66,
+    "totalNumberOfChapters": 1189,
+    "totalNumberOfVerses": 31102,
+    "totalNumberOfReferences": 0,
+    "languageName": "English",
+    "languageEnglishName": "English",
+    "totalNumberOfWords": 443625
+  },
+  "book": {
+    "id": "GEN",
+    "datasetId": "bsb-interlinear",
+    "order": 1,
+    "numberOfChapters": 50,
+    "sha256": "04377988c4d7c1561a117ce881697f6c2a31244a13bbadfbcc71b3c6aac8484e",
+    "firstChapterNumber": 1,
+    "firstChapterApiLink": "/api/d/bsb-interlinear/GEN/1.json",
+    "firstChapterReference": {
+      "datasetId": "bsb-interlinear",
+      "book": "GEN",
+      "chapter": 1
+    },
+    "lastChapterNumber": 50,
+    "lastChapterApiLink": "/api/d/bsb-interlinear/GEN/50.json",
+    "lastChapterReference": {
+      "datasetId": "bsb-interlinear",
+      "book": "GEN",
+      "chapter": 50
+    },
+    "totalNumberOfVerses": 1533,
+    "totalNumberOfReferences": 0
+  },
+  "chapter": {
+    "number": 1,
+    "content": [
+      {
+        "verse": 1,
+        "words": [
+          {
+            "pos": 1,
+            "bsbPos": 1,
+            "language": "hebrew",
+            "text": "בְּרֵאשִׁ֖ית",
+            "transliteration": "bə·rê·šîṯ",
+            "parsing": "Prep-b | N-fs",
+            "parsingFull": "Preposition-b | Noun - feminine singular",
+            "strongs": "H7225",
+            "gloss": "In the beginning"
+          },
+          {
+            "pos": 2,
+            "bsbPos": 4,
+            "language": "hebrew",
+            "text": "בָּרָ֣א",
+            "transliteration": "bā·rā",
+            "parsing": "V-Qal-Perf-3ms",
+            "parsingFull": "Verb - Qal - Perfect - third person masculine singular",
+            "strongs": "H1254",
+            "gloss": "created"
+          },
+          {
+            "pos": 3,
+            "bsbPos": 2,
+            "language": "hebrew",
+            "text": "אֱלֹהִ֑ים",
+            "transliteration": "’ĕ·lō·hîm",
+            "parsing": "N-mp",
+            "parsingFull": "Noun - masculine plural",
+            "strongs": "H0430",
+            "gloss": "God"
+          },
+          {
+            "pos": 4,
+            "bsbPos": 3,
+            "language": "hebrew",
+            "text": "אֵ֥ת",
+            "transliteration": "’êṯ",
+            "parsing": "DirObjM",
+            "parsingFull": "Direct object marker",
+            "strongs": "H0853",
+            "gloss": null
+          },
+          {
+            "pos": 5,
+            "bsbPos": 5,
+            "language": "hebrew",
+            "text": "הַשָּׁמַ֖יִם",
+            "transliteration": "haš·šā·ma·yim",
+            "parsing": "Art | N-mp",
+            "parsingFull": "Article | Noun - masculine plural",
+            "strongs": "H8064",
+            "gloss": "the heavens"
+          },
+          {
+            "pos": 6,
+            "bsbPos": 6,
+            "language": "hebrew",
+            "text": "וְאֵ֥ת",
+            "transliteration": "wə·’êṯ",
+            "parsing": "Conj-w | DirObjM",
+            "parsingFull": "Conjunctive waw | Direct object marker",
+            "strongs": "H0853",
+            "gloss": "and"
+          },
+          {
+            "pos": 7,
+            "bsbPos": 7,
+            "language": "hebrew",
+            "text": "הָאָֽרֶץ׃",
+            "transliteration": "hā·’ā·reṣ",
+            "parsing": "Art | N-fs",
+            "parsingFull": "Article | Noun - feminine singular",
+            "strongs": "H0776",
+            "gloss": "the earth"
+          }
+        ]
+      },
+      {
+        "verse": 2,
+        "words": [
+          {
+            "pos": 1,
+            "bsbPos": 1,
+            "language": "hebrew",
+            "text": "וְהָאָ֗רֶץ",
+            "transliteration": "wə·hā·’ā·reṣ",
+            "parsing": "Conj-w, Art | N-fs",
+            "parsingFull": "Conjunctive waw, Article | Noun - feminine singular",
+            "strongs": "H0776",
+            "gloss": "Now the earth"
+          },
+          {
+            "pos": 2,
+            "bsbPos": 2,
+            "language": "hebrew",
+            "text": "הָיְתָ֥ה",
+            "transliteration": "hā·yə·ṯāh",
+            "parsing": "V-Qal-Perf-3fs",
+            "parsingFull": "Verb - Qal - Perfect - third person feminine singular",
+            "strongs": "H1961",
+            "gloss": "was"
+          },
+          {
+            "pos": 3,
+            "bsbPos": 3,
+            "language": "hebrew",
+            "text": "תֹ֙הוּ֙",
+            "transliteration": "ṯō·hū",
+            "parsing": "N-ms",
+            "parsingFull": "Noun - masculine singular",
+            "strongs": "H8414",
+            "gloss": "formless"
+          },
+          {
+            "pos": 4,
+            "bsbPos": 4,
+            "language": "hebrew",
+            "text": "וָבֹ֔הוּ",
+            "transliteration": "wā·ḇō·hū",
+            "parsing": "Conj-w | N-ms",
+            "parsingFull": "Conjunctive waw | Noun - masculine singular",
+            "strongs": "H0922",
+            "gloss": "and void"
+          },
+          {
+            "pos": 5,
+            "bsbPos": 5,
+            "language": "hebrew",
+            "text": "וְחֹ֖שֶׁךְ",
+            "transliteration": "wə·ḥō·šeḵ",
+            "parsing": "Conj-w | N-ms",
+            "parsingFull": "Conjunctive waw | Noun - masculine singular",
+            "strongs": "H2822",
+            "gloss": "and darkness"
+          },
+          {
+            "pos": 6,
+            "bsbPos": 6,
+            "language": "hebrew",
+            "text": "עַל־",
+            "transliteration": "‘al-",
+            "parsing": "Prep",
+            "parsingFull": "Preposition",
+            "strongs": "H5921",
+            "gloss": "was over"
+          },
+          {
+            "pos": 7,
+            "bsbPos": 7,
+            "language": "hebrew",
+            "text": "פְּנֵ֣י",
+            "transliteration": "pə·nê",
+            "parsing": "N-cpc",
+            "parsingFull": "Noun - common plural construct",
+            "strongs": "H6440",
+            "gloss": "the surface"
+          },
+          {
+            "pos": 8,
+            "bsbPos": 8,
+            "language": "hebrew",
+            "text": "תְה֑וֹם",
+            "transliteration": "ṯə·hō·wm",
+            "parsing": "N-cs",
+            "parsingFull": "Noun - common singular",
+            "strongs": "H8415",
+            "gloss": "of the deep"
+          },
+          {
+            "pos": 9,
+            "bsbPos": 9,
+            "language": "hebrew",
+            "text": "וְר֣וּחַ",
+            "transliteration": "wə·rū·aḥ",
+            "parsing": "Conj-w | N-csc",
+            "parsingFull": "Conjunctive waw | Noun - common singular construct",
+            "strongs": "H7307",
+            "gloss": "And the Spirit"
+          },
+          {
+            "pos": 10,
+            "bsbPos": 10,
+            "language": "hebrew",
+            "text": "אֱלֹהִ֔ים",
+            "transliteration": "’ĕ·lō·hîm",
+            "parsing": "N-mp",
+            "parsingFull": "Noun - masculine plural",
+            "strongs": "H0430",
+            "gloss": "of God"
+          },
+          {
+            "pos": 11,
+            "bsbPos": 11,
+            "language": "hebrew",
+            "text": "מְרַחֶ֖פֶת",
+            "transliteration": "mə·ra·ḥe·p̄eṯ",
+            "parsing": "V-Piel-Prtcpl-fs",
+            "parsingFull": "Verb - Piel - Participle - feminine singular",
+            "strongs": "H7363",
+            "gloss": "was hovering"
+          },
+          {
+            "pos": 12,
+            "bsbPos": 12,
+            "language": "hebrew",
+            "text": "עַל־",
+            "transliteration": "‘al-",
+            "parsing": "Prep",
+            "parsingFull": "Preposition",
+            "strongs": "H5921",
+            "gloss": "over"
+          },
+          {
+            "pos": 13,
+            "bsbPos": 13,
+            "language": "hebrew",
+            "text": "פְּנֵ֥י",
+            "transliteration": "pə·nê",
+            "parsing": "N-cpc",
+            "parsingFull": "Noun - common plural construct",
+            "strongs": "H6440",
+            "gloss": "the surface"
+          },
+          {
+            "pos": 14,
+            "bsbPos": 14,
+            "language": "hebrew",
+            "text": "הַמָּֽיִם׃",
+            "transliteration": "ham·mā·yim",
+            "parsing": "Art | N-mp",
+            "parsingFull": "Article | Noun - masculine plural",
+            "strongs": "H4325",
+            "gloss": "of the waters"
+          }
+        ]
+      }
+    ]
+  },
+  "thisChapterLink": "/api/d/bsb-interlinear/GEN/1.json",
+  "thisChapterReference": {
+    "datasetId": "bsb-interlinear",
+    "book": "GEN",
+    "chapter": 1
+  },
+  "nextChapterApiLink": "/api/d/bsb-interlinear/GEN/2.json",
+  "nextChapterReference": {
+    "datasetId": "bsb-interlinear",
+    "book": "GEN",
+    "chapter": 2
+  },
+  "previousChapterApiLink": null,
+  "previousChapterReference": null,
+  "numberOfVerses": 31,
+  "numberOfReferences": 0
+}

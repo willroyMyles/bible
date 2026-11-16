@@ -1,4 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import AtlasBasemap, { type AtlasMarker } from '~/components/atlas_basemap'
+import {
+  candidateLabel,
+  inAtlasRegion,
+  type OpenBiblePlace,
+} from '../../shared/openbible_geocoding.js'
 import type {
   AtlasContext,
   AtlasEntity,
@@ -9,50 +15,111 @@ import type {
 import { atlasHref, EntityLink, PassageLinks } from '~/components/atlas_shared'
 import { Link } from '@adonisjs/inertia/react'
 
-// Local equirectangular locator. All geometry is derived from cited coordinates;
-// no invented coastline, political boundary, road, or archaeological site polygon.
 export default function AtlasMap({
   places,
+  openBiblePlaces,
   journeys,
   events,
   entities,
   context,
 }: {
   places: AtlasEntity[]
+  openBiblePlaces: OpenBiblePlace[]
   journeys: AtlasJourney[]
   events: AtlasEvent[]
   entities: AtlasSummary[]
   context: AtlasContext
 }) {
+  const [showBible, setShowBible] = useState(true)
+  const [showStudy, setShowStudy] = useState(false)
+  const [alternatives, setAlternatives] = useState(false)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [visibleBible, setVisibleBible] = useState(30)
   const [journeyId, setJourneyId] = useState('')
   const [eventId, setEventId] = useState('')
   const [region, setRegion] = useState('all')
+  const [visiblePlaces, setVisiblePlaces] = useState(30)
+  const [visibleUnlocated, setVisibleUnlocated] = useState(20)
   const journey = journeys.find((item) => item.id === journeyId)
   const event = events.find((item) => item.id === eventId)
-  const plotted = places.filter(
-    (place) =>
-      place.location?.coordinates &&
-      (region !== 'galilee' || place.id === 'nazareth') &&
-      (region !== 'judea' || ['jerusalem', 'bethlehem-judah'].includes(place.id))
+  const narrative = !!(journey || event)
+  const plotted = useMemo(
+    () =>
+      places.filter((place) => {
+        const point = place.location?.coordinates
+        return (
+          point &&
+          (showStudy || narrative) &&
+          (!journey || journey.stops.includes(place.id)) &&
+          (!event || event.entities.includes(place.id)) &&
+          inAtlasRegion(point, region)
+        )
+      }),
+    [places, showStudy, narrative, journey, event, region]
   )
-  const project = ([lat, lon]: [number, number]) => ({
-    x: 80 + (lon - 34.9) * 650,
-    y: 430 - (lat - 31.5) * 270,
-  })
-  const stops =
-    journey?.stops
-      .map((id) => places.find((place) => place.id === id)!)
-      .filter((place) => plotted.some((item) => item.id === place.id)) ?? []
+  const unlocated = places.filter(
+    (place) =>
+      !place.location?.coordinates &&
+      (!event || event.entities.includes(place.id)) &&
+      (!journey || journey.stops.includes(place.id))
+  )
+  const bibleLocations = useMemo(
+    () =>
+      !showBible || narrative
+        ? []
+        : openBiblePlaces.flatMap((place) =>
+            (alternatives ? place.candidates : place.candidates.slice(0, 1))
+              .filter((candidate) => inAtlasRegion(candidate.coordinates, region))
+              .map((candidate) => ({ place, candidate, id: `${place.id}:${candidate.id}` }))
+          ),
+    [openBiblePlaces, alternatives, region, showBible, narrative]
+  )
+  const selected = bibleLocations.find((location) => location.id === selectedId)
+  const markers = useMemo<AtlasMarker[]>(
+    () => [
+      ...bibleLocations.map(({ place, candidate, id }) => ({
+        id,
+        name: place.name,
+        description: `${candidate.modernName} — ${candidateLabel(candidate)}`,
+        coordinates: candidate.coordinates,
+        kind: candidate.score >= 1000 ? ('confident' as const) : ('uncertain' as const),
+      })),
+      ...plotted.map((place) => ({
+        id: place.id,
+        name: place.name,
+        description: place.qualifier,
+        coordinates: place.location!.coordinates!,
+        kind: 'study' as const,
+        href: atlasHref(place.id, context),
+      })),
+    ],
+    [bibleLocations, plotted, context]
+  )
+  const stops = useMemo(
+    () =>
+      journey?.stops
+        .map((id) => plotted.find((place) => place.id === id)?.location?.coordinates)
+        .filter((point): point is [number, number] => !!point) ?? [],
+    [journey, plotted]
+  )
   return (
     <section className="atlas-section">
       <h2>Places & journeys</h2>
       <div className="atlas-controls">
         <label className="field">
           Region
-          <select aria-label="Region" value={region} onChange={(e) => setRegion(e.target.value)}>
+          <select
+            aria-label="Region"
+            value={region}
+            onChange={(e) => {
+              setRegion(e.target.value)
+              setVisiblePlaces(30)
+              setVisibleBible(30)
+            }}
+          >
             <option value="all">All mapped places</option>
-            <option value="galilee">Galilee · Nazareth</option>
-            <option value="judea">Judea · Bethlehem & Jerusalem</option>
+            <option value="galilee">Galilee area</option>
+            <option value="judea">Judea area</option>
           </select>
         </label>
         <label className="field">
@@ -62,6 +129,7 @@ export default function AtlasMap({
             value={journeyId}
             onChange={(e) => {
               setJourneyId(e.target.value)
+              setVisiblePlaces(30)
               setRegion('all')
               setEventId('')
             }}
@@ -81,6 +149,7 @@ export default function AtlasMap({
             value={eventId}
             onChange={(e) => {
               setEventId(e.target.value)
+              setVisiblePlaces(30)
               setJourneyId('')
               setRegion('all')
             }}
@@ -94,77 +163,117 @@ export default function AtlasMap({
           </select>
         </label>
       </div>
+      <fieldset className="atlas-map-layers" disabled={narrative}>
+        <legend>Map layers</legend>
+        <label>
+          <input
+            type="checkbox"
+            checked={showBible}
+            onChange={(e) => setShowBible(e.target.checked)}
+          />{' '}
+          Bible places · OpenBible.info
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={alternatives}
+            onChange={(e) => {
+              setAlternatives(e.target.checked)
+              setVisibleBible(30)
+            }}
+          />{' '}
+          Alternative locations
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={showStudy}
+            onChange={(e) => setShowStudy(e.target.checked)}
+          />{' '}
+          Study entry locations
+        </label>
+      </fieldset>
+      {narrative && (
+        <p className="atlas-muted">
+          Showing study locations for the selected {journey ? 'journey' : 'event'}. Clear the
+          selection to explore the OpenBible layer.
+        </p>
+      )}
       <figure className="atlas-map">
-        <svg
-          viewBox="0 0 620 480"
-          role="img"
-          aria-labelledby="atlas-map-title atlas-map-description"
-        >
-          <title id="atlas-map-title">Geographic locator of reviewed biblical places</title>
-          <desc id="atlas-map-description">
-            North is up. Latitude and longitude grid with numbered places, detailed in the text list
-            below. Dashed journey lines indicate narrative sequence, not a travel route.
-          </desc>
-          <rect x="1" y="1" width="618" height="478" rx="8" className="atlas-map__background" />
-          {[31.5, 32, 32.5, 33].map((lat) => {
-            const { y } = project([lat, 35])
-            return (
-              <g key={lat}>
-                <line x1="55" y1={y} x2="580" y2={y} className="atlas-map__grid" />
-                <text x="12" y={y + 5}>
-                  {lat}°N
-                </text>
-              </g>
-            )
-          })}
-          {[35, 35.3, 35.6].map((lon) => {
-            const { x } = project([32, lon])
-            return (
-              <g key={lon}>
-                <line x1={x} y1="25" x2={x} y2="440" className="atlas-map__grid" />
-                <text x={x - 20} y="465">
-                  {lon}°E
-                </text>
-              </g>
-            )
-          })}
-          <text x="560" y="25">
-            N ↑
-          </text>
-          {stops.length > 1 && (
-            <polyline
-              points={stops
-                .map((place) => {
-                  const p = project(place.location!.coordinates!)
-                  return `${p.x},${p.y}`
-                })
-                .join(' ')}
-              className="atlas-map__journey"
-            />
-          )}
-          {plotted.map((place, index) => {
-            const p = project(place.location!.coordinates!)
-            const active = event?.entities.includes(place.id)
-            return (
-              <g key={place.id}>
-                <circle cx={p.x} cy={p.y} r={active ? 13 : 8} className="atlas-map__point" />
-                <text
-                  x={p.x + 17}
-                  y={p.y + (place.id === 'bethlehem-judah' ? 17 : -10)}
-                  className="atlas-map__label"
-                >
-                  {index + 1}. {place.name}
-                </text>
-              </g>
-            )
-          })}
-        </svg>
-        <figcaption>
-          Approximate town locations on a latitude/longitude locator map. No borders, exact ancient
-          sites, or roads are drawn. Region filters group the listed towns; they do not define
-          boundaries.
+        <AtlasBasemap
+          markers={markers}
+          stops={stops}
+          selectedId={selected?.id ?? null}
+          onSelect={setSelectedId}
+        />
+        <div className="atlas-map-legend" aria-label="Map legend">
+          <span>
+            <i className="atlas-key atlas-key--confident" /> High confidence
+          </span>
+          <span>
+            <i className="atlas-key atlas-key--uncertain" /> Uncertain identification
+          </span>
+          <span>
+            <i className="atlas-key atlas-key--study" /> Study entry
+          </span>
+        </div>
+        <figcaption id="atlas-map-caption">
+          Biblical places over a modern map. Points are approximate; region and river markers
+          represent areas, not boundaries. Dashed lines show narrative sequence, not travel routes.{' '}
+          Place data:{' '}
+          <a
+            className="il"
+            href="https://github.com/openbibleinfo/Bible-Geocoding-Data"
+            target="_blank"
+            rel="noreferrer"
+          >
+            OpenBible.info
+          </a>{' '}
+          (
+          <a className="il" href="/licenses/openbible-geocoding.txt">
+            CC BY 4.0
+          </a>
+          ), adapted. The highest-scored location is shown for each place; enable alternatives to
+          compare candidates.
         </figcaption>
       </figure>
+      {!markers.length && (
+        <p className="atlas-empty" role="status">
+          No mapped places match these filters. Enable a layer or reset the search, region, or
+          passage filter.
+        </p>
+      )}
+      {selected && (
+        <section
+          id="atlas-selected-place"
+          className="atlas-map-selection"
+          aria-label="Selected Bible place"
+          aria-live="polite"
+        >
+          <div className="atlas-map-toolbar">
+            <h3>{selected.place.name}</h3>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => setSelectedId(null)}
+            >
+              Close place details
+            </button>
+          </div>
+          <p>
+            {selected.candidate.modernName} · {selected.place.types.join(', ')}
+          </p>
+          <p>
+            {candidateLabel(selected.candidate)} · {selected.candidate.precision} locator.{' '}
+            {selected.place.candidates.length} candidate{' '}
+            {selected.place.candidates.length === 1 ? 'location' : 'locations'} in the source.
+          </p>
+          <a className="il" href={selected.place.url} target="_blank" rel="noreferrer">
+            View location evidence on OpenBible.info
+          </a>
+          <PassageLinks references={selected.place.references} />
+        </section>
+      )}
       {journey && (
         <div className="atlas-section">
           <h3>{journey.title}</h3>
@@ -192,41 +301,119 @@ export default function AtlasMap({
         </div>
       )}
       <h3>Map text alternative</h3>
-      <ol className="atlas-place-list">
-        {plotted.map((place) => (
-          <li key={place.id}>
-            <Link className="il" href={atlasHref(place.id, context)}>
-              {place.name} — {place.qualifier}
-            </Link>
-            <p>
-              Modern name: {place.location!.modernName}. Approximate:{' '}
-              {place.location!.coordinates![0]}°N, {place.location!.coordinates![1]}°E.
-            </p>
-            <p>
-              {place.location!.note}{' '}
-              <a className="il" href={place.location!.source} target="_blank" rel="noreferrer">
-                Coordinate source (Getty TGN)
-              </a>
-            </p>
-            <PassageLinks references={place.references} />
-          </li>
-        ))}
-      </ol>
-      <h3>Places without a plotted point</h3>
-      <ul className="atlas-source-list">
-        {places
-          .filter((place) => !place.location?.coordinates)
-          .map((place) => (
-            <li key={place.id}>
-              <Link className="il" href={atlasHref(place.id, context)}>
-                {place.name} — {place.qualifier}
-              </Link>
-              <p>
-                {place.location?.confidence}: {place.location?.note}
-              </p>
-            </li>
-          ))}
-      </ul>
+      {showBible && !narrative && (
+        <>
+          <p className="atlas-muted" role="status">
+            {bibleLocations.length.toLocaleString()} OpenBible locations. Select a place to focus
+            the map and read its passage links.
+          </p>
+          <ul className="atlas-bible-places">
+            {bibleLocations.slice(0, visibleBible).map(({ place, candidate, id }) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  className="atlas-place-button"
+                  aria-pressed={selectedId === id}
+                  onClick={() => {
+                    setSelectedId(id)
+                    document.querySelector('.atlas-map')?.scrollIntoView({ block: 'start' })
+                  }}
+                >
+                  <strong>{place.name}</strong>
+                  <span>
+                    {candidate.modernName} · {candidateLabel(candidate)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {bibleLocations.length > visibleBible && (
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => setVisibleBible((count) => count + 30)}
+            >
+              Show more Bible places
+            </button>
+          )}
+          {region === 'all' && openBiblePlaces.some((place) => !place.candidates.length) && (
+            <details className="atlas-provenance">
+              <summary>OpenBible places without coordinates</summary>
+              <ul className="atlas-source-list">
+                {openBiblePlaces
+                  .filter((place) => !place.candidates.length)
+                  .map((place) => (
+                    <li key={place.id}>
+                      <a className="il" href={place.url} target="_blank" rel="noreferrer">
+                        {place.name}
+                      </a>{' '}
+                      — no resolved coordinates
+                    </li>
+                  ))}
+              </ul>
+            </details>
+          )}
+        </>
+      )}
+      {(showStudy || narrative) && (
+        <>
+          <p className="atlas-muted" role="status">
+            {plotted.length} mapped places. Select a marker or a place below to open its study
+            entry.
+          </p>
+          <ol className="atlas-place-list">
+            {plotted.slice(0, visiblePlaces).map((place) => (
+              <li key={place.id}>
+                <Link className="il" href={atlasHref(place.id, context)}>
+                  {place.name} — {place.qualifier}
+                </Link>
+                <p>
+                  Modern name: {place.location!.modernName}. Approximate:{' '}
+                  {place.location!.coordinates![0]}°N, {place.location!.coordinates![1]}°E.
+                </p>
+                <p>
+                  {place.location!.note}{' '}
+                  <a className="il" href={place.location!.source} target="_blank" rel="noreferrer">
+                    Coordinate source
+                  </a>
+                </p>
+                <PassageLinks references={place.references} />
+              </li>
+            ))}
+          </ol>
+          {plotted.length > visiblePlaces && (
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => setVisiblePlaces((count) => count + 30)}
+            >
+              Show more places
+            </button>
+          )}
+          <h3>Places without a plotted point</h3>
+          <ul className="atlas-source-list">
+            {unlocated.slice(0, visibleUnlocated).map((place) => (
+              <li key={place.id}>
+                <Link className="il" href={atlasHref(place.id, context)}>
+                  {place.name} — {place.qualifier}
+                </Link>
+                <p>
+                  {place.location?.confidence}: {place.location?.note}
+                </p>
+              </li>
+            ))}
+          </ul>
+          {unlocated.length > visibleUnlocated && (
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => setVisibleUnlocated((count) => count + 20)}
+            >
+              Show more unlocated places
+            </button>
+          )}
+        </>
+      )}
     </section>
   )
 }

@@ -1,3 +1,5 @@
+import { readChapterThreads } from '#services/bible_cross_references'
+import { threadDirection } from '../../shared/reader_threads.js'
 import type { HttpContext } from '@adonisjs/core/http'
 import { readChapter, readReference } from '#services/bible_reader'
 import { passageEntries } from '#services/study_atlas'
@@ -44,12 +46,42 @@ export default class BibleController {
       return response.notFound({
         message: 'That verse range is not available in this translation.',
       })
+    const threadInput = request.input('threadVerse')
+    const threadVerse = threadInput === undefined ? (verse ?? 1) : Number(threadInput)
+    const canonicalChapter = readChapter(chapter.selectedBook.id, String(chapter.chapter))!
+    if (
+      threadInput !== undefined &&
+      (typeof threadInput !== 'string' ||
+        !/^[1-9]\d*$/.test(threadInput) ||
+        threadVerse > canonicalChapter.verses.length)
+    )
+      return response.notFound({ message: 'That thread verse could not be found.' })
     return inertia.render('bible', {
       ...chapter,
-      verse,
+      threads:
+        request.input('threads') === undefined ? null : threadDirection(request.input('threads')),
+      threadVerse,
+      verse:
+        verse ??
+        (request.input('threads') !== undefined && chapter.verseNumbers.includes(threadVerse)
+          ? threadVerse
+          : undefined),
       endVerse,
       studyEntries: passageEntries(chapter.selectedBook.id, chapter.chapter),
     })
+  }
+
+  async threads({ request, response }: HttpContext) {
+    const result = readChapterThreads(
+      request.input('book'),
+      request.input('chapter'),
+      request.input('verse'),
+      request.input('direction'),
+      request.input('votes'),
+      request.input('page')
+    )
+    if (!result) return response.notFound({ message: 'That chapter or verse could not be found.' })
+    return response.ok(result)
   }
 
   async chapter({ request, response }: HttpContext) {
@@ -60,7 +92,10 @@ export default class BibleController {
     )
     if (!data)
       return response.notFound({ message: 'That chapter or translation could not be found.' })
-    return response.ok(data)
+    return response.ok({
+      ...data,
+      studyEntries: passageEntries(data.selectedBook.id, data.chapter),
+    })
   }
 
   async reference({ request, response }: HttpContext) {

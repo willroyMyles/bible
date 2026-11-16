@@ -1,0 +1,97 @@
+{
+  "commentary": {
+    "id": "tyndale",
+    "name": "Tyndale Open Study Notes",
+    "website": "https://tyndaleopenresources.com/",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "licenseNotes": "Changes were made to the content to change the format to JSON to make it compatible with the Free Use Bible API. No changes were made to the content contained in the XML formatting.",
+    "licenseNotice": null,
+    "englishName": "Tyndale Open Study Notes",
+    "language": "eng",
+    "textDirection": "rtl",
+    "sha256": "f997903ab480e26f99e661518928e70185208e1e717348aafad7cdc585501730",
+    "availableFormats": [
+      "json"
+    ],
+    "listOfBooksApiLink": "/api/c/tyndale/books.json",
+    "listOfProfilesApiLink": "/api/c/tyndale/profiles.json",
+    "numberOfBooks": 65,
+    "totalNumberOfChapters": 1187,
+    "totalNumberOfVerses": 15167,
+    "totalNumberOfProfiles": 125,
+    "languageName": "English",
+    "languageEnglishName": "English"
+  },
+  "book": {
+    "id": "JHN",
+    "commentaryId": "tyndale",
+    "name": "John",
+    "commonName": "John",
+    "introductionSummary": "The Gospel of John\n\nPurpose\n\nTo generate belief in Jesus as Messiah and Son of God and to connect this belief with eternal life\n\nAuthor\n\nLikely the “beloved disciple,” traditionally identified as John, son of Zebedee\n\nDate\n\nAround AD 90\n\nSetting\n\nWritten toward the end of John’s life during a time when the early followers of Jesus were facing strife from local synagogues",
+    "order": 43,
+    "numberOfChapters": 21,
+    "sha256": "74b32c94d931fb7fb922100a2fb324682d72de1afbe66b7eaad62a548ce8d81f",
+    "firstChapterNumber": 1,
+    "firstChapterApiLink": "/api/c/tyndale/JHN/1.json",
+    "firstChapterReference": {
+      "commentaryId": "tyndale",
+      "book": "JHN",
+      "chapter": 1
+    },
+    "lastChapterNumber": 21,
+    "lastChapterApiLink": "/api/c/tyndale/JHN/21.json",
+    "lastChapterReference": {
+      "commentaryId": "tyndale",
+      "book": "JHN",
+      "chapter": 21
+    },
+    "totalNumberOfVerses": 463
+  },
+  "chapter": {
+    "number": 3,
+    "content": [
+      {
+        "type": "verse",
+        "number": 1,
+        "content": [
+          "3:1 John links 2:25 and 3:1 by referring to humanity as a whole (“human nature,” 2:25) and then to one specific man using the same Greek word (anthrōpos) in both verses. • Nicodemus was saturated in religious knowledge and had witnessed Jesus’ work (2:13-24), but he had not experienced spiritual rebirth. • a Pharisee: See study note on 1:24. He was elite, proud of his spiritual purity, and well educated in Jewish law."
+        ]
+      },
+      {
+        "type": "verse",
+        "number": 3,
+        "content": [
+          "3:3 born again: Or born from above. John’s expression “from above” (3:31; 19:11) means “from God.” To experience spiritual rebirth, a person must be completely renewed through God’s power. • Nicodemus interpreted Jesus’ words physically; he demonstrated that those in darkness, who do not have spiritual rebirth, cannot understand Jesus or other “heavenly things” (3:12). Jesus sometimes used ironic misunderstanding as a teaching strategy."
+        ]
+      },
+      {
+        "type": "verse",
+        "number": 16,
+        "content": [
+          "3:16-21 Because there are no quotation marks around Jesus’ speech in the Greek text, translators debate where Jesus’ speech ends and John’s commentary begins; 3:16-21 might be John’s commentary.",
+          "3:16 The truth that God loved the world is basic to Christian understanding (1 Jn 4:9-10). God’s love extends beyond the limits of race and nation, even to those who oppose him (see “The World” Theme Note). • The Son came to save—not condemn (3:17)—men and women who habitually embrace the darkness (3:19-21)."
+        ]
+      }
+    ]
+  },
+  "thisChapterLink": "/api/c/tyndale/JHN/3.json",
+  "thisChapterReference": {
+    "commentaryId": "tyndale",
+    "book": "JHN",
+    "chapter": 3
+  },
+  "nextChapterApiLink": "/api/c/tyndale/JHN/4.json",
+  "nextChapterReference": {
+    "commentaryId": "tyndale",
+    "book": "JHN",
+    "chapter": 4
+  },
+  "previousChapterApiLink": "/api/c/tyndale/JHN/2.json",
+  "previousChapterReference": {
+    "commentaryId": "tyndale",
+    "book": "JHN",
+    "chapter": 2
+  },
+  "numberOfVerses": 18,
+  "simpleChapterApiLink": "/api/c/tyndale/JHN/3.simple.json"
+}

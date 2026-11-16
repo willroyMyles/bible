@@ -9,6 +9,7 @@ import {
   type StrongEntry,
   type StrongSummary,
   type StrongVerse,
+  type StepBibleEntry,
 } from '../../shared/strongs.js'
 
 const manifest = JSON.parse(
@@ -24,6 +25,36 @@ if (kjvHash !== manifest.canonicalKjvSha256)
 const data = JSON.parse(
   gunzipSync(await readFile(app.makePath('resources/bible/strongs/concordance.json.gz'))).toString()
 ) as { entries: Record<string, StrongEntry>; verses: Record<string, StrongVerse> }
+const stepManifest = JSON.parse(
+  await readFile(app.makePath('resources/bible/stepbible/source.json'), 'utf8')
+) as { output: string; outputSha256: string; entries: number }
+const stepBytes = await readFile(app.makePath(`resources/bible/stepbible/${stepManifest.output}`))
+if (createHash('sha256').update(stepBytes).digest('hex') !== stepManifest.outputSha256)
+  throw new Error('STEPBible lexicon checksum mismatch; rebuild with scripts/import-stepbible.mjs')
+const stepData = JSON.parse(gunzipSync(stepBytes).toString()) as {
+  entries: Record<string, StepBibleEntry>
+}
+if (Object.keys(stepData.entries).length !== stepManifest.entries)
+  throw new Error('Incomplete STEPBible lexicon snapshot')
+// Preserve every historical definition and KJV tag; enrich by base ID only.
+for (const [id, stepBible] of Object.entries(stepData.entries)) {
+  const first = stepBible.senses[0]
+  const existing = data.entries[id]
+  data.entries[id] = {
+    ...(existing ?? {
+      id,
+      lemma: first.lemma,
+      language: { hebrew: 'Hebrew', aramaic: 'Aramaic', greek: 'Greek' }[first.language],
+      transliteration: first.transliteration ?? '',
+      pronunciation: '',
+      definition: first.gloss ?? first.definition,
+      derivation: '',
+      renderings: '',
+      dictionarySource: 'stepbible' as const,
+    }),
+    stepBible,
+  }
+}
 const occurrences = new Map<string, string[]>()
 const phrases = new Map<string, Set<string>>()
 for (const [reference, verse] of Object.entries(data.verses)) {
@@ -58,6 +89,14 @@ const searchable = new Map(
         e.definition,
         e.derivation,
         e.renderings,
+        ...(e.stepBible?.senses.flatMap((sense) => [
+          sense.id,
+          sense.lemma,
+          sense.transliteration ?? '',
+          sense.gloss ?? '',
+          sense.definition,
+          sense.partOfSpeech ?? '',
+        ]) ?? []),
         ...(phrases.get(e.id) ?? []),
       ].join(' ')
     ),

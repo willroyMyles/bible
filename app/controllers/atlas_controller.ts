@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { openBiblePlaces } from '../data/openbible_geocoding.js'
 import {
   atlasContext,
   atlasEntities,
@@ -8,6 +9,7 @@ import {
   atlasRelationships,
   atlasSources,
   atlasSummary,
+  atlasStats,
   atlasVersion,
   findAtlasEntries,
   matchesContext,
@@ -30,9 +32,30 @@ export default class AtlasController {
       ? request.input('view')
       : 'entries'
     const inPassage = request.input('scope') === 'passage' && !!context
-    const entries = findAtlasEntries(search, kind, inPassage ? context : null).map(atlasSummary)
+    const matches = findAtlasEntries(search, kind, inPassage ? context : null)
+    const perPage = 40
+    const totalPages = Math.max(1, Math.ceil(matches.length / perPage))
+    const page = Math.min(totalPages, Math.max(1, Math.trunc(Number(request.input('page'))) || 1))
+    const entries = matches.slice((page - 1) * perPage, page * perPage).map(atlasSummary)
+    const events =
+      view === 'entries'
+        ? []
+        : atlasEvents.filter((event) => !inPassage || matchesContext(event.references, context))
+    const journeys =
+      view === 'map'
+        ? atlasJourneys.filter(
+            (journey) => !inPassage || matchesContext(journey.references, context)
+          )
+        : []
+    const relatedIds = new Set([
+      ...events.flatMap((event) => event.entities),
+      ...journeys.flatMap((journey) => journey.stops),
+    ])
+    const matchingIds = new Set(matches.map((entry) => entry.id))
     return inertia.render('atlas', {
       entries,
+      pagination: { page, perPage, total: matches.length, totalPages },
+      stats: atlasStats,
       search,
       kind,
       kinds: atlasKinds,
@@ -40,31 +63,44 @@ export default class AtlasController {
       context,
       inPassage,
       version: atlasVersion,
+      openBiblePlaces:
+        view === 'map'
+          ? openBiblePlaces.filter(
+              (place) =>
+                (!search ||
+                  [place.name, ...place.aliases].some((name) =>
+                    name.toLocaleLowerCase().includes(search.toLocaleLowerCase())
+                  )) &&
+                (!inPassage || matchesContext(place.references, context))
+            )
+          : [],
       places:
         view === 'map'
-          ? atlasEntities.filter(
-              (entry) =>
-                entry.kind === 'place' &&
-                (!inPassage ||
-                  matchesContext(entry.references, context) ||
-                  atlasJourneys.some(
-                    (journey) =>
-                      matchesContext(journey.references, context) &&
-                      journey.stops.includes(entry.id)
-                  ))
-            )
+          ? atlasEntities
+              .filter(
+                (entry) =>
+                  entry.kind === 'place' &&
+                  (!search || matchingIds.has(entry.id)) &&
+                  (!inPassage ||
+                    matchesContext(entry.references, context) ||
+                    atlasJourneys.some(
+                      (journey) =>
+                        matchesContext(journey.references, context) &&
+                        journey.stops.includes(entry.id)
+                    ))
+              )
+              .map((entry) => ({
+                ...atlasSummary(entry),
+                aliases: [],
+                article: [],
+                references: entry.references.slice(0, 6),
+                sources: entry.sources,
+                location: entry.location,
+              }))
           : [],
-      journeys:
-        view === 'map'
-          ? atlasJourneys.filter(
-              (journey) => !inPassage || matchesContext(journey.references, context)
-            )
-          : [],
-      events:
-        view === 'timeline' || view === 'map'
-          ? atlasEvents.filter((event) => !inPassage || matchesContext(event.references, context))
-          : [],
-      entities: view !== 'entries' ? atlasEntities.map(atlasSummary) : [],
+      journeys,
+      events,
+      entities: atlasEntities.filter((entry) => relatedIds.has(entry.id)).map(atlasSummary),
       sources: atlasSources,
     })
   }
@@ -79,23 +115,15 @@ export default class AtlasController {
     const relationships = atlasRelationships.filter(
       (relation) => relation.from === entry.id || relation.to === entry.id
     )
-    const familyIds = new Set([entry.id])
-    let expanded = true
-    while (expanded) {
-      expanded = false
-      for (const relation of atlasRelationships.filter((item) => item.family)) {
-        if (familyIds.has(relation.from) || familyIds.has(relation.to)) {
-          const previous = familyIds.size
-          familyIds.add(relation.from)
-          familyIds.add(relation.to)
-          expanded ||= previous !== familyIds.size
-        }
-      }
-    }
-    const family = atlasRelationships.filter(
-      (relation) => relation.family && familyIds.has(relation.from) && familyIds.has(relation.to)
-    )
+    // Show the immediate family. Walking an entire connected genealogy can include thousands
+    // of ancestors and descendants and makes an individual entry unusable.
+    const family = relationships.filter((relation) => relation.family)
     const events = atlasEvents.filter((event) => event.entities.includes(entry.id))
+    const relatedIds = new Set([
+      entry.id,
+      ...relationships.flatMap((relation) => [relation.from, relation.to]),
+      ...events.flatMap((event) => event.entities),
+    ])
     return inertia.render('atlas_entry', {
       entry,
       context,
@@ -103,7 +131,7 @@ export default class AtlasController {
       family,
       events,
       sources: atlasSources,
-      entities: atlasEntities.map(atlasSummary),
+      entities: atlasEntities.filter((item) => relatedIds.has(item.id)).map(atlasSummary),
       sameName: atlasEntities
         .filter(
           (item) =>

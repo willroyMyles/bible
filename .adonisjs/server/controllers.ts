@@ -4,12 +4,17 @@
  */
 
 export const controllers = {
+  Accounts: () => import('#controllers/accounts_controller'),
   Atlas: () => import('#controllers/atlas_controller'),
   Bible: () => import('#controllers/bible_controller'),
+  BibleResources: () => import('#controllers/bible_resources_controller'),
   Concordance: () => import('#controllers/concordance_controller'),
   CrossReferences: () => import('#controllers/cross_references_controller'),
   Dashboard: () => import('#controllers/dashboard_controller'),
+  Devotionals: () => import('#controllers/devotionals_controller'),
   FamilyTree: () => import('#controllers/family_tree_controller'),
   Names: () => import('#controllers/names_controller'),
   References: () => import('#controllers/references_controller'),
+  Search: () => import('#controllers/search_controller'),
+  StudyPlans: () => import('#controllers/study_plans_controller'),
 }

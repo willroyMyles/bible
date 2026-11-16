@@ -3,12 +3,16 @@ import app from '@adonisjs/core/services/app'
 import env from '#start/env'
 import { dashboardLibrary } from '#services/dashboard'
 import { readTranslation } from '#services/reader_translations'
+import { translations } from '../../shared/reader_study.js'
 
 test('dashboard inventory reflects actual bundled data and preserves translation verse gaps', async ({
   assert,
 }) => {
   const library = await dashboardLibrary()
-  assert.lengthOf(library.translations, 9)
+  assert.lengthOf(library.translations, translations.length)
+  for (const code of ['rv', 'webu', 'wmb', 'wmbbe']) {
+    assert.isTrue(library.translations.some((translation) => translation.code === code))
+  }
   const kjv = library.translations.find((t) => t.code === 'kjv')!
   assert.equal(Object.keys(kjv.counts).length, 66)
   assert.equal(

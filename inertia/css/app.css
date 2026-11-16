@@ -1616,16 +1616,89 @@ input {
   border-right: 1px solid var(--line);
 }
 .bible-books__header {
-  padding: 20px;
+  position: relative;
+  z-index: 6;
+  padding: 14px 18px;
   border-bottom: 1px solid var(--line);
 }
-.bible-books__header h2 {
+.bible-books__intro {
+  padding: 8px;
+}
+.bible-books__intro h2 {
   font-size: 14px;
   font-weight: 600;
 }
-.bible-books__header > span {
+.bible-books__intro > span {
   color: var(--muted);
   font-size: 11px;
+}
+.passage-search {
+  position: relative;
+  min-width: 0;
+}
+.passage-search label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.passage-search__input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.passage-search__input svg {
+  position: absolute;
+  left: 10px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.passage-search input {
+  min-width: 0;
+  width: 100%;
+  height: 38px;
+  padding: 8px 10px 8px 31px;
+  border: 1px solid var(--line-2);
+  border-radius: 5px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.passage-search input:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.passage-search__menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline: 0;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: var(--card);
+  box-shadow: 0 8px 24px #0002;
+  font-size: 13px;
+}
+.passage-search__menu ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.passage-search__menu [role='option'] {
+  padding: 9px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.passage-search__menu [aria-selected='true'] {
+  background: var(--btn);
+  color: var(--btn-fg);
+}
+.passage-search__menu p {
+  padding: 9px 10px;
+  color: var(--muted);
 }
 .bible-books__list {
   padding: 12px;
@@ -1826,6 +1899,9 @@ input {
   }
   .bible-books__header {
     padding: 14px 20px;
+  }
+  .passage-search input {
+    font-size: 16px;
   }
   .bible-chapters {
     grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -2065,6 +2141,8 @@ input {
 
 /* Passage-linked study atlas: inherit the library's quiet reading surfaces. */
 .atlas {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--ink-2);
 }
 .atlas h2,
@@ -2140,12 +2218,15 @@ input {
   margin: 20px 0;
 }
 .atlas-controls .field {
-  min-width: 150px;
+  flex: 1 1 180px;
+  min-width: 0;
   max-width: 100%;
   font-size: 14px;
 }
 .atlas-controls input,
 .atlas-controls select {
+  min-width: 0;
+  width: 100%;
   min-height: 42px;
   max-width: 100%;
   padding: 9px 12px;
@@ -2298,42 +2379,141 @@ input {
   margin-top: 12px;
 }
 .atlas-map {
-  max-width: 740px;
   margin: 24px 0;
+  scroll-margin-top: 24px;
 }
-.atlas-map svg {
-  display: block;
+.atlas-basemap {
+  height: clamp(360px, 56vh, 600px);
   width: 100%;
-  height: auto;
-}
-.atlas-map text {
-  fill: var(--muted);
-  font-size: 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  isolation: isolate;
+  background: #e5e8e2;
+  color: #252d29;
   font-family: var(--sans);
 }
-.atlas-map .atlas-map__label {
-  fill: var(--ink);
-  font-size: 16px;
-  font-weight: 600;
+.atlas-basemap .leaflet-control a,
+.atlas-basemap .leaflet-popup a {
+  color: #205345;
 }
-.atlas-map__background {
-  fill: var(--card);
-  stroke: var(--line-2);
+.atlas-map-toolbar,
+.atlas-map-legend,
+.atlas-map-layers {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
 }
-.atlas-map__grid {
-  stroke: var(--line-2);
+.atlas-map-toolbar {
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--muted);
 }
-.atlas-map__point {
-  fill: var(--ink);
+.atlas-map-toolbar h3 {
+  margin: 0;
+  color: var(--ink);
 }
-.atlas-map__journey {
-  fill: none;
-  stroke: var(--muted);
-  stroke-width: 2;
-  stroke-dasharray: 6 5;
+.atlas-map-layers {
+  padding: 16px 0;
+  border: 0;
+  border-top: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line-2);
+  min-width: 0;
+}
+.atlas-map-layers legend {
+  padding-right: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.atlas-map-layers label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.atlas-map-layers input {
+  width: 16px;
+  height: 16px;
+  accent-color: #346d61;
+}
+.atlas-map-layers:disabled {
+  opacity: 0.5;
+}
+.atlas-map-legend {
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.atlas-map-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.atlas-key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #346d61;
+  background: #346d61;
+}
+.atlas-key--uncertain {
+  border-color: #a96521;
+  background: transparent;
+}
+.atlas-key--study {
+  border-color: var(--ink);
+  background: var(--ink);
 }
 .atlas-map figcaption {
   margin-top: 12px;
+}
+.atlas-map-selection {
+  padding: 20px;
+  margin-bottom: 24px;
+  background: var(--card);
+  border-left: 3px solid #346d61;
+}
+.atlas-map-selection p {
+  margin-bottom: 10px;
+}
+.atlas-bible-places {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 0 24px;
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+}
+.atlas-place-button {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  height: 100%;
+  padding: 14px 8px;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--line-2);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+}
+.atlas-place-button span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.atlas-place-button:hover,
+.atlas-place-button[aria-pressed='true'] {
+  background: var(--card);
+}
+.atlas-place-button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
 }
 .atlas-place-list {
   padding-left: 24px;
@@ -2439,4 +2619,16 @@ input {
   color: var(--muted);
   font-size: 14px;
   margin-top: 12px;
+}
+
+/* Keep account navigation on one line on narrow screens. */
+.header-account-link {
+  white-space: nowrap;
+  font-size: 12px;
+}
+@media (max-width: 400px) {
+  .header--floating .header__inner {
+    padding-inline: 12px;
+    gap: 6px;
+  }
 }

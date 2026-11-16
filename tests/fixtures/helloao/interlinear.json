@@ -1,0 +1,725 @@
+{
+  "dataset": {
+    "id": "bsb-interlinear",
+    "name": "Berean Standard Bible Interlinear",
+    "website": "https://bereanbible.com/",
+    "licenseUrl": "https://berean.bible/terms.htm",
+    "licenseNotes": "The Berean Standard Bible and its interlinear tables are in the public domain. Changes were made to the data to fit the Free Use Bible API format.",
+    "englishName": "Berean Standard Bible Interlinear",
+    "language": "eng",
+    "textDirection": "ltr",
+    "sha256": "5d48325c55371efa69bc99debc2131d8974b15ab6116e49b00a07a95973c91be",
+    "availableFormats": [
+      "json"
+    ],
+    "listOfBooksApiLink": "/api/d/bsb-interlinear/books.json",
+    "numberOfBooks": 66,
+    "totalNumberOfChapters": 1189,
+    "totalNumberOfVerses": 31102,
+    "totalNumberOfReferences": 0,
+    "languageName": "English",
+    "languageEnglishName": "English",
+    "totalNumberOfWords": 443625
+  },
+  "book": {
+    "id": "JHN",
+    "datasetId": "bsb-interlinear",
+    "order": 43,
+    "numberOfChapters": 21,
+    "sha256": "540d24233ce262d8245a8f6250186ccd0203d290e10f8312560d06e68ddb3e49",
+    "firstChapterNumber": 1,
+    "firstChapterApiLink": "/api/d/bsb-interlinear/JHN/1.json",
+    "firstChapterReference": {
+      "datasetId": "bsb-interlinear",
+      "book": "JHN",
+      "chapter": 1
+    },
+    "lastChapterNumber": 21,
+    "lastChapterApiLink": "/api/d/bsb-interlinear/JHN/21.json",
+    "lastChapterReference": {
+      "datasetId": "bsb-interlinear",
+      "book": "JHN",
+      "chapter": 21
+    },
+    "totalNumberOfVerses": 879,
+    "totalNumberOfReferences": 0
+  },
+  "chapter": {
+    "number": 3,
+    "content": [
+      {
+        "verse": 1,
+        "words": [
+          {
+            "pos": 1,
+            "bsbPos": 2,
+            "language": "greek",
+            "text": "Ἦν",
+            "transliteration": "Ēn",
+            "parsing": "V-IIA-3S",
+            "parsingFull": "Verb - Imperfect Indicative Active - 3rd Person Singular",
+            "strongs": "G1510",
+            "gloss": "there was"
+          },
+          {
+            "pos": 2,
+            "bsbPos": 1,
+            "language": "greek",
+            "text": "δὲ",
+            "transliteration": "de",
+            "parsing": "Conj",
+            "parsingFull": "Conjunction",
+            "strongs": "G1161",
+            "gloss": "Now"
+          },
+          {
+            "pos": 3,
+            "bsbPos": 3,
+            "language": "greek",
+            "text": "ἄνθρωπος",
+            "transliteration": "anthrōpos",
+            "parsing": "N-NMS",
+            "parsingFull": "Noun - Nominative Masculine Singular",
+            "strongs": "G0444",
+            "gloss": "a man"
+          },
+          {
+            "pos": 4,
+            "bsbPos": 4,
+            "language": "greek",
+            "text": "ἐκ",
+            "transliteration": "ek",
+            "parsing": "Prep",
+            "parsingFull": "Preposition",
+            "strongs": "G1537",
+            "gloss": "of"
+          },
+          {
+            "pos": 5,
+            "bsbPos": 5,
+            "language": "greek",
+            "text": "τῶν",
+            "transliteration": "tōn",
+            "parsing": "Art-GMP",
+            "parsingFull": "Article - Genitive Masculine Plural",
+            "strongs": "G3588",
+            "gloss": "the"
+          },
+          {
+            "pos": 6,
+            "bsbPos": 6,
+            "language": "greek",
+            "text": "Φαρισαίων",
+            "transliteration": "Pharisaiōn",
+            "parsing": "N-GMP",
+            "parsingFull": "Noun - Genitive Masculine Plural",
+            "strongs": "G5330",
+            "gloss": "Pharisees"
+          },
+          {
+            "pos": 7,
+            "bsbPos": 9,
+            "language": "greek",
+            "text": "Νικόδημος",
+            "transliteration": "Nikodēmos",
+            "parsing": "N-NMS",
+            "parsingFull": "Noun - Nominative Masculine Singular",
+            "strongs": "G3530",
+            "gloss": "Nicodemus"
+          },
+          {
+            "pos": 8,
+            "bsbPos": 7,
+            "language": "greek",
+            "text": "ὄνομα",
+            "transliteration": "onoma",
+            "parsing": "N-NNS",
+            "parsingFull": "Noun - Nominative Neuter Singular",
+            "strongs": "G3686",
+            "gloss": "named"
+          },
+          {
+            "pos": 9,
+            "bsbPos": 8,
+            "language": "greek",
+            "text": "αὐτῷ",
+            "transliteration": "autō",
+            "parsing": "PPro-DM3S",
+            "parsingFull": "Personal / Possessive Pronoun - Dative Masculine 3rd Person Singular",
+            "strongs": "G0846",
+            "gloss": ". . ."
+          },
+          {
+            "pos": 10,
+            "bsbPos": 10,
+            "language": "greek",
+            "text": "ἄρχων",
+            "transliteration": "archōn",
+            "parsing": "N-NMS",
+            "parsingFull": "Noun - Nominative Masculine Singular",
+            "strongs": "G0758",
+            "gloss": "a leader"
+          },
+          {
+            "pos": 11,
+            "bsbPos": 11,
+            "language": "greek",
+            "text": "τῶν",
+            "transliteration": "tōn",
+            "parsing": "Art-GMP",
+            "parsingFull": "Article - Genitive Masculine Plural",
+            "strongs": "G3588",
+            "gloss": "of the"
+          },
+          {
+            "pos": 12,
+            "bsbPos": 12,
+            "language": "greek",
+            "text": "Ἰουδαίων",
+            "transliteration": "Ioudaiōn",
+            "parsing": "Adj-GMP",
+            "parsingFull": "Adjective - Genitive Masculine Plural",
+            "strongs": "G2453",
+            "gloss": "Jews"
+          }
+        ]
+      },
+      {
+        "verse": 3,
+        "words": [
+          {
+            "pos": 1,
+            "bsbPos": 2,
+            "language": "greek",
+            "text": "Ἀπεκρίθη",
+            "transliteration": "Apekrithē",
+            "parsing": "V-AIP-3S",
+            "parsingFull": "Verb - Aorist Indicative Passive - 3rd Person Singular",
+            "strongs": "G0611",
+            "gloss": "replied"
+          },
+          {
+            "pos": 2,
+            "bsbPos": 1,
+            "language": "greek",
+            "text": "Ἰησοῦς",
+            "transliteration": "Iēsous",
+            "parsing": "N-NMS",
+            "parsingFull": "Noun - Nominative Masculine Singular",
+            "strongs": "G2424",
+            "gloss": "Jesus"
+          },
+          {
+            "pos": 3,
+            "bsbPos": 3,
+            "language": "greek",
+            "text": "καὶ",
+            "transliteration": "kai",
+            "parsing": "Conj",
+            "parsingFull": "Conjunction",
+            "strongs": "G2532",
+            "gloss": ". . ."
+          },
+          {
+            "pos": 4,
+            "bsbPos": 4,
+            "language": "greek",
+            "text": "εἶπεν",
+            "transliteration": "eipen",
+            "parsing": "V-AIA-3S",
+            "parsingFull": "Verb - Aorist Indicative Active - 3rd Person Singular",
+            "strongs": "G2036",
+            "gloss": ". . ."
+          },
+          {
+            "pos": 5,
+            "bsbPos": 5,
+            "language": "greek",
+            "text": "αὐτῷ",
+            "transliteration": "autō",
+            "parsing": "PPro-DM3S",
+            "parsingFull": "Personal / Possessive Pronoun - Dative Masculine 3rd Person Singular",
+            "strongs": "G0846",
+            "gloss": ". . ."
+          },
+          {
+            "pos": 6,
+            "bsbPos": 6,
+            "language": "greek",
+            "text": "Ἀμὴν",
+            "transliteration": "Amēn",
+            "parsing": "Heb",
+            "parsingFull": "Hebrew Word",
+            "strongs": "G0281",
+            "gloss": "Truly"
+          },
+          {
+            "pos": 7,
+            "bsbPos": 7,
+            "language": "greek",
+            "text": "ἀμὴν",
+            "transliteration": "amēn",
+            "parsing": "Heb",
+            "parsingFull": "Hebrew Word",
+            "strongs": "G0281",
+            "gloss": "truly"
+          },
+          {
+            "pos": 8,
+            "bsbPos": 8,
+            "language": "greek",
+            "text": "λέγω",
+            "transliteration": "legō",
+            "parsing": "V-PIA-1S",
+            "parsingFull": "Verb - Present Indicative Active - 1st Person Singular",
+            "strongs": "G3004",
+            "gloss": "I tell"
+          },
+          {
+            "pos": 9,
+            "bsbPos": 9,
+            "language": "greek",
+            "text": "σοι",
+            "transliteration": "soi",
+            "parsing": "PPro-D2S",
+            "parsingFull": "Personal / Possessive Pronoun - Dative 2nd Person Singular",
+            "strongs": "G4771",
+            "gloss": "you"
+          },
+          {
+            "pos": 10,
+            "bsbPos": 18,
+            "language": "greek",
+            "text": "ἐὰν",
+            "transliteration": "ean",
+            "parsing": "Conj",
+            "parsingFull": "Conjunction",
+            "strongs": "G1437",
+            "gloss": "unless"
+          },
+          {
+            "pos": 11,
+            "bsbPos": 19,
+            "language": "greek",
+            "text": "μή",
+            "transliteration": "mē",
+            "parsing": "Adv",
+            "parsingFull": "Adverb",
+            "strongs": "G3361",
+            "gloss": ". . ."
+          },
+          {
+            "pos": 12,
+            "bsbPos": 11,
+            "language": "greek",
+            "text": "τις",
+            "transliteration": "tis",
+            "parsing": "IPro-NMS",
+            "parsingFull": "Interrogative / Indefinite Pronoun - Nominative Masculine Singular",
+            "strongs": "G5100",
+            "gloss": "one"
+          },
+          {
+            "pos": 13,
+            "bsbPos": 20,
+            "language": "greek",
+            "text": "γεννηθῇ",
+            "transliteration": "gennēthē",
+            "parsing": "V-ASP-3S",
+            "parsingFull": "Verb - Aorist Subjunctive Passive - 3rd Person Singular",
+            "strongs": "G1080",
+            "gloss": "he is born"
+          },
+          {
+            "pos": 14,
+            "bsbPos": 21,
+            "language": "greek",
+            "text": "ἄνωθεν",
+            "transliteration": "anōthen",
+            "parsing": "Adv",
+            "parsingFull": "Adverb",
+            "strongs": "G0509",
+            "gloss": "again"
+          },
+          {
+            "pos": 15,
+            "bsbPos": 10,
+            "language": "greek",
+            "text": "οὐ",
+            "transliteration": "ou",
+            "parsing": "Adv",
+            "parsingFull": "Adverb",
+            "strongs": "G3756",
+            "gloss": "no"
+          },
+          {
+            "pos": 16,
+            "bsbPos": 12,
+            "language": "greek",
+            "text": "δύναται",
+            "transliteration": "dynatai",
+            "parsing": "V-PIM/P-3S",
+            "parsingFull": "Verb - Present Indicative Middle or Passive - 3rd Person Singular",
+            "strongs": "G1410",
+            "gloss": "can"
+          },
+          {
+            "pos": 17,
+            "bsbPos": 13,
+            "language": "greek",
+            "text": "ἰδεῖν",
+            "transliteration": "idein",
+            "parsing": "V-ANA",
+            "parsingFull": "Verb - Aorist Infinitive Active",
+            "strongs": "G3708",
+            "gloss": "see"
+          },
+          {
+            "pos": 18,
+            "bsbPos": 14,
+            "language": "greek",
+            "text": "τὴν",
+            "transliteration": "tēn",
+            "parsing": "Art-AFS",
+            "parsingFull": "Article - Accusative Feminine Singular",
+            "strongs": "G3588",
+            "gloss": "the"
+          },
+          {
+            "pos": 19,
+            "bsbPos": 15,
+            "language": "greek",
+            "text": "βασιλείαν",
+            "transliteration": "basileian",
+            "parsing": "N-AFS",
+            "parsingFull": "Noun - Accusative Feminine Singular",
+            "strongs": "G0932",
+            "gloss": "kingdom"
+          },
+          {
+            "pos": 20,
+            "bsbPos": 16,
+            "language": "greek",
+            "text": "τοῦ",
+            "transliteration": "tou",
+            "parsing": "Art-GMS",
+            "parsingFull": "Article - Genitive Masculine Singular",
+            "strongs": "G3588",
+            "gloss": null
+          },
+          {
+            "pos": 21,
+            "bsbPos": 17,
+            "language": "greek",
+            "text": "Θεοῦ",
+            "transliteration": "Theou",
+            "parsing": "N-GMS",
+            "parsingFull": "Noun - Genitive Masculine Singular",
+            "strongs": "G2316",
+            "gloss": "of God"
+          }
+        ]
+      },
+      {
+        "verse": 16,
+        "words": [
+          {
+            "pos": 1,
+            "bsbPos": 4,
+            "language": "greek",
+            "text": "Οὕτως",
+            "transliteration": "Houtōs",
+            "parsing": "Adv",
+            "parsingFull": "Adverb",
+            "strongs": "G3779",
+            "gloss": "so"
+          },
+          {
+            "pos": 2,
+            "bsbPos": 1,
+            "language": "greek",
+            "text": "γὰρ",
+            "transliteration": "gar",
+            "parsing": "Conj",
+            "parsingFull": "Conjunction",
+            "strongs": "G1063",
+            "gloss": "For"
+          },
+          {
+            "pos": 3,
+            "bsbPos": 5,
+            "language": "greek",
+            "text": "ἠγάπησεν",
+            "transliteration": "ēgapēsen",
+            "parsing": "V-AIA-3S",
+            "parsingFull": "Verb - Aorist Indicative Active - 3rd Person Singular",
+            "strongs": "G0025",
+            "gloss": "loved"
+          },
+          {
+            "pos": 4,
+            "bsbPos": 2,
+            "language": "greek",
+            "text": "ὁ",
+            "transliteration": "ho",
+            "parsing": "Art-NMS",
+            "parsingFull": "Article - Nominative Masculine Singular",
+            "strongs": "G3588",
+            "gloss": null
+          },
+          {
+            "pos": 5,
+            "bsbPos": 3,
+            "language": "greek",
+            "text": "Θεὸς",
+            "transliteration": "Theos",
+            "parsing": "N-NMS",
+            "parsingFull": "Noun - Nominative Masculine Singular",
+            "strongs": "G2316",
+            "gloss": "God"
+          },
+          {
+            "pos": 6,
+            "bsbPos": 6,
+            "language": "greek",
+            "text": "τὸν",
+            "transliteration": "ton",
+            "parsing": "Art-AMS",
+            "parsingFull": "Article - Accusative Masculine Singular",
+            "strongs": "G3588",
+            "gloss": "the"
+          },
+          {
+            "pos": 7,
+            "bsbPos": 7,
+            "language": "greek",
+            "text": "κόσμον",
+            "transliteration": "kosmon",
+            "parsing": "N-AMS",
+            "parsingFull": "Noun - Accusative Masculine Singular",
+            "strongs": "G2889",
+            "gloss": "world"
+          },
+          {
+            "pos": 8,
+            "bsbPos": 8,
+            "language": "greek",
+            "text": "ὥστε",
+            "transliteration": "hōste",
+            "parsing": "Conj",
+            "parsingFull": "Conjunction",
+            "strongs": "G5620",
+            "gloss": "that"
+          },
+          {
+            "pos": 9,
+            "bsbPos": 10,
+            "language": "greek",
+            "text": "τὸν",
+            "transliteration": "ton",
+            "parsing": "Art-AMS",
+            "parsingFull": "Article - Accusative Masculine Singular",
+            "strongs": "G3588",
+            "gloss": "[His]"
+          },
+          {
+            "pos": 10,
+            "bsbPos": 13,
+            "language": "greek",
+            "text": "Υἱὸν",
+            "transliteration": "Huion",
+            "parsing": "N-AMS",
+            "parsingFull": "Noun - Accusative Masculine Singular",
+            "strongs": "G5207",
+            "gloss": "Son"
+          },
+          {
+            "pos": 11,
+            "bsbPos": 11,
+            "language": "greek",
+            "text": "τὸν",
+            "transliteration": "ton",
+            "parsing": "Art-AMS",
+            "parsingFull": "Article - Accusative Masculine Singular",
+            "strongs": "G3588",
+            "gloss": null
+          },
+          {
+            "pos": 12,
+            "bsbPos": 12,
+            "language": "greek",
+            "text": "μονογενῆ",
+            "transliteration": "monogenē",
+            "parsing": "Adj-AMS",
+            "parsingFull": "Adjective - Accusative Masculine Singular",
+            "strongs": "G3439",
+            "gloss": "one and only"
+          },
+          {
+            "pos": 13,
+            "bsbPos": 9,
+            "language": "greek",
+            "text": "ἔδωκεν",
+            "transliteration": "edōken",
+            "parsing": "V-AIA-3S",
+            "parsingFull": "Verb - Aorist Indicative Active - 3rd Person Singular",
+            "strongs": "G1325",
+            "gloss": "He gave"
+          },
+          {
+            "pos": 14,
+            "bsbPos": 14,
+            "language": "greek",
+            "text": "ἵνα",
+            "transliteration": "hina",
+            "parsing": "Conj",
+            "parsingFull": "Conjunction",
+            "strongs": "G2443",
+            "gloss": "that"
+          },
+          {
+            "pos": 15,
+            "bsbPos": 15,
+            "language": "greek",
+            "text": "πᾶς",
+            "transliteration": "pas",
+            "parsing": "Adj-NMS",
+            "parsingFull": "Adjective - Nominative Masculine Singular",
+            "strongs": "G3956",
+            "gloss": "everyone"
+          },
+          {
+            "pos": 16,
+            "bsbPos": 16,
+            "language": "greek",
+            "text": "ὁ",
+            "transliteration": "ho",
+            "parsing": "Art-NMS",
+            "parsingFull": "Article - Nominative Masculine Singular",
+            "strongs": "G3588",
+            "gloss": "who"
+          },
+          {
+            "pos": 17,
+            "bsbPos": 17,
+            "language": "greek",
+            "text": "πιστεύων",
+            "transliteration": "pisteuōn",
+            "parsing": "V-PPA-NMS",
+            "parsingFull": "Verb - Present Participle Active - Nominative Masculine Singular",
+            "strongs": "G4100",
+            "gloss": "believes"
+          },
+          {
+            "pos": 18,
+            "bsbPos": 18,
+            "language": "greek",
+            "text": "εἰς",
+            "transliteration": "eis",
+            "parsing": "Prep",
+            "parsingFull": "Preposition",
+            "strongs": "G1519",
+            "gloss": "in"
+          },
+          {
+            "pos": 19,
+            "bsbPos": 19,
+            "language": "greek",
+            "text": "αὐτὸν",
+            "transliteration": "auton",
+            "parsing": "PPro-AM3S",
+            "parsingFull": "Personal / Possessive Pronoun - Accusative Masculine 3rd Person Singular",
+            "strongs": "G0846",
+            "gloss": "Him"
+          },
+          {
+            "pos": 20,
+            "bsbPos": 20,
+            "language": "greek",
+            "text": "μὴ",
+            "transliteration": "mē",
+            "parsing": "Adv",
+            "parsingFull": "Adverb",
+            "strongs": "G3361",
+            "gloss": null
+          },
+          {
+            "pos": 21,
+            "bsbPos": 21,
+            "language": "greek",
+            "text": "ἀπόληται",
+            "transliteration": "apolētai",
+            "parsing": "V-ASM-3S",
+            "parsingFull": "Verb - Aorist Subjunctive Middle - 3rd Person Singular",
+            "strongs": "G0622",
+            "gloss": "shall not perish"
+          },
+          {
+            "pos": 22,
+            "bsbPos": 22,
+            "language": "greek",
+            "text": "ἀλλ’",
+            "transliteration": "all’",
+            "parsing": "Conj",
+            "parsingFull": "Conjunction",
+            "strongs": "G0235",
+            "gloss": "but"
+          },
+          {
+            "pos": 23,
+            "bsbPos": 23,
+            "language": "greek",
+            "text": "ἔχῃ",
+            "transliteration": "echē",
+            "parsing": "V-PSA-3S",
+            "parsingFull": "Verb - Present Subjunctive Active - 3rd Person Singular",
+            "strongs": "G2192",
+            "gloss": "have"
+          },
+          {
+            "pos": 24,
+            "bsbPos": 25,
+            "language": "greek",
+            "text": "ζωὴν",
+            "transliteration": "zōēn",
+            "parsing": "N-AFS",
+            "parsingFull": "Noun - Accusative Feminine Singular",
+            "strongs": "G2222",
+            "gloss": "life"
+          },
+          {
+            "pos": 25,
+            "bsbPos": 24,
+            "language": "greek",
+            "text": "αἰώνιον",
+            "transliteration": "aiōnion",
+            "parsing": "Adj-AFS",
+            "parsingFull": "Adjective - Accusative Feminine Singular",
+            "strongs": "G0166",
+            "gloss": "eternal"
+          }
+        ]
+      }
+    ]
+  },
+  "thisChapterLink": "/api/d/bsb-interlinear/JHN/3.json",
+  "thisChapterReference": {
+    "datasetId": "bsb-interlinear",
+    "book": "JHN",
+    "chapter": 3
+  },
+  "nextChapterApiLink": "/api/d/bsb-interlinear/JHN/4.json",
+  "nextChapterReference": {
+    "datasetId": "bsb-interlinear",
+    "book": "JHN",
+    "chapter": 4
+  },
+  "previousChapterApiLink": "/api/d/bsb-interlinear/JHN/2.json",
+  "previousChapterReference": {
+    "datasetId": "bsb-interlinear",
+    "book": "JHN",
+    "chapter": 2
+  },
+  "numberOfVerses": 36,
+  "numberOfReferences": 0
+}

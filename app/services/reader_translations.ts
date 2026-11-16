@@ -1,21 +1,10 @@
 import { readFile } from 'node:fs/promises'
-import { gunzipSync } from 'node:zlib'
 import app from '@adonisjs/core/services/app'
+import { loadTranslationData, type TranslationVerse } from '#services/translation_data'
 import { chapterVerseCounts, readChapter } from '#services/bible_reader'
 import { strongChapter } from '#services/strongs'
-import {
-  isTranslation,
-  passageUrl,
-  translations,
-  type Translation,
-} from '../../shared/reader_study.js'
+import { isTranslation, passageUrl, translations } from '../../shared/reader_study.js'
 
-type Verse = { number: number; text: string; heading?: string; footnotes?: string[] }
-type TranslationData = {
-  copyright: string
-  books: { id: string; chapters: { verses: Verse[]; paragraphs: number[] }[] }[]
-}
-const cache = new Map<Translation, Promise<TranslationData>>()
 const paragraphs: Record<string, Record<string, number[]>> = JSON.parse(
   await readFile(app.makePath('resources/bible/scribbles/paragraphs.json'), 'utf8')
 )
@@ -23,9 +12,7 @@ const paragraphs: Record<string, Record<string, number[]>> = JSON.parse(
 // and retain each translation's own heading when it already provides one at that verse.
 const sectionHeadings = new Map<string, Map<number, string>>()
 {
-  const source = JSON.parse(
-    gunzipSync(await readFile(app.makePath('resources/bible/scribbles/bsb.json.gz'))).toString()
-  ) as TranslationData
+  const source = await loadTranslationData('bsb')
   for (const book of source.books) {
     book.chapters.forEach((chapter, index) => {
       sectionHeadings.set(
@@ -48,27 +35,26 @@ export async function readTranslation(book: unknown, chapter: unknown, code: unk
     ...entry,
     chapterVerseCounts: chapterVerseCounts[entry.id],
   }))
-  let details: Verse[] = base.verses.map((text, index) => ({ number: index + 1, text }))
+  let details: TranslationVerse[] = base.verses.map((text, index) => ({ number: index + 1, text }))
   let starts = paragraphs[base.selectedBook.id]?.[String(base.chapter)] ?? [1]
   let copyright = 'King James Version · Text from Arul John’s Bible KJV dataset (MIT).'
   if (code !== 'kjv') {
-    if (!cache.has(code))
-      cache.set(
-        code,
-        readFile(app.makePath(`resources/bible/scribbles/${code}.json.gz`))
-          .then((buffer) => JSON.parse(gunzipSync(buffer).toString()) as TranslationData)
-          .catch((error) => {
-            cache.delete(code)
-            throw error
-          })
-      )
-    const data = await cache.get(code)!
+    const data = await loadTranslationData(code)
     books = base.books.map((entry) => ({
       ...entry,
       chapterVerseCounts:
         data.books
           .find((translated) => translated.id === entry.id)
           ?.chapters.map((c) => c.verses.length) ?? [],
+      // Only send explicit numbering for chapters with omitted or nonsequential verses.
+      chapterVerseNumbers: Object.fromEntries(
+        (data.books.find((translated) => translated.id === entry.id)?.chapters ?? []).flatMap(
+          (c, index) =>
+            c.verses.some((verse, position) => verse.number !== position + 1)
+              ? [[index + 1, c.verses.map((verse) => verse.number)]]
+              : []
+        )
+      ),
     }))
     const selected = data.books.find((b) => b.id === base.selectedBook.id)?.chapters[
       base.chapter - 1
@@ -97,6 +83,7 @@ export async function readTranslation(book: unknown, chapter: unknown, code: unk
     strongs: code === 'kjv' ? strongChapter(base.selectedBook.id, base.chapter) : undefined,
     verses: details.map((v) => v.text),
     verseNumbers: details.map((v) => v.number),
+    canonicalVerseCount: base.verses.length,
     verseDetails: details,
     paragraphStarts: [
       ...new Set([...starts, ...details.filter((v) => v.heading).map((v) => v.number)]),

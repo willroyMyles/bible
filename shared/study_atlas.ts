@@ -26,6 +26,11 @@ export type AtlasEntity = {
   references: string[]
   sources: string[]
   aliases: { name: string; reference: string }[]
+  sourceRecord?: { id: string; slug: string; url: string }
+  alternateNames?: string[]
+  dictionary?: string[]
+  groups?: string[]
+  warnings?: string[]
   location?: {
     modernName: string
     confidence: 'approximate' | 'disputed' | 'unlocated'
@@ -42,6 +47,7 @@ export type AtlasRelationship = {
   certainty: 'explicit' | 'qualified'
   note: string
   references: string[]
+  sources?: string[]
 }
 export type AtlasEvent = {
   id: string
@@ -51,8 +57,10 @@ export type AtlasEvent = {
   references: string[]
   order: number
   date: string
-  model: 'narrative' | 'historical'
+  model: 'narrative' | 'historical' | 'theographic'
   sources: string[]
+  warnings?: string[]
+  sourceRecord?: { id: string; slug: string; url: string }
 }
 export type AtlasJourney = {
   id: string
@@ -71,3 +79,10 @@ export type AtlasContext = {
   endVerse: number
 } | null
 export type AtlasSummary = Pick<AtlasEntity, 'id' | 'name' | 'qualifier' | 'kind' | 'summary'>
+
+export type ReaderAtlasEntry = AtlasSummary &
+  Pick<AtlasEntity, 'article' | 'dictionary' | 'location' | 'warnings' | 'references'> & {
+    terms: string[]
+    verses: number[]
+    sources: AtlasSource[]
+  }

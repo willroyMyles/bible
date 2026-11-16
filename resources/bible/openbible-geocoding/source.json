@@ -1,0 +1,39 @@
+{
+  "repository": "https://github.com/openbibleinfo/Bible-Geocoding-Data",
+  "commit": "7eb18a5ee62f27b9b93bd6689ea272d76dd23b8f",
+  "license": "CC BY 4.0",
+  "attribution": "OpenBible.info",
+  "inputs": {
+    "data/ancient.jsonl": {
+      "sha256": "b8187aa4737e8517ccc090f765d2be11da4c548cd2a59d3cdcb62e952cb8c0f2"
+    },
+    "license.txt": {
+      "sha256": "f5b745ef98087f531e719ee8ca6a96809444573ecc7173c6fa68eaad39b3cc3f"
+    }
+  },
+  "output": {
+    "sha256": "9da9febcb9913e2711cc94156c12fd6ba024f31e405a003c15cdb8bd8a3620df",
+    "places": 1342,
+    "mapped": 1335
+  },
+  "transformations": [
+    "Preserve ancient IDs; no name-based identity merging with Study Atlas.",
+    "Convert source longitude,latitude to Leaflet latitude,longitude. Deduplicate identical resolved candidates and sort by source modern-association score.",
+    "Keep unresolved places without a marker. Points for regions, paths, and uncertain areas remain representative locators, not boundaries.",
+    "Only KJV-tagged references are linked; apply explicit KJV alternate verse mappings and validate against bundled KJV.",
+    "Images and polygon geometry are not imported. Default map shows the highest-scored candidate; alternatives are optional."
+  ],
+  "remappedReferences": [
+    {
+      "id": "af3d9fc",
+      "from": "Luke.23.50",
+      "to": "Luke.23.51"
+    },
+    {
+      "id": "a15257a",
+      "from": "Acts.4.5",
+      "to": "Acts.4.6"
+    }
+  ],
+  "skippedReferences": []
+}

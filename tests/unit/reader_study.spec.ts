@@ -39,6 +39,25 @@ const question = (patch: Partial<StudyQuestion> = {}): StudyQuestion => ({
   ...patch,
 })
 
+test('backups retain annotations and reading history for additional translations', ({ assert }) => {
+  for (const translation of ['rv', 'webu', 'wmb', 'wmbbe'] as const) {
+    const data = emptyStudy()
+    data.annotations = [annotation({ translation, book: 'acts', chapter: 8, start: 38, end: 38 })]
+    data.history = [
+      {
+        translation,
+        book: 'acts',
+        chapter: 8,
+        verse: 38,
+        completed: [38, 39, 40],
+        updatedAt: '2026-11-13T12:00:00Z',
+      },
+    ]
+    assert.deepEqual(parseStudyBackup(JSON.parse(JSON.stringify(data))), data)
+    assert.deepEqual(mergeStudyBackup(emptyStudy(), data).annotations, data.annotations)
+  }
+})
+
 test('Q&A backups accept legacy notebooks and reject malformed questions or answers', ({
   assert,
 }) => {

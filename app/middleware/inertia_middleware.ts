@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
+import { publicAccount } from '#services/accounts'
 import BaseInertiaMiddleware from '@adonisjs/inertia/inertia_middleware'
 
 export default class InertiaMiddleware extends BaseInertiaMiddleware {
@@ -25,6 +26,7 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
      * transformers for rich data-types like Models.
      */
     return {
+      account: ctx.inertia.always(ctx.account ? publicAccount(ctx.account.user) : null),
       errors: ctx.inertia.always(this.getValidationErrors(ctx)),
       preferences: ctx.inertia.always({ theme }),
     }
@@ -41,7 +43,11 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
     const success: string | undefined = session?.flashMessages.get('success')
     const error: string | undefined = session?.flashMessages.get('error')
 
-    return { success, error }
+    const recoveryCode: string | undefined =
+      ctx.account && ctx.request.url() === '/account/recovery'
+        ? session?.flashMessages.get('recoveryCode')
+        : undefined
+    return { success, error, recoveryCode }
   }
 
   async handle(ctx: HttpContext, next: NextFn) {

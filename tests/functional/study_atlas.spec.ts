@@ -39,10 +39,7 @@ test('study atlas catalog has valid citations, identities, coordinates, sources,
     'measurement',
     'term',
   ])
-  assert.lengthOf(
-    atlasEntities.filter((entry) => entry.name === 'Joseph'),
-    2
-  )
+  assert.isAtLeast(atlasEntities.filter((entry) => entry.name === 'Joseph').length, 10)
   assert.lengthOf(
     atlasEntities.filter((entry) => entry.name === 'Bethlehem'),
     2
@@ -80,7 +77,7 @@ test('passage lookup uses valid KJV overlap and retains chapter or range context
     passageEntries('luke', 2).map((entry) => entry.id),
     'joseph-patriarch'
   )
-  assert.deepEqual(
+  assert.includeMembers(
     findAtlasEntries('', 'person', context)
       .map((entry) => entry.id)
       .sort(),
@@ -104,13 +101,16 @@ test('public atlas routes preserve context, bound input, and reject invalid iden
     headers: headers(),
   })
   const detail = (await detailResponse.json()) as any
-  assert.equal(detail.props.sameName[0].id, 'joseph-patriarch')
+  assert.include(
+    detail.props.sameName.map((entry: any) => entry.id),
+    'joseph-patriarch'
+  )
   assert.equal(detail.props.context.reference, 'Luke 2')
   const emptyResponse = await fetch(`${baseUrl()}/atlas?passage=Obadiah%201&scope=passage`, {
     headers: headers(),
   })
   const empty = (await emptyResponse.json()) as any
-  assert.lengthOf(empty.props.entries, 0)
+  assert.isAbove(empty.props.pagination.total, 0)
   for (const path of ['/atlas/missing', '/names/invalid', '/names/9007199254740992']) {
     const invalid = await fetch(`${baseUrl()}${path}`, { headers: headers() })
     assert.equal(invalid.status, 404)
@@ -172,4 +172,87 @@ test('Names entity pages retain source identities and unverified aliases without
     assert.equal(page.props.record.sourceKey, row.source_key)
     assert.deepEqual(page.props.record.data, row.source_data)
   }
+})
+
+test('Theographic JSON expands passage coverage while preserving identities and source qualifications', ({
+  assert,
+}) => {
+  assert.lengthOf(atlasEntities, 4371)
+  const paul = atlasEntities.find((entry) => entry.sourceRecord?.slug === 'paul_2479')!
+  assert.equal(paul.name, 'Paul')
+  assert.isAbove(paul.dictionary!.length, 0)
+  assert.include(
+    passageEntries('acts', 16).map((entry) => entry.id),
+    paul.id
+  )
+  assert.include(
+    findAtlasEntries('Saul', 'person').map((entry) => entry.id),
+    paul.id
+  )
+  assert.equal(atlasEntities.filter((entry) => entry.sourceRecord?.slug === 'abraham_58').length, 1)
+  assert.equal(
+    atlasEntities.find((entry) => entry.id === 'abraham')!.sourceRecord?.slug,
+    'abraham_58'
+  )
+  assert.equal(
+    atlasEntities.find((entry) => entry.id === 'theographic-recfa19LQGbnLBD0G')!.location
+      ?.confidence,
+    'disputed'
+  )
+  assert.isUndefined(
+    atlasEntities.find((entry) => entry.id === 'theographic-recfa19LQGbnLBD0G')!.location
+      ?.coordinates
+  )
+  const imported = atlasEvents.filter((event) => event.model === 'theographic')
+  assert.lengthOf(imported, 450)
+  assert.equal(
+    imported.find((event) => event.title === 'Creation of all things')!.date,
+    '4004 BCE · Theographic chronology'
+  )
+  assert.isAbove(imported.find((event) => event.title === 'Death of Joshua')!.warnings!.length, 0)
+  assert.isTrue(
+    atlasRelationships
+      .filter((relation) => relation.sources?.includes('theographic'))
+      .every((relation) => relation.certainty === 'qualified' && !!relation.note)
+  )
+})
+
+test('expanded atlas bounds result pages, preserves filters, and sends only relevant detail entities', async ({
+  assert,
+}) => {
+  const get = async (path: string) => {
+    const response = await fetch(`${baseUrl()}${path}`, { headers: headers() })
+    assert.equal(response.status, 200)
+    return ((await response.json()) as any).props
+  }
+  const first = await get('/atlas?kind=person&passage=Acts%2016')
+  const second = await get('/atlas?kind=person&passage=Acts%2016&page=2')
+  assert.lengthOf(first.entries, 40)
+  assert.equal(first.pagination.total, 3067)
+  assert.equal(second.pagination.page, 2)
+  assert.equal(second.context.reference, 'Acts 16')
+  assert.isFalse(
+    first.entries.some((entry: any) => second.entries.some((other: any) => other.id === entry.id))
+  )
+  const last = await get('/atlas?kind=person&page=999999')
+  assert.equal(last.pagination.page, last.pagination.totalPages)
+  const empty = await get('/atlas?search=zzzz-no-entry&page=3')
+  assert.equal(empty.pagination.page, 1)
+  assert.equal(empty.pagination.total, 0)
+  const detail = await get('/atlas/abraham')
+  assert.isBelow(detail.entities.length, 200)
+  assert.isTrue(
+    detail.family.every((relation: any) => relation.from === 'abraham' || relation.to === 'abraham')
+  )
+  const map = await get('/atlas?view=map&search=Rome')
+  assert.isAbove(map.places.length, 0)
+  assert.isTrue(
+    map.places.some((place: any) => place.name === 'Rome' && place.location?.coordinates?.[1] < 13)
+  )
+  assert.isTrue(map.places.every((place: any) => !place.dictionary && place.references.length <= 6))
+  const timeline = await get('/atlas?view=timeline&passage=Acts%2016&scope=passage')
+  assert.isAbove(timeline.events.length, 0)
+  assert.isTrue(
+    timeline.events.every((event: any) => matchesContext(event.references, atlasContext('Acts 16')))
+  )
 })

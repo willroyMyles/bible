@@ -39,7 +39,11 @@ export default function AtlasEntry({
   entities,
   sameName,
 }: Props) {
-  const sourceIds = new Set([...entry.sources, ...events.flatMap((event) => event.sources)])
+  const sourceIds = new Set([
+    ...entry.sources,
+    ...events.flatMap((event) => event.sources),
+    ...relationships.flatMap((relation) => relation.sources ?? []),
+  ])
   return (
     <Page
       title={entry.name}
@@ -56,6 +60,39 @@ export default function AtlasEntry({
         {entry.article.map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>
         ))}
+        {entry.sourceRecord && (
+          <aside className="atlas-section">
+            <h2>Theographic record</h2>
+            <a className="il" href={entry.sourceRecord.url} target="_blank" rel="noreferrer">
+              Source: {entry.sourceRecord.slug}
+            </a>
+            <p className="atlas-muted">
+              Source record {entry.sourceRecord.id}. Imported data may contain incomplete or
+              disputed identifications.
+            </p>
+            {!!entry.alternateNames?.length && (
+              <p>Names & titles in source: {entry.alternateNames.join(', ')}</p>
+            )}
+            {!!entry.groups?.length && <p>Groups: {entry.groups.join(', ')}</p>}
+            {entry.warnings?.map((warning) => (
+              <p key={warning}>Source note: {warning}</p>
+            ))}
+          </aside>
+        )}
+        {!!entry.dictionary?.length && (
+          <details className="atlas-section">
+            <summary>Easton’s dictionary</summary>
+            <p className="atlas-muted">
+              M. G. Easton, 1897, via CCEL and Theographic. Historical wording and interpretations
+              are retained; linked articles may discuss several namesakes.
+            </p>
+            {entry.dictionary
+              .flatMap((text) => text.split(/\n\s*\n/))
+              .map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              ))}
+          </details>
+        )}
         {sameName.length > 0 && (
           <aside className="atlas-section">
             <h2>Distinguish this entry</h2>
@@ -85,7 +122,7 @@ export default function AtlasEntry({
         <section className="atlas-section">
           <h2>Read in context</h2>
           <p className="atlas-muted">
-            Selected KJV passages. Open a chapter preview without leaving this entry.
+            Linked KJV passages. Open a chapter preview without leaving this entry.
           </p>
           <PassageLinks references={entry.references} />
         </section>
@@ -99,10 +136,11 @@ export default function AtlasEntry({
               {relationships
                 .filter((relation) => !relation.family)
                 .map((relation) => (
-                  <li key={`${relation.from}-${relation.to}`}>
+                  <li key={`${relation.from}-${relation.to}-${relation.label}`}>
                     <EntityLink id={relation.from} entities={entities} context={context} />{' '}
                     {relation.label.toLowerCase()}{' '}
                     <EntityLink id={relation.to} entities={entities} context={context} />
+                    {relation.note && <p className="atlas-muted">{relation.note}</p>}
                     <PassageLinks references={relation.references} />
                   </li>
                 ))}

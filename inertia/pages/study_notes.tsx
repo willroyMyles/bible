@@ -1,5 +1,6 @@
 import { useLocalSearchActivity } from '~/hooks/use_activity'
 import { useState } from 'react'
+import { usePage } from '@inertiajs/react'
 import { Link } from '@adonisjs/inertia/react'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
@@ -20,12 +21,15 @@ const libraryTabs = ['annotations', 'qa', 'sermons', 'history', 'organize', 'bac
 
 export default function StudyNotes() {
   const { data, ready, saving, error } = useStudy()
-  const [tab, setTab] = useState('annotations')
+  const { url } = usePage()
+  const params = new URL(url, 'https://bible.local').searchParams
+  const initialTab = params.get('tab') ?? ''
+  const [tab, setTab] = useState(libraryTabs.includes(initialTab) ? initialTab : 'annotations')
   const [search, setSearch] = useState('')
   const [setFilter, setSetFilter] = useState('')
   const [tagFilter, setTagFilter] = useState('')
-  const [sermonId, setSermonId] = useState('')
-  const [questionId, setQuestionId] = useState('')
+  const [sermonId, setSermonId] = useState(params.get('note') ?? '')
+  const [questionId, setQuestionId] = useState(params.get('note') ?? '')
   const [newSet, setNewSet] = useState('')
   const [message, setMessage] = useState('')
   const [backup, setBackup] = useState<StudyData | null>(null)
@@ -498,8 +502,9 @@ export default function StudyNotes() {
                 {backup && (
                   <div>
                     <p>
-                      Ready to merge {backup.annotations.length} annotations,{' '}
-                      {backup.sermons.length} sermons, {backup.questions.length} questions with{' '}
+                      Ready to merge {backup.notebook.length} notebook pages,{' '}
+                      {backup.annotations.length} annotations, {backup.sermons.length} sermons,{' '}
+                      {backup.questions.length} questions with{' '}
                       {backup.questions.reduce((total, q) => total + q.answers.length, 0)} answers,
                       and {backup.history.length} reading entries.
                     </p>

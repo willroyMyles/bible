@@ -1,6 +1,6 @@
 # Bible
 
-AdonisJS + React/Inertia application with no account or sign-in requirement. Browsing and syncing names are available directly. The **Names** item in the left navigation opens the Bible names library on the right.
+AdonisJS + React/Inertia application with optional user accounts. Browsing and syncing names remain available directly. The **Names** item in the left navigation opens the Bible names library on the right.
 
 ## Local development
 
@@ -15,7 +15,21 @@ node ace codegen
 pnpm dev
 ```
 
-The legacy SQLite database and its users table are retained; the application no longer uses accounts. Bible names use a separate PostgreSQL connection named `names`, configured with `NAMES_DB_*` variables. Docker exposes it only on `127.0.0.1:55432`; data persists in the `names-data` volume. Do not use `docker compose down -v` if you want to retain the names.
+The SQLite database stores user accounts, revocable sessions, login attempt limits, and devotional settings. Bible names use a separate PostgreSQL connection named `names`, configured with `NAMES_DB_*` variables. Docker exposes it only on `127.0.0.1:55432`; data persists in the `names-data` volume. Do not use `docker compose down -v` if you want to retain the names.
+
+## User accounts
+
+Use **Sign in** at the bottom of the left sidebar (or in the home header). **Settings** stays at the bottom of the sidebar, including in its collapsed state. Library browsing remains public; `/settings/account` requires a signed-in account.
+
+- Create an account with a name, email, and a password. Passwords are required, with no character-length limits; confirmation must match. Email matching is case-insensitive. Existing users in the SQLite users table can sign in with their existing password.
+- Signup displays a recovery code once. Save it in a password manager. **Forgot password?** accepts the email, recovery code, and new password. The code is consumed atomically and all sessions are revoked. Generate a replacement in **Settings → Account** after signing in. No email delivery or email verification is configured.
+- **Settings → Account** supports name/email changes, password changes, recovery-code replacement, individual session revocation, and signing out all other sessions. Sensitive changes require the current password. Password changes rotate the current token and revoke other sessions.
+- Authentication uses random 256-bit opaque tokens, with only SHA-256 digests stored in `account_sessions`. **Tokens have no expiry timestamp and never expire automatically.** Sign-out, password reset/change, and session revocation explicitly invalidate them. Cookies are signed, HTTP-only, SameSite=Lax, and Secure in production. Browsers impose cookie retention limits: the 400-day cookie is renewed on use; clearing cookies or browser-imposed deletion requires signing in again without expiring the underlying token. The ordinary two-hour Adonis session is only for CSRF and flash messages, not account authentication.
+- Passwords use the existing scrypt hasher. CSRF protects mutations, and database-backed attempt limits persist across restarts. Recovery codes have 160 bits of randomness, are stored only as hashes, never expire with time, and can be used only once. A replacement invalidates the previous code.
+
+Notebook content, reading history, and activity still belong to the browser, are accessible to anyone using that browser, and remain after sign-out. Accounts do not upload, isolate, or sync this local study data. Use **Study notes → Backup** to export it. Shared library imports and display preferences retain their existing public access.
+
+Run `node ace migration:run` after updating. The account migration extends the existing users table without removing accounts or study data. Focused validation: `PORT=3341 node ace test functional browser --files=accounts --files=public_access`.
 
 ## Reading the Bible
 
@@ -25,9 +39,37 @@ The complete text (66 books, 1,189 chapters, 31,102 verses) is bundled in `resou
 
 On **Names**, expand a name’s references and select a verse to open its full KJV chapter in a modal. The selected verse is highlighted and scrolled into view. Close with Escape or the Close button to return to the names list, or choose **Open in Bible reader** to continue reading.
 
+## Online Bible resources
+
+In **Bible**, select **Interlinear** (the languages icon) for original-language study, or **Online resources** (the library icon) for comparison and commentary. The official [`free-use-bible-api`](https://bible.helloao.org/docs/sdks/javascript.html) JavaScript/TypeScript SDK powers three chapter-aware tools:
+
+- **Compare translations & listen** searches the live translation catalog by language, name, or ID and compares numbered verses with the current bundled translation. It preserves headings, verse gaps, and footnotes. Chapter audio appears when provided, with a reader selector and native playback controls; it never autoplays or preloads audio.
+- **Commentary** offers the API’s available commentaries, including Tyndale Open Study Notes. Chapter introductions and source/license notices are retained. Coverage differs by source, and notes may discuss a verse range; choose the whole chapter when a verse has no entry.
+- **Interlinear** shows the selected translation alongside the Berean interlinear’s Hebrew, Aramaic, or Greek words, with transliteration, English glosses, grammatical parsing, and Strong’s numbers that open a word-study popup without leaving the reader. Word cards follow original-text order in a left-to-right layout; individual Hebrew and Aramaic words retain their native text direction. These glosses belong to the Berean dataset, regardless of the selected bundled translation. Choose **Interlinear verse**, use a verse’s interlinear icon while the tab is active, or select scripture and choose **Interlinear** in the selection toolbar. Verse actions also follow chapters loaded in continuous reading. The same data remains available under **Online resources → Original words**.
+
+Choose **Resource verse** to focus on a verse or read the whole chapter. Resources follow the chapter opened in the reader; in continuous mode they refer to the chapter named at the top of the resources pane. Online translations are comparison resources; the main reader, annotations, backup format, and reading history continue to use the 13 bundled translations.
+
+No API key or migration is required. The server calls the fixed `https://bible.helloao.org/` endpoint only after the panel is opened. JSON requests have an eight-second timeout, coalesce concurrent requests, and use a one-hour cache capped at 100 entries per process. Failed requests are evicted and can retry. Input validation maps the app’s 66 book IDs to USFM IDs and validates sources against the live catalog. Audio streams directly from the HTTPS URL supplied by the API when playback begins. The bundled reader remains independent of API availability.
+
+Routes: `GET /bible/resources/catalog?kind=translation|commentary` and `GET /bible/resources/chapter?kind=translation|commentary|interlinear&source=BSB&book=john&chapter=3`. Interlinear uses `source=bsb-interlinear`. Invalid inputs return 400, unknown resources/missing chapters return 404, and upstream failures return 503 with a retry message.
+
+Each resource displays publisher, chapter source, license links, and supplied license notices. Formatting is adapted to plain text and verse cards; no upstream HTML is executed. Individual resources retain their own licenses; the SDK’s MIT license is not a license for every hosted text. [Attribution details](public/licenses/helloao.txt).
+
+Focused validation (fixture-based, no external API required):
+
+```sh
+PORT=3351 node ace test unit functional browser --files=bible_resources
+pnpm typecheck
+pnpm build
+```
+
 ## Strong’s concordance
 
-Open **Concordance** to search 14,197 Hebrew, Aramaic, and Greek dictionary entries by English rendering, definition, original word, transliteration, or Strong’s number (for example, `G25` or `H7225`). Entry pages show definitions, derivations, available pronunciation, KJV renderings, and a paginated list of tagged verses with book filters and links back into the reader. Counts are distinct tagged verses, not original-word token counts. Search, entry selection, filters, and pagination are shareable in the URL.
+API integration: [Free Use Bible API / STEPBible lexicon integration](STRONGS_API_INTEGRATION.md) retains the [API reference](https://bible.helloao.org/docs/reference/), coverage checks, identifier mapping, and implementation details. STEPBible now enriches the concordance and word-study dialog with separate senses, glosses, parts of speech, and definitions. Its full snapshot is bundled locally; no live API call is required for dictionary search or lookup.
+
+Open **Concordance** to search 18,085 Hebrew, Aramaic, and Greek entries by English rendering, definition, original word, transliteration, sense ID, gloss, part-of-speech code, or Strong’s number (for example, `G25` or `H7225`). The original 14,197 entries retain their definitions, derivations, available pronunciation, KJV renderings, and tagged verses. STEPBible adds 3,888 entries and separately attributed word senses. Expand a sense to read its definition; possible meanings are not automatic interpretations of the selected verse. Additional entries explicitly identify when they have no matches in our KJV tagging. Counts are distinct tagged verses, not original-word token counts. Search, entry selection, filters, and pagination are shareable in the URL.
+
+The snapshot contains **21,232 senses** across 18,085 entries. The **Original words** interlinear popup also preserves the selected word’s Berean gloss, transliteration, and grammar alongside these dictionary senses. Interlinear chapter loading still uses the online API. Import/rebuild the lexicon with `node scripts/import-stepbible.mjs --download`; cached sources support resumable downloads and offline rebuilds. See [snapshot provenance](resources/bible/stepbible/NOTICE.md) and [STEPBible attribution](public/licenses/stepbible.txt).
 
 In the KJV reader, enable **Strong’s word study** and select an underlined word or phrase. A keyboard-accessible dialog shows all linked entries, with links to their occurrence lists and a return link to the original passage. Word study is off by default so normal reading and text selection retain their behavior. It works in verse, flowing, passage, and continuous reading modes. Other translations do not display KJV word links.
 
@@ -43,9 +85,9 @@ The importer requires only Python 3’s standard library, verifies pinned source
 
 **Section headings** now appear throughout all 1,189 chapters, including KJV. Supplemental titles come from the 3,107 headings in the bundled Berean Standard Bible; existing translation headings take precedence at the same verse. These are editorial reading aids, displayed separately from the unchanged verse text. The chapter outline shows named sections with verse ranges, and passage mode follows those section boundaries while flowing mode keeps its paragraph breaks.
 
-The Bible reader now includes the working reading and notebook features from [Scripture Scribbles](https://github.com/DaveWyborn/scripture-scribbles), adapted to this app’s React/Inertia architecture and account-free model.
+The Bible reader now includes the working reading and notebook features from [Scripture Scribbles](https://github.com/DaveWyborn/scripture-scribbles), adapted to this app’s React/Inertia architecture and browser-local notebook model.
 
-- **Translations:** KJV remains the default. WEB, ASV, BSB, WEB British, BBE, LSV, YLT, and Darby are also bundled. The selector and chapter links retain the translation in the URL. Each request sends only one chapter, including original verse numbers, available headings, and footnotes. Existing Names, Topics, Cross References, and atlas citations continue to use KJV.
+- **Translations:** Thirteen editions are bundled: KJV (the default), WEB, ASV, BSB, WEB British, BBE, LSV, YLT, Darby, Revised Version (1885), WEB Updated, World Messianic Bible, and World Messianic Bible British. The selector and chapter links retain the translation in the URL. Each request sends only one chapter, including original verse numbers, available headings, and footnotes. Existing Names, Topics, Cross References, and atlas citations continue to use KJV.
 - **Reading settings:** verse-by-verse, flowing paragraphs, or one passage at a time; paragraph outline; superscript, margin, or hidden verse numbers; font size from 14–42px; line, letter, and word spacing; nine upstream themes plus the app theme and custom colors. Atkinson Hyperlegible and OpenDyslexic fonts are served locally. A movable reading guide offers highlight, underline ruler, and focus styles, with keyboard movement, height, color, and opacity controls.
 - **Progress:** passages and chapters can be marked read or unread. Optional automatic marking records a chapter when its end becomes visible. Reading position and completed verses are stored per translation and chapter. Passage mode restores the saved section; explicit verse links take precedence. Optional continuous reading loads the next chapter across book boundaries, with an error/retry action.
 - **Annotations:** select a verse number or **Annotate passage**, choose a range, add one of six highlight colors or an underline, write a note, and attach colored tags. Study, Church, Home Group, and Personal sets keep annotations separate. Full, grayscale, and hidden display modes affect presentation without deleting notes. Annotations belong to their original translation.
@@ -66,6 +108,14 @@ pnpm exec prettier --write shared/bible_catalog.ts
 
 The upstream MIT license is retained in `resources/bible/scribbles/LICENSE` and `/licenses/scripture-scribbles.txt`. LSV retains Covenant Press attribution and its CC BY-SA 4.0 license; other imported versions retain their upstream public-domain notices. Accessible font licenses and sources are in `public/licenses/`. See `resources/bible/scribbles/NOTICE.md` for provenance.
 
+Four additional public-domain English editions come from [thiagobodruk/bible](https://github.com/thiagobodruk/bible), pinned to `4c8b8a4a7bd75fee381e1b55523b152191d6a1a5`. RV, WEBU, WMB, and WMBBE have separate bundled datasets and correct source links. The importer validates source hashes, all 66 books and 1,189 chapters, and expected verse counts before writing. It restores reference numbers where upstream arrays collapsed omitted verses; it retains the WEBU/WMB Romans doxology at 14:24–26. Dashboard coverage and notebook backups include the new editions.
+
+```sh
+node scripts/import-thiagobodruk.mjs /path/to/thiagobodruk-bible
+```
+
+Verse strings are preserved exactly, including upstream inline notes and punctuation artifacts; these datasets are not proofread publisher editions. Structured footnotes and paragraph boundaries are not supplied. See `resources/bible/thiagobodruk/NOTICE.md` and `source.json` for edition notices, numbering corrections, hashes, and limitations. The upstream formatting license is retained at `/licenses/thiagobodruk-bible.txt`; its MIT license does not cover every translation in that repository. Only the four reviewed editions above are enabled.
+
 ## Topics
 
 Open **Topics** to explore 24 Bible categories, including faith, love, prayer, and forgiveness. Search categories by topic or related words, filter passages by testament, and select any reference to see its full chapter with the passage highlighted. “Also in” links connect passages shared by multiple categories. Category, search, and testament selections are stored in the URL for sharing and browser history.
@@ -80,27 +130,47 @@ Both **Cross** and **Graph** support book → chapter → verse browsing. Select
 
 The tab starts with an empty search. **Recent references** lists the last 10 distinct references successfully searched or clicked, newest first. Selecting a reference again moves it to the top; chapter previews retain their verse ranges. History persists only in this browser’s `localStorage` (`bible.cross-reference-history`), never in the database. Invalid searches are not recorded.
 
-The bundled dataset contains **344,794 connections across 29,363 source verses**, from [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases), pinned to commit `59b18c5af5845728c275d5b7178ad0d024172b1f`. Its underlying [OpenBible.info cross-reference data](https://www.openbible.info/labs/cross-references/) is attributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Connections include quotations, shared language, and thematic parallels; they are not all explicit self-quotations. The original community vote scores determine ordering, not a claim of certainty.
+The bundled dataset contains **344,799 connections across 29,363 source verses**, from [trekhleb/bible-cross-references](https://github.com/trekhleb/bible-cross-references), pinned to commit `23bf0908858c949e519abe7a4ce7f4492f5fb3ba` (OpenBible snapshot 2026-09-21). Its underlying [OpenBible.info cross-reference data](https://www.openbible.info/labs/cross-references/) is attributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Connections include quotations, shared language, and thematic parallels; they are not all explicit self-quotations. The original community vote scores determine ordering, not a claim of certainty.
 
 The **Cross** and **Graph** tabs share the selected verse. Graph draws every dataset connection using Canvas, with the 66 books along the bottom in canonical order. Select a source book to expand chapter nodes beneath the book axis, then select a chapter to expand its verse nodes on the same graph. Colored lines connect every chapter or verse to its referenced books; hover or keyboard-focus a node to highlight its lines and destination markers. The lower lines use destination-book colors and aggregate references by book, including passages that cross book boundaries. Dashed branches connect the expanded book and chapter to their next level. Empty nodes stay selectable with a dashed outline. Select a verse to inspect its linked passages and open chapter previews. Each line begins at the source verse’s position within its book and ends at the first verse of the linked passage; the passage list preserves the full target range. Books have equal width so even short books remain selectable. On small screens, the graph scrolls horizontally inside the page. Verse and book selections are shareable in the URL.
 
-`resources/bible/cross-references.json.gz` stores a compact server-side index. The Cross tab receives only one page of passages. Graph lazily fetches all source/target verse ordinals from `/cross-references/graph-data`, compressed with gzip and cached in the browser; verse text and vote scores are not included in that graph payload. Canvas draws in cancellable batches to keep controls responsive. No database or external request is required at runtime. Multi-chapter ranges retain their full extent and offer individual chapter previews. Five source rows refer to 3 John 1:15, which is absent from this KJV versification; these are excluded and recorded with the source hash and provenance in `resources/bible/cross-references-source.json`.
+`resources/bible/cross-references.json.gz` stores a compact server-side index. The Cross tab receives only one page of passages. Graph lazily fetches all source/target verse ordinals from `/cross-references/graph-data`, compressed with gzip and cached in the browser; verse text and vote scores are not included in that graph payload. Canvas draws in cancellable batches to keep controls responsive. No database or external request is required at runtime. Multi-chapter ranges retain their full extent and offer individual chapter previews. Following the upstream normalization, five references to 3 John 1:15 map to KJV 1:14, which contains the corresponding text. These connections are retained, including their full cross-book ranges. Archive/text SHA-256 hashes, the five remaps, and provenance are recorded in `resources/bible/cross-references-source.json`.
 
-Rebuild the data with `node scripts/import-cross-references.mjs`, or pass a downloaded source file as its argument. The import maps references to canonical KJV verse ordinals, preserves ranges and votes, and records rejected rows. Keep the generated data and source metadata together when updating the Bible text.
+Rebuild the data with `node scripts/import-cross-references.mjs`, or pass a downloaded source file as its argument. The import checks the pinned archive/text hashes, maps references to canonical KJV verse ordinals, preserves ranges and votes, and fails on invalid rows or unexpected counts before writing output. Downloads require `unzip`; a local extracted TSV can be passed for offline rebuilding. Keep the generated data and source metadata together when updating the Bible text.
+
+### Threads in the Bible reader
+
+Open **Threads** in the reader toolbar or study pane. The chapter diagram draws each verse’s connections to a spine of all 66 Bible books; selecting a verse highlights its threads. Verse markers in the reading text and the verse selector open that verse’s connections. Choose outgoing, incoming, or both directions, and either the default four-or-more community votes or all connections. Incoming links include every verse within a target range. Self-links appear once in Both; distinct directed links remain distinct.
+
+Connected passages show KJV previews, votes, and chapter links that retain your reading translation and keep Threads open. A verse missing from that translation has an explicit notice; the chapter still opens. Threads direction and selected verse are stored in the URL for refresh and back navigation. **Show in Graph** opens the larger cross-reference visualization. On phones, use the Threads button or study tab to open the pane, and Bible to return to reading.
+
+`/bible/threads` returns only chapter-level book counts and 20 selected-verse previews at a time. The full graph stays on the server. Loading, empty, failure/retry, and pagination states are provided. Threads is adapted to this app’s reader from the linked project’s interaction model; its MIT notice is retained at `/licenses/trekhleb-bible-cross-references.txt`. OpenBible data remains attributed under CC BY 4.0.
 
 ## Study atlas: dictionary, people, maps, and timelines
 
-Open **Study atlas** to browse a curated starter catalog of **28 entries**, covering people, places, a nation, an object, a title, customs, festivals, offices, measurements, and theological terms. Search names, verified aliases, and article text; filter by entry type. Each entry has a stable identity, a distinguishing description, and selected KJV passages that open in the existing chapter preview. The two Josephs and the two Bethlehems remain separate. Abraham/Abram, Sarah/Sarai, and Jacob/Israel have cited alias links.
+Open **Study atlas** to browse **4,371 entries**: the original 28 editorial entries enriched with Theographic’s 3,067 people and 1,296 places. Twenty individually reviewed source IDs connect to existing editorial pages; names alone never merge identities. Search names, aliases, groups, and source-linked Easton’s dictionary text, filter by type, and browse 40 results per page. Search and pagination retain the active KJV passage.
 
-The reader’s **People, places & dictionary** disclosure shows reviewed content for the current chapter. Opening an entry retains the active chapter or selected verse range in `passage=`; **Return to…** restores that passage and its highlighting. The atlas can show all content or only entries, events, and journeys linked to that passage. Coverage is selected, not an exhaustive concordance.
+The reader renders linked people, places, and dictionary terms in **bold within the Scripture text**. Selecting a term opens its meaning, background, location notes, citations, and sources in the right-column **Explainer**, without leaving the passage. Aliases and qualified names match whole words; verse links distinguish shared names where possible, and ambiguous matches retain each identity. Search highlighting, Strong’s word study, and continuous chapters work alongside these links. On mobile, selection opens the study pane. Opening the full atlas entry preserves the selected verse in `passage=`, and **Return to…** restores it. Missing source tags do not establish absence from Scripture. The existing curated article, verified aliases, location qualifications, and relationship notes take precedence.
 
-Entity pages include **17 cited relationships**, connected family trees with readable relationship lists, and links to relevant places and events. Qualified relationships use dashed branches and an explanation: Joseph’s household relationship to Jesus is not a biological-parent claim, and Mary’s relationship to Elizabeth does not infer an exact common ancestor. Names imported from BibleAsk now open their own `/names/:id` detail pages, retaining source records and verified name meanings. Matching names are offered as search results, never automatically merged into atlas identities.
+Entity pages include immediate family connections, source-supplied birth/death locations, group membership, Easton’s dictionary articles, and associated events. Imported relationships are qualified source claims: shared verse mentions are not presented as independent evidence of a specific relationship. Joseph’s household relationship to Jesus retains its non-biological qualification. Large families use the accessible relationship list instead of a crowded diagram. BibleAsk’s Names library retains its separate source identities.
 
-**Maps & journeys** provides an accessible latitude/longitude locator for three approximate town locations (Bethlehem in Judah, Nazareth, and Jerusalem), region groupings, event markers, and the sequence of stops in Luke 2. Every point has a modern name, coordinate source, and text alternative. Lines show narrative sequence, not reconstructed roads; no ancient or modern borders are asserted. Sinai remains explicitly disputed and unplotted. Places without reviewed coordinates remain available in the text list.
+**Maps & journeys** overlays [OpenBible.info Bible Geocoding Data](https://github.com/openbibleinfo/Bible-Geocoding-Data) on a pan-and-zoom OpenStreetMap basemap. The locally bundled catalog contains **1,342 biblical places**, of which **1,335** have resolved coordinates. Search biblical names and alternate spellings, filter by coordinate region or KJV passage, and select a marker or text-list item for passage previews and source evidence. The highest-scored candidate is shown by default; **Alternative locations** reveals the remaining candidates. Filled green points indicate a source score of at least 1000; hollow amber points indicate uncertainty. Scores express the source’s assessment, not independent verification. Region/river coordinates are representative points, not boundaries; unresolved places stay unplotted.
 
-**Timeline** includes seven events in two explicitly labeled models: editorial KJV narrative order without assigned absolute dates, and selected historical dates with individual attribution. Jerusalem’s destruction shows the disputed 587/586 BCE year; Augustus’s reign provides historical context without dating Jesus’ birth. Sources are linked beside events and in the collection’s provenance details.
+Enable **Study entry locations** to show the existing curated/Theographic markers. Selecting an event or the Luke 2 journey focuses this layer and temporarily hides OpenBible locations; clearing the selection restores the layers. Existing disputed study coordinates (including the curated Sinai entry) remain unplotted. Journey lines show narrative sequence, not reconstructed roads. Modern map labels and borders do not describe ancient geography. Map tiles require an internet connection; imported place data and the text alternative remain local.
 
-The versioned editorial catalog is in `app/data/study_atlas.ts`, with shared types in `shared/study_atlas.ts` and contextual lookup/validation in `app/services/study_atlas.ts`. Articles summarize cited passages; no third-party dictionary prose, map tiles, or unresolved Theographic data is imported. Geographic facts cite Getty TGN; historical references cite the Metropolitan Museum of Art, American Bible Society, and the chronology discussion linked in the catalog. This feature runs from bundled data without a database or remote API; only the existing Names source pages require PostgreSQL. Adding coverage requires stable identities, valid passage citations, source metadata, and successful catalog validation tests.
+The OpenBible import is pinned to **7eb18a5ee62f27b9b93bd6689ea272d76dd23b8f**. Rebuild with `node scripts/import-openbible-geocoding.mjs /path/to/Bible-Geocoding-Data`. The importer verifies source files against that revision, preserves ancient IDs and alternative locations, converts longitude/latitude order, validates KJV references (including two explicit source verse remaps), and records hashes and transformations in `resources/bible/openbible-geocoding/source.json`. Data is **CC BY 4.0**, with the source license at `/licenses/openbible-geocoding.txt`. Images and polygon geometry are not imported. Leaflet is loaded only in the browser; the map shows visible OpenStreetMap attribution and only requests tiles for the viewed area.
+
+**Timeline** retains seven editorial narrative/historical events and adds **450 Theographic events** in a separate chronology model. Theographic follows Floyd Nolen Jones, with Acts dates supplied by Todd Atwood; it is not presented as historical consensus. Astronomical year 0 becomes 1 BCE. Record-level warnings from the upstream quality ledger accompany affected events. Timelines and long passage lists reveal additional results on demand.
+
+The importer uses `books.json`, `verses.json`, `people.json`, `places.json`, `events.json`, `easton.json`, and `peopleGroups.json` from [Theographic Bible Metadata](https://github.com/robertrouse/theographic-bible-metadata), pinned to **8100f4704f1284e179e01011f3b062f7d7ec6788**. Reproduce the bundle with:
+
+```sh
+node scripts/import-theographic.mjs /path/to/theographic-bible-metadata
+```
+
+The checkout must be at that revision, with unmodified input JSON. The importer validates IDs and KJV reference alignment, compacts contiguous verses, resolves record links, retains source warnings, and produces `resources/bible/theographic/atlas.json.gz`. The adjacent `source.json` records input/output SHA-256 hashes, record counts, the explicit identity crosswalk, and transformations. License, bibliography, chronology documentation, and the quality ledger are retained beside the bundle. The adapted Theographic catalog is **CC BY-SA 4.0**; its public license is `/licenses/theographic.txt`. Easton text is credited to M. G. Easton / CCEL; person tagging credits STEPBible TIPNR and genealogy sources; geographic data credits OpenBible.info and Theographic’s bibliography.
+
+The editorial catalog remains in `app/data/study_atlas.ts`; the server loads the imported catalog once through `app/data/theographic_atlas.ts` and combines it in `app/services/study_atlas.ts`. Data is bundled for production by the existing `resources/bible/**` build rule. No external API, database migration, or runtime download is needed for the atlas.
 
 ## Family tree
 
@@ -132,6 +202,30 @@ The initial enrichment matched 575 of the 3,435 saved records; the remaining 2,8
 The command enriches existing records. Future syncs automatically apply the same catalog. Meanings are stored separately in `meaning_data`, preserving the original BibleAsk response and import metadata. Search includes the meaning text.
 
 Matching ignores case and hyphens/apostrophes, but does not guess similar spellings. Known place, nation, object, and title records are excluded because a matching personal name does not establish their etymology. Unmatched records show “Not verified in this source.” Unknown origins remain explicitly unknown. Distinct Hebrew names sharing an English spelling show alternatives; Noah uses the record's gender when available. To update the reviewed catalog, edit `app/data/biblical_name_meanings.ts`, retaining uncertainty and source URLs, then rerun `names:meanings`.
+
+## Devotional previews and source settings
+
+Open **Settings → Devotional sources** to import Impactus daily devotionals. Choose the latest 30 posts for a quick refresh, or the full archive to backfill and refresh all available posts. The same page saves the shared preview length (160, 240, or 360 characters), results per page (12, 24, or 48), and whether source images appear. These settings and imports apply to the shared library, not an individual account or browser.
+
+Open **Devotionals** to search titles, previews, author names, scripture labels/references, weekly themes, categories, and tags. Search is case/accent-insensitive and matches every whitespace-separated search term. Author, category, tag, inclusive publication date range, and newest/oldest/title sorting combine with search. Filters and pagination live in the URL. Source category and tag links narrow the results; the scripture disclosure shows source-supplied passage text. Full articles open on Impactus in a new tab.
+
+```sh
+node ace migration:run
+node ace devotionals:sync            # latest 30
+node ace devotionals:sync --archive  # all pages
+```
+
+The importer uses the public WordPress posts API at `https://www.impactus.org/wp-json/wp/v2/posts`, restricted to Daily Devotional category 191. It embeds author, taxonomy, and featured-image metadata. HTML is parsed into plain text; upstream markup is never rendered. SQLite stores stable source/WordPress identities, titles, slugs, a bounded source excerpt, local publication date, UTC publication/modification timestamps, author details, source/API URLs, featured-image URL/alt text, scripture fields, theme, taxonomy IDs/names/slugs/links, import timestamp, and selected source metadata. The app does not persist or send full article bodies. A source without an excerpt uses a bounded text excerpt from its body instead. Image files remain hosted by Impactus.
+
+Indexed author/date fields and a normalized taxonomy join table support filtering; normalized metadata supports literal substring search. The preview query selects only display fields, keeping import metadata off browser responses. Repeat imports update the same source IDs and replace their taxonomy associations. Records missing from a later source response are retained. A complete import checks every page, required embedded metadata, source totals, and duplicate IDs before saving in one transaction. Failed fetches or malformed pages preserve existing previews and record a retryable error. A database lease prevents overlapping imports and expires after an interrupted process; network work has a four-minute overall deadline. Imports are manual; no background scheduler is installed. A full import is needed to pick up edits to older posts.
+
+The source permits noncommercial sharing under its [permissions policy](https://www.impactus.org/permissions/). The library attributes previews and links back to the originals; this feature does not republish full articles or grant additional rights.
+
+Implementation: `app/services/impactus_parser.ts`, `app/services/devotionals.ts`, `shared/devotionals.ts`, and the `devotionals`, `devotional_terms`, and `devotional_settings` SQLite tables. Focused checks:
+
+```sh
+PORT=3336 node ace test unit functional browser --files=impactus_parser --files=devotionals
+```
 
 ## Verification
 
@@ -168,3 +262,28 @@ Activity starts when this feature first runs in the current browser; old reading
 **Exports and limitations.** CSV and JSON reports include all metric groups and book/translation/tag/set/color/tool/hour/day breakdowns, even from unopened dashboard sections, with selected and comparison period boundaries. CSV protects text cells against spreadsheet formulas. Reports are snapshots, not restorable notebook backups; Study notes → Backup still preserves the notebook. Clearing site data removes local metrics. There is no cross-device or all-user aggregation, inferred reading speed, reading-plan completion, memorization score, external-link engagement, or unimplemented-feature activity. The names database can be unavailable independently: its counts then read **Unavailable**, never zero. Bundled inventories are computed once per server process; names counts are queried on each dashboard request.
 
 The implementation lives in `shared/dashboard.ts`, `shared/study_activity.ts`, `app/services/dashboard.ts`, and `inertia/hooks/use_activity.ts`. Add typed counters to the shared registry and emit them only after a measurable action succeeds; the detailed activity view and reports include registry counters automatically. Tests cover progress deduplication, versification gaps, empty and populated notebooks, session boundaries, calendar ranges, streaks, successful saves, multi-tab persistence, idle/blur behavior, storage failure, exports, and responsive light/dark layouts.
+
+
+### Global workspace tools
+
+The app header stays visible while scrolling. Use the master search (or Cmd/Ctrl+K) from any tab to jump to a book, chapter, verse or verse range, or search KJV text, Strong’s entries, topics, cross references, atlas entries, family members, names, imported devotional previews, and local study notes. Results are grouped by source; library tabs with their own search offer a link to all matches. Passage jumps respect the translation selected in the Bible reader. Local notes never leave the browser during search.
+
+The **Notebook** button opens a shared right-hand drawer. Create notebook pages from any app page, add a title, notes, comma-separated tags and a color, and return to the original source using its link. Pages save automatically to the existing IndexedDB study store and can be searched or filtered by tag, color or current page. JSON backup/merge and Markdown exports in **Study notes → Backup** include these pages; older backups remain compatible. Notes stay in this browser, not in a server account.
+
+Collapse the main navigation with the top-left button to give the reader and notebook more room. This preference survives reloads. On narrow screens, the notebook overlays the content and can be closed with its close button or Escape.
+
+Focused validation: `PORT=3337 node ace test unit functional browser --files=global_notebook --files=global_search --files=global_workspace`.
+
+## BibleTalk study plans
+
+Open **Study Plan** in the main navigation to browse BibleTalk.tv's guided plans. Each plan preserves the source's series and lesson order. Start a plan, watch video or listen to audio in the app, read the lesson text, and use the discussion questions for reflection. Previous/next lesson links stay inside the application; the video player offers an embedded YouTube fallback when the direct video cannot play. Source and license links are provided separately for attribution.
+
+**Mark lesson complete** explicitly records completion and can be undone. Opening a lesson only remembers the last visited lesson. Plan summaries offer **Continue studying**, resuming the last unfinished lesson or the next incomplete lesson. Progress is saved under `bible-study-plans-v1` in this browser's local storage, is shared by anyone using the browser, and is not synced to accounts or included in notebook backups. This app does not issue BibleTalk certificates or submit source quizzes.
+
+The server consumes `https://bibletalk.tv/plans.json`, `/plans/{slug}.json`, `/{lesson}.json`, and the lesson's `.body.html` transcript endpoint. Plan and lesson membership are checked before fetching details. Responses have a 12-second timeout, a 4 MB limit, and a bounded 15-minute in-memory cache with concurrent request deduplication. Source failures display a retry action; a transcript failure does not prevent video or audio access. Upstream text is parsed to plain text and rendered by React, never injected as HTML. Direct media URLs are restricted to HTTPS BibleTalk.tv URLs; source iframe HTML is never trusted.
+
+Materials are attributed to [BibleTalk.tv](https://bibletalk.tv/data-api) under its stated [CC BY-NC-SA 4.0 license](https://creativecommons.org/licenses/by-nc-sa/4.0/), with source scripture copyrights retained. No API key or migration is needed. Focused verification:
+
+```sh
+PORT=3347 node ace test unit browser --files=study_plans
+```

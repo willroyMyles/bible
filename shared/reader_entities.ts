@@ -1,0 +1,28 @@
+import { chapterWordMatches, type WordMatch } from './chapter_search.js'
+import type { ReaderAtlasEntry } from './study_atlas.js'
+
+export type EntityMatch = WordMatch & { entries: ReaderAtlasEntry[] }
+
+/** Prefer whole phrases, and retain ambiguous identities instead of guessing one. */
+export function readerEntityMatches(text: string, entries: ReaderAtlasEntry[], verse: number) {
+  const candidates = new Map<string, EntityMatch>()
+  for (const entry of entries) {
+    for (const term of entry.terms) {
+      for (const match of chapterWordMatches(text, term)) {
+        const key = `${match.start}:${match.end}`
+        const candidate = candidates.get(key) ?? { ...match, entries: [] }
+        if (!candidate.entries.some((item) => item.id === entry.id)) candidate.entries.push(entry)
+        candidates.set(key, candidate)
+      }
+    }
+  }
+  const matches: EntityMatch[] = []
+  for (const candidate of [...candidates.values()].sort(
+    (a, b) => a.start - b.start || b.end - a.end
+  )) {
+    if (candidate.start < (matches.at(-1)?.end ?? 0)) continue
+    const specific = candidate.entries.filter((entry) => entry.verses.includes(verse))
+    matches.push({ ...candidate, entries: specific.length ? specific : candidate.entries })
+  }
+  return matches
+}

@@ -1,0 +1,20 @@
+STEPBible Brief Lexicons (TBESH and TBESG)
+By STEPBible.org / Tyndale House, Cambridge
+Source: https://github.com/STEPBible/STEPBible-Data
+Provided through the Free Use Bible API: https://bible.helloao.org/
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+API-supplied notice:
+The Translators Brief lexicons of Extended Strongs (TBESH and TBESG) are by STEPBible.org / Tyndale House, Cambridge, and are licensed under CC BY 4.0. Changes were made to the data to fit the Free Use Bible API format.
+
+App changes: imported JSON entries into a compressed local snapshot, indexed by
+unpadded base Strong's ID. Original entry IDs, extended sense IDs, lemmas,
+transliterations, glosses, part-of-speech codes, languages and plain-text
+definitions are retained. Sense fields are indexed for search. They supplement
+the separately attributed Open Scriptures dictionary and CrossWire KJV tags.
+No verse-specific sense assignment or additional KJV occurrences are inferred.
+
+Snapshot metadata, source hashes and import date:
+resources/bible/stepbible/source.json
+Rebuild: node scripts/import-stepbible.mjs --download

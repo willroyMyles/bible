@@ -61,7 +61,8 @@
 }
 .study-reader-fields {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
   gap: 10px;
   flex: 1 1 100%;
   min-width: 0;
@@ -138,6 +139,8 @@
 .study-reader-toolbar .strong-toggle {
   flex-direction: row;
   align-items: center;
+  min-height: 38px;
+  white-space: nowrap;
 }
 .study-reader-shell textarea,
 .study-workspace textarea {
@@ -512,7 +515,67 @@
 }
 .study-tools-tabs {
   display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
   gap: 6px;
+}
+
+.study-verse-text .study-entity-word {
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: inherit;
+  word-spacing: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.study-entity-word:hover,
+.study-entity-word[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.study-entity-word:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.reader-explainer {
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+  font-size: 14px;
+}
+.reader-explainer__entry + .reader-explainer__entry {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line-2);
+}
+.reader-explainer h2 {
+  font-size: 24px;
+  line-height: 1.2;
+  margin: 8px 0;
+}
+.reader-explainer h3 {
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.reader-explainer p {
+  margin-bottom: 16px;
+}
+.reader-explainer__qualifier {
+  color: var(--muted);
+  font-size: 12px;
+}
+.reader-explainer section,
+.reader-explainer details {
+  margin: 20px 0;
+}
+.reader-explainer summary {
+  cursor: pointer;
+  font-weight: 600;
 }
 .study-tools-header button {
   display: inline-flex;
@@ -826,9 +889,14 @@
     flex-shrink: 0;
   }
   .bible-books__header {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+    flex-shrink: 0;
+  }
+  .study-tools-pane[data-collapsed='false'] .study-tools-header {
+    align-items: flex-start;
+    padding-top: 40px;
+  }
+  .study-tools-pane[data-collapsed='true'] .study-tools-header {
+    padding-top: 40px;
   }
 }
 @media (max-width: 1200px) {
@@ -871,6 +939,12 @@
   }
 }
 @media (max-width: 720px) {
+  .study-reader-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .study-reader-toolbar .strong-toggle {
+    grid-column: 1 / -1;
+  }
   .bible-reader {
     overflow: clip;
   }

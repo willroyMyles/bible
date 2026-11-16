@@ -21,19 +21,13 @@ test('pages are accessible without an account and do not share user data', async
     assert.equal(response.status, 200)
     const page = (await response.json()) as { component: string; props: Record<string, unknown> }
     assert.equal(page.component, component)
+    assert.isNull(page.props.account)
     assert.notProperty(page.props, 'user')
   }
 })
 
-test('account and file-import endpoints are removed', async ({ assert }) => {
-  for (const [path, method] of [
-    ['/login', 'GET'],
-    ['/signup', 'GET'],
-    ['/login', 'POST'],
-    ['/signup', 'POST'],
-    ['/logout', 'POST'],
-    ['/names/import', 'POST'],
-  ]) {
+test('file-import endpoints are removed', async ({ assert }) => {
+  for (const [path, method] of [['/names/import', 'POST']]) {
     const response = await fetch(`${baseUrl()}${path}`, {
       method,
       headers: { Accept: 'application/json' },
