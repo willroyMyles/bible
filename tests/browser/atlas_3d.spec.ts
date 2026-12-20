@@ -93,9 +93,14 @@ test('compare periods, load modern geography and inspect Jerusalem scenes', asyn
 }) => {
   const page = await browserContext.visit('/atlas-3d/')
   await page.getByRole('button', { name: 'Map layers' }).click()
+  await page.getByRole('button', { name: '3D terrain' }).click()
+  assert.isFalse(await page.locator('#world').isVisible())
+  assert.isFalse(await page.locator('#tileCredit').isVisible())
   await page.getByLabel('Top-down view').check()
   await page.getByLabel('Modern cities and boundaries').check()
   await page.locator('#modernStatus').filter({ hasText: 'dashed' }).waitFor()
+  await page.getByRole('button', { name: 'Modern map' }).click()
+  await page.locator('#world').waitFor()
   await page.locator('#compare').click()
   assert.equal(await page.locator('#spanY').textContent(), 'c. 970 BC')
   await page.locator('#secondPeriod').click()
@@ -111,4 +116,55 @@ test('compare periods, load modern geography and inspect Jerusalem scenes', asyn
     assert.isNotEmpty(await page.locator('.city .study-text p').innerText())
   }
   assert.equal(await page.locator('#spanY').textContent(), 'AD 70')
+})
+
+test('modern atlas keeps Jerusalem on the right tile through zoom, tile failure and retry', async ({
+  browserContext,
+  assert,
+}) => {
+  // Simulate a device without 3D support and a temporary tile outage.
+  await browserContext.addInitScript(`
+    const getContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type === 'webgl2' ? null : getContext.call(this, type, ...args)
+    }
+  `)
+  let offline = true
+  const tiles = new Set<string>()
+  await browserContext.route('https://tile.openstreetmap.org/**', (route) => {
+    if (offline) return route.abort()
+    tiles.add(new URL(route.request().url()).pathname)
+    return route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>',
+    })
+  })
+  const page = await browserContext.visit('/atlas-3d/')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.locator('#tileCredit').waitFor()
+  await page.locator('#tileError').waitFor()
+  const pin = page.locator('.mk[aria-label="Jerusalem"] i')
+  await pin.waitFor()
+  offline = false
+  await page.getByRole('button', { name: 'Retry', exact: true }).click()
+  await page.locator('#tileError').waitFor({ state: 'hidden' })
+  // At this viewport the initial map is z8, centered at 35.3 E, 31.75 N.
+  // Jerusalem (35.2137 E, 31.7683 N) lies slightly northwest of the center.
+  await page.waitForFunction(() =>
+    performance.getEntriesByType('resource').some((entry) => entry.name.endsWith('/8/153/104.png'))
+  )
+  assert.isTrue(tiles.has('/8/153/104.png'))
+  const before = (await pin.boundingBox())!
+  assert.closeTo(before.x + before.width / 2, 621.1, 1)
+  assert.closeTo(before.y + before.height / 2, 395.3, 1)
+  await page.getByRole('button', { name: 'Closer' }).click()
+  await page.waitForFunction(() =>
+    performance.getEntriesByType('resource').some((entry) => entry.name.endsWith('/9/306/208.png'))
+  )
+  const after = (await pin.boundingBox())!
+  assert.closeTo(after.x + after.width / 2, 605.7, 1)
+  assert.closeTo(after.y + after.height / 2, 391.4, 1)
+  await pin.click()
+  await page.locator('#sheetBody').getByText('Bookmark & personal note').waitFor()
 })

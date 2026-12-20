@@ -1142,7 +1142,7 @@ export default function StudyReader({
             <button
               type="button"
               aria-label="Map selected scripture"
-              title="3D atlas"
+              title="Map selected scripture"
               onClick={() => {
                 const { chapter, verse, endVerse } = popup.selection
                 const ref = passageLabel(chapter.selectedBook.id, chapter.chapter, verse, endVerse)
@@ -1386,7 +1386,7 @@ export default function StudyReader({
               className="il"
               href={`/atlas-3d/?ref=${encodeURIComponent(passageLabel(c.selectedBook.id, c.chapter, c.verse, c.endVerse))}&translation=${c.translation}`}
             >
-              View passage on the 3D map
+              View passage on the map
             </a>
           </details>
           {p.mode === 'passage' && !searchQuery && (

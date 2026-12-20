@@ -2392,6 +2392,14 @@ input {
   color: #252d29;
   font-family: var(--sans);
 }
+.atlas-basemap .leaflet-tile-pane {
+  filter: saturate(0.56) contrast(0.89) brightness(1.06);
+}
+.atlas-basemap .leaflet-interactive:hover {
+  stroke: #201f1a;
+  stroke-width: 3px;
+  fill-opacity: 1;
+}
 .atlas-basemap .leaflet-control a,
 .atlas-basemap .leaflet-popup a {
   color: #205345;

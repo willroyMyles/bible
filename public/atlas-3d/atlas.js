@@ -3,6 +3,7 @@ import { cityStudy } from './jerusalem.js'
 import { action, drag, json, passageCard, profile, savedPlaces } from './study.js'
 import { guide, elevation } from './guide.js'
 import { modernLayer } from './modern.js'
+import { worldMap } from './world.js'
 ;(function () {
   'use strict'
   var $ = function (id) {
@@ -26,13 +27,6 @@ import { modernLayer } from './modern.js'
     box.append(el('p', '', msg), link)
     document.body.appendChild(box)
   }
-  if (!gl) {
-    fail('This map needs WebGL 2.')
-    return
-  }
-  cv.addEventListener('webglcontextlost', () =>
-    fail('The map stopped drawing. Reload to try again.')
-  )
   async function load(file) {
     const response = await fetch('data/' + file + '.json')
     if (!response.ok) throw new Error('Could not load ' + file)
@@ -113,35 +107,37 @@ import { modernLayer } from './modern.js'
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s))
     return s
   }
-  var prog = gl.createProgram()
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS))
-  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS))
-  gl.bindAttribLocation(prog, 0, 'aP')
-  gl.linkProgram(prog)
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-    fail('The land could not be drawn on this device.')
-    return
+  var prog,
+    U = {}
+  function initTerrain() {
+    prog = gl.createProgram()
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS))
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS))
+    gl.bindAttribLocation(prog, 0, 'aP')
+    gl.linkProgram(prog)
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      throw new Error('Terrain unavailable')
+    }
+    ;[
+      'uH',
+      'uB',
+      'uO',
+      'uEx',
+      'uM',
+      'uTexel',
+      'uKm',
+      'uCut',
+      'uSh',
+      'uT',
+      'uFine',
+      'uOMix',
+      'uOOn',
+      'uOA',
+      'uOB',
+    ].forEach(function (n) {
+      U[n] = gl.getUniformLocation(prog, n)
+    })
   }
-  var U = {}
-  ;[
-    'uH',
-    'uB',
-    'uO',
-    'uEx',
-    'uM',
-    'uTexel',
-    'uKm',
-    'uCut',
-    'uSh',
-    'uT',
-    'uFine',
-    'uOMix',
-    'uOOn',
-    'uOA',
-    'uOB',
-  ].forEach(function (n) {
-    U[n] = gl.getUniformLocation(prog, n)
-  })
 
   /* a sheet of land: a grid of points, with a rim that hangs down so the land reads as a slab */
   function sheet(nx, ny) {
@@ -252,6 +248,10 @@ import { modernLayer } from './modern.js'
     return x.getImageData(0, 0, w, h).data
   }
   function upload(m, f, w, h, hk) {
+    m.tw = w
+    m.th = h
+    m.hk = hk
+    if (!gl) return
     var tex = gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D, tex)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB16F, w, h, 0, gl.RGB, gl.FLOAT, f)
@@ -261,9 +261,6 @@ import { modernLayer } from './modern.js'
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
     if (m.tex) gl.deleteTexture(m.tex)
     m.tex = tex
-    m.tw = w
-    m.th = h
-    m.hk = hk
   }
   /* the base: heights in metres, sea depth in metres, shown as it is */
   function first(m) {
@@ -396,6 +393,28 @@ import { modernLayer } from './modern.js'
     holy: { x: wx(35.3), z: wz(31.75), s: 1.55, yaw: -0.42 },
     wide: { x: wx(26), z: wz(31.5), s: 13.5, yaw: -0.2 },
   }
+  let world = true
+  const base = worldMap($('world'), LON0, LAT0, COS, () => {
+    dirty = true
+  })
+  function mapZ(z) {
+    return world ? base.project(z) : z
+  }
+  function atlasZ(z) {
+    return world ? base.unproject(z) : z
+  }
+  function preset(view) {
+    const target = VIEWS[view]
+    if (!world) return target
+    const wide = view === 'wide'
+    const span = wide ? 22 : 0.85
+    return {
+      ...target,
+      z: mapZ(wide ? wz(33.5) : target.z),
+      yaw: 0,
+      s: Math.max(target.s, (span * Hh) / W),
+    }
+  }
   let focusPlaces = null
   let passage = null
   let passageYear
@@ -405,6 +424,45 @@ import { modernLayer } from './modern.js'
   const modern = modernLayer($('modern'), $('modernStatus'), () => {
     dirty = true
   })
+  function switchMap(useWorld) {
+    if (world === useWorld) return
+    goal = null
+    if (!useWorld) sharpen()
+    cam.z = useWorld ? base.project(cam.z) : base.unproject(cam.z)
+    world = useWorld
+    base.invalidate()
+    cam.yaw = world ? 0 : VIEWS.holy.yaw
+    cam.pitch = world || $('overhead').checked ? Math.PI / 2 : 0.68
+    clampCam(cam)
+    $('world').hidden = $('tileCredit').hidden = $('worldInfo').hidden = !world
+    $('terrainOptions').hidden = world
+    $('tileError').hidden = true
+    $('mapName').textContent = world ? 'Modern map' : '3D terrain'
+    $('worldMap').setAttribute('aria-pressed', String(world))
+    $('terrainMap').setAttribute('aria-pressed', String(!world))
+    document.body.classList.toggle('world', world)
+    if (focusPlaces) framePassage()
+    else if (journey && fol < 0) fit(jStops(journey), 400)
+    else if (chosen) fit([chosen], 400, cam.s)
+    dirty = true
+  }
+  $('worldMap').onclick = () => switchMap(true)
+  $('terrainMap').onclick = () => switchMap(false)
+  function disableTerrain() {
+    gl = null
+    $('terrainMap').disabled = true
+    $('worldInfo').textContent = 'Modern map · 3D terrain requires WebGL 2.'
+    switchMap(true)
+  }
+  cv.addEventListener('webglcontextlost', disableTerrain)
+  if (gl) {
+    try {
+      initTerrain()
+    } catch {
+      disableTerrain()
+    }
+  } else disableTerrain()
+
   function toggleLayers(on) {
     layerPanel.hidden = !on
     $('layerToggle').setAttribute('aria-expanded', String(on))
@@ -500,8 +558,8 @@ import { modernLayer } from './modern.js'
     const cy = Math.cos(yaw),
       sy = Math.sin(yaw),
       sp = Math.sin(pitch)
-    const a = focusPlaces.map((p) => p.x * cy + p.z * sy)
-    const b = focusPlaces.map((p) => (p.x * sy - p.z * cy) * sp)
+    const a = focusPlaces.map((p) => p.x * cy + mapZ(p.z) * sy)
+    const b = focusPlaces.map((p) => (p.x * sy - mapZ(p.z) * cy) * sp)
     const middle = (v) => (Math.max(...v) + Math.min(...v)) / 2
     const span = (v) => Math.max(...v) - Math.min(...v)
     // Long east-west passages need more horizontal room than a local city pair.
@@ -544,13 +602,13 @@ import { modernLayer } from './modern.js'
       () => {
         leavePassage()
         setMode('all')
-        fly(VIEWS.holy, 900)
+        fly(preset('holy'), 900)
       },
       resumePassage
     )
     if (!focusPlaces.length) {
       focusPlaces = null
-      fly(VIEWS.holy, 600)
+      fly(preset('holy'), 600)
     }
     framePassage()
     dirty = true
@@ -621,7 +679,7 @@ import { modernLayer } from './modern.js'
   }
   function toScreen(x, y, z) {
     var dx = x - cam.x,
-      dz = z - cam.z,
+      dz = mapZ(z) - cam.z,
       asp = W / Hh
     return [
       (((dx * R[0] + dz * R[2]) / (cam.s * asp)) * 0.5 + 0.5) * W,
@@ -637,6 +695,7 @@ import { modernLayer } from './modern.js'
     return [cam.x + cy * a + sy * b, cam.z + sy * a - cy * b]
   }
   function clampCam(c) {
+    if (world) return base.clamp(c, W, Hh)
     const limit = focusPlaces ? Math.max(19, (24 * Hh) / W) : 19
     c.s = Math.min(limit, Math.max(0.16, c.s))
     c.x = Math.min(wx(56), Math.max(wx(-8), c.x))
@@ -648,6 +707,10 @@ import { modernLayer } from './modern.js'
     Hh = innerHeight
     cv.width = Math.round(W * DPR)
     cv.height = Math.round(Hh * DPR)
+    base.invalidate()
+    $('world').width = cv.width
+    $('world').height = cv.height
+    if (world) clampCam(cam)
     var pc = $('paths')
     pc.width = cv.width
     pc.height = cv.height
@@ -699,6 +762,14 @@ import { modernLayer } from './modern.js'
       line.p = line.tw.from + (line.tw.to - line.tw.from) * le
       dirty = true
       if (lk >= 1) line.tw = null
+    }
+    if (world) {
+      if (!dirty) return
+      setMat()
+      base.draw(cam, W, Hh)
+      place()
+      dirty = false
+      return
     }
     // Limit idle water animation while keeping camera and timeline movement smooth.
     if (!dirty && !era.fade && era.alpha === Number(era.on) && now - lastDraw < 100) return
@@ -771,7 +842,7 @@ import { modernLayer } from './modern.js'
       dx = e.clientX - p.x,
       dy = e.clientY - p.y
     if (ids.length === 1) {
-      if (p.turn) {
+      if (p.turn && !world) {
         cam.yaw += dx * 0.006
         $('overhead').checked = false
         cam.pitch = Math.min(1.25, Math.max(0.42, cam.pitch + dy * 0.004))
@@ -798,7 +869,7 @@ import { modernLayer } from './modern.js'
       if (da > Math.PI) da -= 2 * Math.PI
       if (da < -Math.PI) da += 2 * Math.PI
       if (d0 > 8 && d1 > 8) cam.s *= d0 / d1
-      cam.yaw += da
+      if (!world) cam.yaw += da
       var gB = ground((p.x + o.x) / 2, (p.y + o.y) / 2)
       cam.x += gA[0] - gB[0]
       cam.z += gA[1] - gB[1]
@@ -837,10 +908,14 @@ import { modernLayer } from './modern.js'
     fly({ x: cam.x, z: cam.z, yaw: 0 }, 800)
   })
   /* the measure reads left to right across the screen, where the 3/4 view does not shorten the land */
-  var STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000],
+  var STEPS = [
+      0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500,
+      1000, 2000,
+    ],
     lastMi = 0
   function measure() {
-    var pxMile = Hh / (2 * cam.s) / (KM / 1.609344),
+    const distortion = world ? COS / Math.cos(((LAT0 - atlasZ(cam.z)) * Math.PI) / 180) : 1
+    var pxMile = (Hh * distortion) / (2 * cam.s) / (KM / 1.609344),
       want = narrow.matches ? 90 : 120,
       mi = STEPS[0]
     for (var i = 0; i < STEPS.length; i++) {
@@ -851,6 +926,10 @@ import { modernLayer } from './modern.js'
       lastMi = mi
       var km = mi * 1.609344,
         t = $('scaleT')
+      if (mi < 1) {
+        t.textContent = Math.round(mi * 5280) + ' ft · ' + Math.round(km * 1000) + ' m'
+        return
+      }
       t.textContent = mi + (mi === 1 ? ' mile ' : ' miles ')
       t.appendChild(el('small', '', '\u00b7 ' + (km < 10 ? km.toFixed(1) : Math.round(km)) + ' km'))
     }
@@ -872,7 +951,7 @@ import { modernLayer } from './modern.js'
     b.addEventListener('click', function () {
       pick(null)
       leavePassage()
-      fly(VIEWS[b.dataset.view], 2000, 0.12)
+      fly(preset(b.dataset.view), 2000, 0.12)
     })
   })
 
@@ -973,8 +1052,8 @@ import { modernLayer } from './modern.js'
       b0 = 1e9,
       b1 = -1e9
     stops.forEach(function (p) {
-      var a = p.x * cy + p.z * sy,
-        b = (p.x * sy - p.z * cy) * sp
+      var a = p.x * cy + mapZ(p.z) * sy,
+        b = (p.x * sy - mapZ(p.z) * cy) * sp
       a0 = Math.min(a0, a)
       a1 = Math.max(a1, a)
       b0 = Math.min(b0, b)
@@ -982,12 +1061,17 @@ import { modernLayer } from './modern.js'
     })
     var side = open && !narrow.matches ? $('sheet').offsetWidth : 0,
       low = open && narrow.matches ? $('sheet').offsetHeight : 0
+    // Leave the first and last stops clear of the toolbar, timeline and open sheet.
+    const routeView = world && (journey || measuring())
+    const top = routeView ? 90 : 0
+    if (routeView && !narrow.matches) low = Hh - $('low').getBoundingClientRect().top
     var asp = (W - side) / Hh,
-      room = (Hh - low) / Hh
-    var s = Math.max((a1 - a0) / 2 / asp, (b1 - b0) / 2 / room) * 1.45 + 0.14
-    s = Math.min(19, Math.max(near || (stops.length > 1 ? 0.2 : 0.6), s))
+      room = Math.max(80, Hh - low - top) / Hh
+    var s = Math.max((a1 - a0) / 2 / asp, (b1 - b0) / 2 / room) * (routeView ? 1.13 : 1.45) + 0.14
+    s = Math.max(near || (stops.length > 1 ? 0.2 : 0.6), s)
+    if (!world) s = Math.min(19, s)
     var a = (a0 + a1) / 2 + (side / W) * s * (W / Hh),
-      bg = ((b0 + b1) / 2 - (low / Hh) * s) / sp
+      bg = ((b0 + b1) / 2 - ((low - top) / Hh) * s) / sp
     fly({ x: cy * a + sy * bg, z: sy * a - cy * bg, s: s }, ms || 1600, 0.08)
   }
   function seen(p) {
@@ -1010,6 +1094,7 @@ import { modernLayer } from './modern.js'
     var meas = measuring(),
       jst = journey ? jStops(journey) : null,
       cur = jst && fol >= 0 ? jst[fol] : null
+    marks.classList.toggle('journey', !!journey)
     /* on a journey each stop carries its number, or its numbers where the road comes back through it (Paul, 2026-12-19:
        "some way to show exactly what the order was"); while the line is still being drawn, only the stops it has reached */
     var reach = jst
@@ -1260,6 +1345,28 @@ import { modernLayer } from './modern.js'
       c = pc.getContext('2d')
     c.setTransform(DPR, 0, 0, DPR, 0, 0)
     c.clearRect(0, 0, W, Hh)
+    if (world && era.on && ERAS && !focusPlaces) {
+      c.save()
+      c.setLineDash([4, 4])
+      for (const land of living()) {
+        if (!land.p) continue
+        c.beginPath()
+        for (let i = 0; i < land.p.length; i += 2) {
+          const [x, y] = toScreen(wx(land.p[i]), 0, wz(land.p[i + 1]))
+          if (i) c.lineTo(x, y)
+          else c.moveTo(x, y)
+        }
+        c.closePath()
+        c.fillStyle = land.c
+        c.globalAlpha = 0.22
+        c.fill()
+        c.globalAlpha = 0.75
+        c.strokeStyle = shade(land.c, 0.45)
+        c.lineWidth = 1.5
+        c.stroke()
+      }
+      c.restore()
+    }
     /* the roads, under the rivers: solid where Itiner-e knows the course, dashed where it conjectures it, dotted where the
        road itself is a guess; the lesser roads only when close enough to tell them apart. The credit shows while any is drawn */
     var cr = false
@@ -1274,8 +1381,8 @@ import { modernLayer } from './modern.js'
       ;[ground(0, 0), ground(W, 0), ground(0, Hh), ground(W, Hh)].forEach(function (g) {
         gx0 = Math.min(gx0, g[0] - mg)
         gx1 = Math.max(gx1, g[0] + mg)
-        gz0 = Math.min(gz0, g[1] - mg)
-        gz1 = Math.max(gz1, g[1] + mg)
+        gz0 = Math.min(gz0, atlasZ(g[1]) - mg)
+        gz1 = Math.max(gz1, atlasZ(g[1]) + mg)
       })
       c.lineJoin = 'round'
       ;[1, 0].forEach(function (m) {
@@ -1328,26 +1435,27 @@ import { modernLayer } from './modern.js'
     c.lineJoin = 'round'
     c.lineCap = 'round'
     c.setLineDash([])
-    RIVERS.forEach(function (r) {
-      if (!r.big && cam.s > 4.5) return
-      var wdt = (r.big ? 3.4 : 2.1) * Math.min(1.5, Math.max(0.75, 1.15 / Math.pow(cam.s, 0.22)))
-      c.beginPath()
-      for (var i = 0; i < r.w.length; i += 2) {
-        var p = toScreen(r.w[i], (Math.max(0, r.hk[i >> 1]) * ex) / KM, r.w[i + 1])
-        if (i) c.lineTo(p[0], p[1])
-        else c.moveTo(p[0], p[1])
-      }
-      c.lineWidth = wdt + 2
-      c.strokeStyle = 'rgba(40,70,84,.28)'
-      c.stroke()
-      c.lineWidth = wdt
-      c.strokeStyle = '#5c9cb2'
-      c.stroke()
-    })
+    if (!world)
+      RIVERS.forEach(function (r) {
+        if (!r.big && cam.s > 4.5) return
+        var wdt = (r.big ? 3.4 : 2.1) * Math.min(1.5, Math.max(0.75, 1.15 / Math.pow(cam.s, 0.22)))
+        c.beginPath()
+        for (var i = 0; i < r.w.length; i += 2) {
+          var p = toScreen(r.w[i], (Math.max(0, r.hk[i >> 1]) * ex) / KM, r.w[i + 1])
+          if (i) c.lineTo(p[0], p[1])
+          else c.moveTo(p[0], p[1])
+        }
+        c.lineWidth = wdt + 2
+        c.strokeStyle = 'rgba(40,70,84,.28)'
+        c.stroke()
+        c.lineWidth = wdt
+        c.strokeStyle = '#5c9cb2'
+        c.stroke()
+      })
     var stops = journey ? jStops(journey) : measuring() ? route : [],
       pth = [],
       done = []
-    modern(c, at, W, Hh, cam.s, boxes)
+    if (!world) modern(c, at, W, Hh, cam.s, boxes)
     if (stops.length < 2) return
     /* the line is drawn out from the first stop as far as line.p, the way the journey went; the road still ahead of a
        journey being followed lies faint under it */
@@ -1913,6 +2021,7 @@ import { modernLayer } from './modern.js'
         dir
       )
     } else if (name === 'measure') {
+      sharpen()
       endJourney()
       var add = el('input', 'find')
       add.type = 'text'
@@ -2239,6 +2348,7 @@ import { modernLayer } from './modern.js'
         dirty = true
       }
     }
+    if (world) return
     var want = era.on ? 1 : 0
     if (era.alpha !== want) {
       era.alpha += (want - era.alpha) * 0.1
@@ -2850,8 +2960,10 @@ import { modernLayer } from './modern.js'
   var landed = Promise.all([first(LAND.wide), first(LAND.holy)]).then(function (got) {
     WIDE = got[0]
     HOLY = got[1]
-    geoW = sheet(640, 340)
-    geoH = sheet(440, 560)
+    if (gl) {
+      geoW = sheet(640, 340)
+      geoH = sheet(440, 560)
+    }
     ;[
       [WIDE, 2048, 1088],
       [HOLY, 1024, 1304],
@@ -2860,32 +2972,27 @@ import { modernLayer } from './modern.js'
       c.width = a[1]
       c.height = a[2]
       a[0].oc = c
-      a[0].ov = [ovTex(), ovTex()]
+      if (gl) a[0].ov = [ovTex(), ovTex()]
     })
     $('low').hidden = false
     $('turn').hidden = false
-    cam.s = 2.6
-    cam.yaw = -0.3
-    document.body.classList.add('ready')
+    Object.assign(cam, preset('holy'), { pitch: Math.PI / 2 })
+    document.body.classList.add('ready', 'world')
     requestAnimationFrame(frame)
-    fly(VIEWS.holy, 2600, 0)
   })
-  /* the fine detail is worked in after the places are standing (or after a short wait if their list is slow) */
-  var sharpened = false
+  /* Detailed relief is only needed for terrain, elevation profiles and printing. */
+  let detail
   function sharpen() {
-    if (sharpened) return
-    sharpened = true
-    sharp(HOLY)
+    if (detail) return detail
+    detail = sharp(HOLY)
       .then(stand)
       .then(function () {
         return sharp(WIDE)
       })
       .then(stand)
       .catch(function () {})
+    return detail
   }
-  landed.then(function () {
-    setTimeout(sharpen, 2500)
-  })
   function stand() {
     PLACES.forEach(function (p) {
       p.hk = Math.max(0, heightKm(p.lng, p.lat))
@@ -3028,6 +3135,7 @@ import { modernLayer } from './modern.js'
     var mid = ground(uw / 2, uh / 2),
       reachX = cam.s * (uw / Hh),
       reachZ = ((cam.s * (uh / Hh)) / Math.sin(cam.pitch)) * 0.8
+    mid[1] = atlasZ(mid[1])
     var meas = document.createElement('canvas').getContext('2d')
     function tw(t, font, ls) {
       meas.font = font
@@ -3901,7 +4009,7 @@ import { modernLayer } from './modern.js'
     INK = ink
     $('pick').hidden = true
     $('print').setAttribute('aria-expanded', 'false')
-    masks()
+    Promise.all([masks(), sharpen()])
       .catch(function () {})
       .then(function () {
         return Promise.all(
@@ -3940,11 +4048,6 @@ import { modernLayer } from './modern.js'
       $('print').setAttribute('aria-expanded', 'false')
       $('print').focus()
     }
-  })
-  landed.then(function () {
-    setTimeout(function () {
-      masks().catch(function () {})
-    }, 4000)
   })
   landed
     .then(function () {
@@ -4002,7 +4105,6 @@ import { modernLayer } from './modern.js'
       const want = byId[params.get('place')]
       if (want && PLACES.includes(want)) pick(want)
       else startPassage()
-      setTimeout(sharpen, 60)
     })
     .catch(function (e) {
       console.error(e)

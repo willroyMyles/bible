@@ -558,3 +558,147 @@
   transform: rotate(var(--leader-angle));
   z-index: -1;
 }
+
+/* Present-day geography beneath the atlas overlays. */
+#world {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background: #e6ebea;
+  filter: saturate(0.56) contrast(0.89) brightness(1.06);
+}
+#tileCredit,
+#tileError {
+  position: fixed;
+  left: var(--edge);
+  z-index: 44;
+  background: #fffdf8e8;
+  border-radius: 5px;
+  padding: 2px 6px;
+  font: 12px/1.35 var(--sans);
+}
+#tileCredit {
+  bottom: 1px;
+}
+#tileCredit:hover,
+#retryTiles {
+  text-decoration: underline;
+}
+#tileError {
+  top: calc(var(--edge) + 60px);
+  padding: 8px;
+  font-size: 14px;
+}
+#retryTiles {
+  color: var(--rust);
+}
+#quick #layerToggle {
+  display: flex;
+  gap: 10px;
+  width: auto;
+  justify-content: center;
+  padding: 0 15px;
+  font-size: 14px;
+}
+.basemaps {
+  display: flex;
+  padding: 4px;
+  margin: 10px 0;
+  border-radius: 11px;
+  background: var(--linen);
+}
+.basemaps button {
+  flex: 1;
+  border-radius: 8px;
+  text-align: center;
+  padding: 10px 0;
+  font: 500 14px var(--sans);
+}
+.basemaps button[aria-pressed='true'] {
+  color: white;
+  background: var(--ink);
+}
+.basemaps button[aria-pressed='false']:hover {
+  background: var(--paper);
+}
+.basemaps button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.world #north {
+  display: none;
+}
+.world .mk:not(.num, .uncertain) i {
+  background: var(--rust);
+}
+.world .mk.uncertain:not(.num) i {
+  border-color: var(--rust);
+}
+.world .mk.star:not(.num, .match) i {
+  box-shadow:
+    0 0 0 3px white,
+    0 0 0 5px #94371a55;
+}
+.world .mk.star i::before {
+  display: none;
+}
+.world .mk:not(.match, .num) b {
+  color: #5d2112;
+  text-shadow:
+    0 0 3px white,
+    0 0 4px white,
+    0 0 6px white;
+}
+.world .mk.lab:not(.match, .num, .t-Region, .t-Geographic) b {
+  padding: 2px 6px 3px;
+  background: #fffdf6e8;
+  border-radius: 5px;
+}
+.world .mk.small:not(.num, .star, .match) {
+  margin-left: -3.5px;
+}
+.world .journey .mk:not(.num, :hover) {
+  opacity: 0.55;
+}
+.world .journey .mk:not(.num, :hover) b {
+  opacity: 0;
+}
+.world .mk.num {
+  z-index: 4;
+}
+.world .mk.num.cur {
+  z-index: 5;
+}
+.world .mk.num b {
+  background: #fffdf6e8;
+  border-radius: 4px;
+  margin-left: 5px;
+  padding: 2px 5px;
+}
+.world .mk:hover,
+.world .mk.on {
+  z-index: 7;
+}
+@media (max-width: 1000px) {
+  #mapName {
+    display: none;
+  }
+  #quick #layerToggle {
+    width: 46px;
+    padding: 0;
+  }
+  #layerPanel {
+    top: calc(var(--edge) + 76px);
+    max-height: calc(100dvh - 108px);
+  }
+  #tileCredit {
+    top: calc(var(--edge) + 51px);
+    bottom: auto;
+    font-size: 11px;
+  }
+  #tileError {
+    top: calc(var(--edge) + 78px);
+  }
+}

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>3D Bible atlas</title>
+    <title>Bible atlas · Modern map and 3D terrain</title>
     <meta name="robots" content="noindex" />
     <link
       rel="preload"
@@ -75,6 +75,7 @@
         <svg viewBox="0 0 24 24">
           <path d="M12 3l10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5" />
         </svg>
+        <span id="mapName">Modern map</span>
       </button>
       <button id="quickSearch" aria-label="Find places">
         <svg viewBox="0 0 24 24">
@@ -85,17 +86,27 @@
     </div>
     <section id="layerPanel" hidden aria-label="Map layers">
       <h2>Map layers</h2>
-      <label><input type="checkbox" id="overhead" /> Top-down view</label>
-      <label
-        >Terrain height
-        <input type="range" id="relief" min="0" max="200" step="10" value="100" /><output
-          id="heightValue"
-          for="relief"
-          >100%</output
-        ></label
+      <div class="basemaps" role="group" aria-label="Base map">
+        <button id="worldMap" aria-pressed="true">Modern map</button>
+        <button id="terrainMap" aria-pressed="false">3D terrain</button>
+      </div>
+      <small id="worldInfo"
+        >Red markers show biblical places on today’s map. Dashed outlines show historical
+        territories.</small
       >
-      <label><input id="modern" type="checkbox" /> Modern cities and boundaries</label>
-      <small id="modernStatus" role="status">Natural Earth · modern labels in blue</small>
+      <div id="terrainOptions" hidden>
+        <label><input type="checkbox" id="overhead" /> Top-down view</label>
+        <label
+          >Terrain height
+          <input type="range" id="relief" min="0" max="200" step="10" value="100" /><output
+            id="heightValue"
+            for="relief"
+            >100%</output
+          ></label
+        >
+        <label><input id="modern" type="checkbox" /> Modern cities and boundaries</label>
+        <small id="modernStatus" role="status">Natural Earth · modern labels in blue</small>
+      </div>
       <label><input id="allDots" type="checkbox" /> Show all markers at every zoom</label>
       <small>Hollow markers indicate proposed sites. All positions are approximate.</small>
       <div class="compare">
@@ -116,14 +127,25 @@
       ><button id="endCompare" aria-label="End comparison">×</button>
     </div>
     <section id="passage" aria-label="Passage map" hidden></section>
-    <canvas id="gl" aria-label="3D Bible map"></canvas>
+    <canvas id="gl" aria-label="Interactive Bible map"></canvas>
+    <canvas id="world" aria-hidden="true"></canvas>
+    <a
+      id="tileCredit"
+      href="https://www.openstreetmap.org/copyright"
+      target="_blank"
+      rel="noreferrer"
+      >© OpenStreetMap contributors</a
+    >
+    <div id="tileError" role="status" hidden>
+      Some map tiles could not load. <button id="retryTiles">Retry</button>
+    </div>
     <canvas id="paths"></canvas>
     <div id="lands" class="kp"></div>
     <div id="marks" class="kp"></div>
     <div id="paper" class="kp"></div>
     <div class="low" id="low" hidden>
       <a class="help" href="https://www.anselm-project.com/atlas/" target="_blank" rel="noreferrer"
-        >Map by The Anselm Project · View original ↗</a
+        >Atlas by The Anselm Project ↗</a
       >
       <div class="span rest" id="span" hidden>
         <div class="span__yr"><small id="spanP"></small><b id="spanY"></b></div>
