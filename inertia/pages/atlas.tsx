@@ -69,6 +69,9 @@ export default function Atlas(props: Props) {
               {label}
             </Link>
           ))}
+          <a href={`/atlas-3d/${context ? `?ref=${encodeURIComponent(context.reference)}` : ''}`}>
+            3D atlas
+          </a>
         </nav>
         <p className="atlas-coverage">
           {props.stats.entries.toLocaleString()} entries · {props.stats.people.toLocaleString()}{' '}

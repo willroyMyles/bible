@@ -10,6 +10,7 @@ export type ScannedRoutes = {
     'bible.reference': { paramsTuple?: []; params?: {} }
     'bible.threads': { paramsTuple?: []; params?: {} }
     'bible.chapter': { paramsTuple?: []; params?: {} }
+    'bible.analysis': { paramsTuple?: []; params?: {} }
     'bible.resources.catalog': { paramsTuple?: []; params?: {} }
     'bible.resources.chapter': { paramsTuple?: []; params?: {} }
     'concordance.index': { paramsTuple?: []; params?: {} }
@@ -25,6 +26,8 @@ export type ScannedRoutes = {
     'names.index': { paramsTuple?: []; params?: {} }
     'names.sync': { paramsTuple?: []; params?: {} }
     'atlas.index': { paramsTuple?: []; params?: {} }
+    'atlas.passage': { paramsTuple?: []; params?: {} }
+    'atlas.profile': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'atlas.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'names.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'familyTree.index': { paramsTuple?: []; params?: {} }
@@ -54,6 +57,7 @@ export type ScannedRoutes = {
     'bible.reference': { paramsTuple?: []; params?: {} }
     'bible.threads': { paramsTuple?: []; params?: {} }
     'bible.chapter': { paramsTuple?: []; params?: {} }
+    'bible.analysis': { paramsTuple?: []; params?: {} }
     'bible.resources.catalog': { paramsTuple?: []; params?: {} }
     'bible.resources.chapter': { paramsTuple?: []; params?: {} }
     'concordance.index': { paramsTuple?: []; params?: {} }
@@ -68,6 +72,8 @@ export type ScannedRoutes = {
     'crossReferences.graph': { paramsTuple?: []; params?: {} }
     'names.index': { paramsTuple?: []; params?: {} }
     'atlas.index': { paramsTuple?: []; params?: {} }
+    'atlas.passage': { paramsTuple?: []; params?: {} }
+    'atlas.profile': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'atlas.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'names.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'familyTree.index': { paramsTuple?: []; params?: {} }
@@ -87,6 +93,7 @@ export type ScannedRoutes = {
     'bible.reference': { paramsTuple?: []; params?: {} }
     'bible.threads': { paramsTuple?: []; params?: {} }
     'bible.chapter': { paramsTuple?: []; params?: {} }
+    'bible.analysis': { paramsTuple?: []; params?: {} }
     'bible.resources.catalog': { paramsTuple?: []; params?: {} }
     'bible.resources.chapter': { paramsTuple?: []; params?: {} }
     'concordance.index': { paramsTuple?: []; params?: {} }
@@ -101,6 +108,8 @@ export type ScannedRoutes = {
     'crossReferences.graph': { paramsTuple?: []; params?: {} }
     'names.index': { paramsTuple?: []; params?: {} }
     'atlas.index': { paramsTuple?: []; params?: {} }
+    'atlas.passage': { paramsTuple?: []; params?: {} }
+    'atlas.profile': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'atlas.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'names.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'familyTree.index': { paramsTuple?: []; params?: {} }

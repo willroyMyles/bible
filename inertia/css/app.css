@@ -28,18 +28,18 @@
 }
 
 :root[data-theme='dark'] {
-  --paper: #08080a;
-  --card: #111114;
+  --paper: #333333;
+  --card: #333333;
   --ink: #ededee;
   --ink-2: #c4c6ca;
-  --muted: #8b8f97;
-  --subtle: #585c64;
-  --line: #1e1f23;
-  --line-2: #2c2e33;
+  --muted: #b5b7bc;
+  --subtle: #a4a8af;
+  --line: #494949;
+  --line-2: #595959;
   --btn: #ededee;
   --btn-fg: #0a0a0b;
   --ring: rgba(237, 237, 238, 0.14);
-  --field: #0c0c0f;
+  --field: #3b3b3b;
   --ok: #3ecf8e;
   color-scheme: dark;
 }
@@ -2630,5 +2630,32 @@ input {
   .header--floating .header__inner {
     padding-inline: 12px;
     gap: 6px;
+  }
+}
+
+.reader-panel-settings {
+  border: 0;
+  display: grid;
+  gap: 12px;
+}
+.bible-books__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 10px;
+}
+.bible-books__search {
+  min-width: 0;
+  flex: 1;
+}
+.bible-reader[data-books-collapsed='true'] {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+.bible-books [hidden] {
+  display: none;
+}
+@media (max-width: 720px) {
+  .bible-reader[data-books-collapsed='true'] {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

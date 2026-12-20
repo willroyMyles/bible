@@ -1,0 +1,51 @@
+{
+  "title": "Matthew Henry\u2019s Concise Commentary on the Bible",
+  "source": "https://www.ccel.org/ccel/henry/mhcc.xml",
+  "sourceSha256": "4a5509ba5064b54572397ae1a796561ff6ce4a1e18f366af0141a09c5d06fcd6",
+  "rights": "Public Domain (source DC.Rights)",
+  "books": 66,
+  "chapters": 1189,
+  "notes": 4051,
+  "coveredVerses": 31094,
+  "missingRanges": [
+    "Matthew 13:36-43"
+  ],
+  "indexRepairs": [
+    {
+      "book": "deuteronomy",
+      "chapter": 20,
+      "start": 10,
+      "end": 20
+    },
+    {
+      "book": "proverbs",
+      "chapter": 14,
+      "start": 12,
+      "end": 13
+    },
+    {
+      "book": "proverbs",
+      "chapter": 16,
+      "start": 9,
+      "end": 10
+    },
+    {
+      "book": "proverbs",
+      "chapter": 16,
+      "start": 19,
+      "end": 20
+    },
+    {
+      "book": "proverbs",
+      "chapter": 22,
+      "start": 28,
+      "end": 29
+    },
+    {
+      "book": "john",
+      "chapter": 3,
+      "start": 1,
+      "end": 21
+    }
+  ]
+}

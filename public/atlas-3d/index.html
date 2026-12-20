@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>3D Bible atlas</title>
+    <meta name="robots" content="noindex" />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="fonts/instrument-serif-v5-latin-regular.woff2"
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="fonts/gentium-book-plus-v1-latin-regular.woff2"
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="fonts/instrument-sans-v4-latin-wght400-500.woff2"
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="fonts/dm-mono-v16-latin-regular.woff2"
+    />
+    <link rel="preload" as="image" href="data/holy_first.png" />
+    <link rel="preload" as="image" href="data/wide_first.png" />
+
+    <link rel="stylesheet" href="atlas.css" />
+    <link rel="stylesheet" href="navigation.css" />
+    <script src="navigation.js" defer></script>
+    <link rel="stylesheet" href="study.css" />
+    <script type="module" src="atlas.js"></script>
+  </head>
+  <body>
+    <nav class="site" aria-label="Atlas navigation">
+      <button
+        type="button"
+        id="menu"
+        aria-controls="links"
+        aria-expanded="false"
+        aria-label="Atlas menu"
+      >
+        <img src="logo.webp" alt="The Anselm Project" />
+        <span>Study Atlas</span><i></i>
+      </button>
+      <div id="links" hidden>
+        <a id="back" href="/atlas">Study atlas</a>
+        <a href="/atlas?view=map">Maps &amp; journeys</a>
+        <a href="/atlas?view=timeline">Timeline</a>
+        <a id="reader" href="/bible">Bible reader</a>
+        <button id="resume" hidden></button>
+      </div>
+    </nav>
+    <noscript
+      >This atlas requires JavaScript. <a href="/atlas">Return to the study atlas</a></noscript
+    >
+    <div id="quick" hidden>
+      <button
+        id="layerToggle"
+        aria-expanded="false"
+        aria-controls="layerPanel"
+        aria-label="Map layers"
+      >
+        <svg viewBox="0 0 24 24">
+          <path d="M12 3l10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5" />
+        </svg>
+      </button>
+      <button id="quickSearch" aria-label="Find places">
+        <svg viewBox="0 0 24 24">
+          <circle cx="10" cy="10" r="7" />
+          <path d="M15 15l6 6" />
+        </svg>
+      </button>
+    </div>
+    <section id="layerPanel" hidden aria-label="Map layers">
+      <h2>Map layers</h2>
+      <label><input type="checkbox" id="overhead" /> Top-down view</label>
+      <label
+        >Terrain height
+        <input type="range" id="relief" min="0" max="200" step="10" value="100" /><output
+          id="heightValue"
+          for="relief"
+          >100%</output
+        ></label
+      >
+      <label><input id="modern" type="checkbox" /> Modern cities and boundaries</label>
+      <small id="modernStatus" role="status">Natural Earth · modern labels in blue</small>
+      <label><input id="allDots" type="checkbox" /> Show all markers at every zoom</label>
+      <small>Hollow markers indicate proposed sites. All positions are approximate.</small>
+      <div class="compare">
+        <h3>Compare periods</h3>
+        <label
+          >First
+          <select id="periodA" aria-label="First period"></select
+        ></label>
+        <label
+          >Second
+          <select id="periodB" aria-label="Second period"></select
+        ></label>
+        <button id="compare" class="study-action" disabled>Compare on map</button>
+      </div>
+    </section>
+    <div id="comparison" hidden>
+      <button id="firstPeriod"></button><button id="secondPeriod"></button
+      ><button id="endCompare" aria-label="End comparison">×</button>
+    </div>
+    <section id="passage" aria-label="Passage map" hidden></section>
+    <canvas id="gl" aria-label="3D Bible map"></canvas>
+    <canvas id="paths"></canvas>
+    <div id="lands" class="kp"></div>
+    <div id="marks" class="kp"></div>
+    <div id="paper" class="kp"></div>
+    <div class="low" id="low" hidden>
+      <a class="help" href="https://www.anselm-project.com/atlas/" target="_blank" rel="noreferrer"
+        >Map by The Anselm Project · View original ↗</a
+      >
+      <div class="span rest" id="span" hidden>
+        <div class="span__yr"><small id="spanP"></small><b id="spanY"></b></div>
+        <div class="time" id="spanT" tabindex="0" role="slider" aria-label="Year"></div>
+        <button type="button" class="span__all" id="spanAll" aria-pressed="true">
+          Show everything
+        </button>
+      </div>
+      <div class="low__row">
+        <div class="where" id="where">
+          <div class="where__at" id="whereAt"></div>
+          <button type="button" data-view="holy" aria-pressed="true">The Land</button>
+          <button type="button" data-view="wide" aria-pressed="false">The Biblical World</button>
+        </div>
+        <div class="low__pair">
+          <div class="scale" aria-label="Scale"><span id="scaleT"></span><i id="scaleBar"></i></div>
+          <div class="dots layers">
+            <label title="Show or hide the places (H)"
+              ><input type="checkbox" id="dots" checked /><span>Places</span><kbd>H</kbd></label
+            >
+            <label id="roadsBox" title="Show or hide the Roman roads (R)"
+              ><input type="checkbox" id="roads" /><span>Roads</span><small>from 63 BC</small
+              ><kbd>R</kbd></label
+            >
+          </div>
+        </div>
+      </div>
+      <p class="credit" id="roadCredit" hidden>
+        Roads adapted from
+        <a href="https://itiner-e.org" target="_blank" rel="noopener">Itiner-e</a>, &copy; 2024
+        Brughmans, Pa&#382;out, de Soto and Bjerregaard Vahlstrup,
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener"
+          >CC BY 4.0</a
+        >
+      </p>
+    </div>
+    <div class="turn" id="turn" hidden>
+      <button type="button" id="north" aria-label="Turn north to the top" title="North up">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M10 2l4 9h-8z" fill="#9c3b1c" />
+          <path d="M10 18l-4-9h8z" fill="#201f1a" opacity=".35" />
+        </svg>
+      </button>
+      <button type="button" id="zin" aria-label="Closer">+</button>
+      <button type="button" id="zout" aria-label="Farther">&minus;</button>
+      <button type="button" id="print" aria-label="Print this map" title="Print">
+        <svg
+          viewBox="0 0 20 20"
+          aria-hidden="true"
+          fill="none"
+          stroke="#201f1a"
+          stroke-width="1.4"
+          stroke-linejoin="round"
+        >
+          <path d="M6 7V3h8v4M6 14H3.5V7h13v7H14M6 11.5h8V17H6z" />
+        </svg>
+      </button>
+      <div class="pick" id="pick" role="menu" hidden>
+        <button type="button" role="menuitem" data-ink="color">
+          <u style="background: conic-gradient(#5c9cb2 0 33%, #e9b44c 0 66%, var(--c9c3b1c) 0)"></u
+          >Color
+        </button>
+        <button type="button" role="menuitem" data-ink="bw">
+          <u style="background: linear-gradient(90deg, var(--c201f1a) 50%, var(--cffffff) 0)"></u
+          >Black and white
+        </button>
+      </div>
+    </div>
+
+    <div class="doors" id="doors" role="group" aria-label="Atlas tools" hidden>
+      <div class="doors__at" id="doorsAt"></div>
+      <button class="door" data-tab="places" type="button" aria-expanded="false">Places</button>
+      <button class="door" data-tab="journeys" type="button" aria-expanded="false">Journeys</button>
+      <button class="door" data-tab="eras" type="button" aria-expanded="false">Eras</button>
+      <button class="door" data-tab="books" type="button" aria-expanded="false">Books</button>
+      <button class="door" data-tab="measure" type="button" aria-expanded="false">Measure</button>
+      <button class="door" data-tab="search" type="button" aria-expanded="false">Search</button>
+    </div>
+    <aside class="sheet" id="sheet" aria-label="The atlas">
+      <button type="button" class="grip" id="sheetGrip" aria-label="Resize panel"></button>
+      <div class="sheet__top">
+        <span id="sheetName"></span
+        ><button class="sheet__x" id="sheetClose" type="button" aria-label="Close"></button>
+      </div>
+      <div class="sheet__body" id="sheetBody"></div>
+    </aside>
+  </body>
+</html>

@@ -26,7 +26,10 @@ export default function GlobalSearch({ onNotebook }: { onNotebook: (id: string) 
   } | null>(null)
   const [retry, setRetry] = useState(0)
   const text = query.trim()
-  const translation = new URL(url, 'https://bible.local').searchParams.get('translation') ?? 'kjv'
+  const translation =
+    new URL(url, 'https://bible.local').searchParams.get('translation') ??
+    data.history[0]?.translation ??
+    'kjv'
   const requestKey = `${text}:${translation}:${retry}`
   const response =
     completed?.key === requestKey ? completed.response : { groups: [], unavailable: [] }

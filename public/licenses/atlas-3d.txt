@@ -1,0 +1,55 @@
+3D Bible atlas
+
+Local adaptation of The Anselm Project Bible Atlas, retrieved December 20, 2026.
+https://www.anselm-project.com/atlas/
+https://www.anselm-project.com/terms
+
+The WebGL renderer, interface, logo, relief maps, river paths, period outlines,
+chronology, journeys and place registry come from The Anselm Project. The
+source credits NOAA ETOPO 2022 for the elevation data. The renderer and
+controls are adapted from the atlas page and its shared stylesheet. The
+datasets and terrain textures are from /v6/static/atlas/ on the source site.
+No general redistribution license for the atlas was identified in the
+materials reviewed. Confirm permission before distributing this adaptation.
+
+The place registry comes from /atlas/locations and /atlas/places/{id}.
+scripts/import-atlas-places.mjs keeps the coordinates, names, descriptions,
+book associations, uncertainty flags, journey stops and verse references.
+Verse previews use this project's King James Version in resources/bible/kjv.json.
+Names and verse numbering can vary across translations. Psalm headings
+link to the corresponding chapter. Dates and proposed locations reflect the
+source atlas, including traditional and disputed identifications.
+
+Roman roads adapted from Itiner-e, © 2024 Brughmans, Pažout, de Soto and
+Bjerregaard Vahlstrup. CC BY 4.0.
+https://itiner-e.org
+https://doi.org/10.5281/zenodo.17122148
+https://creativecommons.org/licenses/by/4.0/
+The Anselm Project's adaptation is retained with change notes in data/roads.json.
+
+DM Mono, Gentium Book Plus, Instrument Serif and Instrument Sans are served
+locally. The SIL Open Font License notices are in /atlas-3d/fonts/*-OFL.txt.
+
+This project's additions
+
+Natural Earth, 1:10m cultural vectors (public domain)
+https://www.naturalearthdata.com/downloads/10m-cultural-vectors/
+https://github.com/nvkelso/natural-earth-vector
+scripts/import-atlas-modern.mjs extracts, clips and rounds populated places
+and land boundaries. These generalized modern features are for orientation.
+Dashed segments combine disputed lines and other nonstandard boundary types.
+
+The 149 journey-stop Scripture selections in data/stops.json are editorial
+reading suggestions in source journey order. A passage can describe an event
+or region without naming the marker. Routes and dates are interpretive.
+The Jerusalem scenes are original illustrative geometry, not surveyed models.
+Narrative sources include 2 Samuel 5, 1 Kings 6, 2 Kings 25, Ezra 6 and Mark 13.
+Historical context
+https://www.metmuseum.org/es/perspectives/cyrus-and-the-judean-diaspora
+https://www.metmuseum.org/art/collection/search/286907
+https://www.imj.org.il/ar/node/104
+
+Study links reuse the local catalog, OpenBible.info (CC BY 4.0), Theographic
+(CC BY-SA 4.0), the Strong's concordance and the passage analysis materials.
+See /licenses/openbible-geocoding.txt, /licenses/theographic.txt and
+/licenses/passage-analysis.txt for sources and transformation notes.

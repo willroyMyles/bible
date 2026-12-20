@@ -1,0 +1,33 @@
+PASSAGE ANALYSIS
+
+Passage notes and outlines: Matthew Henry's Concise Commentary on the Bible.
+Digital edition: Christian Classics Ethereal Library (CCEL), Grand Rapids, MI.
+https://www.ccel.org/ccel/henry/mhcc
+Source XML: https://www.ccel.org/ccel/henry/mhcc.xml
+The source's DC.Rights declaration is "Public Domain".
+Source conversion credits: Steve Liguori; source electronic edition: Logos
+Research Systems. CCEL's electronic edition states version 1.0, 2001-06-20.
+Downloaded November 16, 2026. SHA-256 and counts are retained in
+resources/bible/analysis/source.json.
+
+Transformation: XML markup removed, whitespace normalized, chapter outlines
+associated with overlapping verse ranges, and plain-text paragraphs retained.
+No claim is made that Henry's interpretations are a modern scholarly consensus.
+His historical wording, theological views, and traditional attributions remain
+his own. The pane's book summaries and narrative settings are separate original
+editorial notes, with Scripture references and qualified authorship statements.
+
+Indexing corrections: CCEL's paragraphs discuss more verses than their labels
+in Deuteronomy 20:10-20, Proverbs 14:12-13, 16:9-10, 16:19-20, 22:28-29, and
+John 3:1-21. The original end-verse labels are retained in sourceEnd and shown
+in the pane. No commentary wording is changed by these corrections.
+2 Kings 1 and 2 Chronicles 1 occur directly under their book nodes in the XML.
+Whole-chapter commentary is labeled with its actual full chapter range.
+Matthew 13:36-43 has no exposition in this source edition. The app supplies a
+separately labeled original editorial explanation based on those verses.
+
+Book context applies to the whole work. Many settings span a narrative phase;
+these are not claims to establish an exact date or site for every selected verse.
+Commentary ranges can be wider than the selected passage and are always shown.
+Places linked from the study atlas are references/mentions, not automatically
+the setting of the action; their individual entries retain their own sources.

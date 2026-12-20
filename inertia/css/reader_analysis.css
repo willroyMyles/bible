@@ -1,0 +1,130 @@
+.reader-analysis {
+  display: grid;
+  gap: 18px;
+  overflow-wrap: anywhere;
+}
+.reader-analysis header .tag {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.reader-analysis header h2 {
+  margin: 8px 0;
+}
+.reader-analysis header > p:last-child,
+.reader-analysis__scope,
+.reader-analysis small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.65;
+}
+.reader-analysis label {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.reader-analysis select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.reader-analysis__navigation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.reader-analysis__navigation button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.reader-analysis__reference {
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+.reader-analysis__answer {
+  border-top: 1px solid var(--line-2);
+  padding-block: 20px;
+  font-size: 14px;
+  line-height: 1.75;
+}
+.reader-analysis__answer:first-of-type {
+  margin-top: 20px;
+}
+.reader-analysis__answer > .tag {
+  font-size: 10px;
+  color: var(--muted);
+}
+.reader-analysis__answer h3 {
+  font-size: 16px;
+  line-height: 1.4;
+  margin: 7px 0 10px;
+}
+.reader-analysis p + p {
+  margin-top: 10px;
+}
+.reader-analysis ul {
+  padding-inline-start: 20px;
+}
+.reader-analysis li + li {
+  margin-top: 8px;
+}
+.reader-analysis summary {
+  cursor: pointer;
+  font-size: 12px;
+  margin-block: 10px;
+}
+.reader-analysis a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.reader-analysis__note {
+  margin-top: 18px;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--line-2);
+}
+.reader-analysis__note > a {
+  font-size: 12px;
+}
+.reader-analysis__note > p {
+  margin-top: 8px;
+  white-space: pre-line;
+}
+.reader-analysis__note small {
+  display: block;
+  margin-top: 10px;
+}
+.reader-analysis__sources {
+  border-top: 1px solid var(--line-2);
+  padding-top: 18px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.reader-analysis__sources h3 {
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.reader-analysis__sources ul {
+  margin-block: 10px;
+}
+.study-section-heading .study-analyze-passage {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-inline-start: 10px;
+  padding: 3px 7px;
+  font: 500 11px/1.5 var(--font-sans, sans-serif);
+  color: var(--muted);
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  background: transparent;
+  vertical-align: middle;
+}
+.study-section-heading .study-analyze-passage:hover {
+  color: var(--ink);
+  border-color: currentColor;
+}

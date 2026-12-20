@@ -39,6 +39,38 @@ The complete text (66 books, 1,189 chapters, 31,102 verses) is bundled in `resou
 
 On **Names**, expand a name’s references and select a verse to open its full KJV chapter in a modal. The selected verse is highlighted and scrolled into view. Close with Escape or the Close button to return to the names list, or choose **Open in Bible reader** to continue reading.
 
+## Passage analysis
+
+Select **Analysis** beside any passage heading, open the **Analysis** study tab,
+or select Scripture and choose **Analysis** from its toolbar. The pane answers
+who wrote the book, who its audience was, what the passage conveys, when and
+where it takes place, and why it matters in context. A passage selector and
+previous/next controls follow the reader's section boundaries. Continuous
+chapters use their own references; selected verse ranges can also be analyzed.
+
+All 66 books and 1,189 chapters have bundled context and passage commentary.
+Book-wide information is labeled separately from more specific narrative
+settings. Uncertain authorship, dates, and locations are qualified; locations
+mentioned in a passage are not automatically described as the scene of events.
+Event settings are distinguished from composition dates. Scripture references,
+commentary ranges, and source links remain visible.
+
+The public-domain **Matthew Henry Concise Commentary**, digitized by CCEL,
+supplies 4,051 indexed explanations and outlines. Its historical Christian
+interpretation and wording are retained. Original editorial book summaries and
+narrative settings supplement it. Six source range-label corrections are
+documented; the source's missing Matthew 13:36–43 explanation is supplied as a
+separately labeled original editorial note. See
+[attribution and indexing notes](public/licenses/passage-analysis.txt).
+
+`GET /bible/analysis?book=john&chapter=3&start=1&end=21` loads only overlapping
+notes. No API key, database migration, or runtime external service is needed.
+Invalid references return 404. The pane supports loading, retry, and stale-request
+protection. Source data and its reproducible importer live in
+`resources/bible/analysis/` and `scripts/import-passage-analysis.py`.
+
+Focused validation: `PORT=3357 node ace test unit functional browser --files=passage_analysis`.
+
 ## Online Bible resources
 
 In **Bible**, select **Interlinear** (the languages icon) for original-language study, or **Online resources** (the library icon) for comparison and commentary. The official [`free-use-bible-api`](https://bible.helloao.org/docs/sdks/javascript.html) JavaScript/TypeScript SDK powers three chapter-aware tools:
@@ -145,6 +177,35 @@ Open **Threads** in the reader toolbar or study pane. The chapter diagram draws 
 Connected passages show KJV previews, votes, and chapter links that retain your reading translation and keep Threads open. A verse missing from that translation has an explicit notice; the chapter still opens. Threads direction and selected verse are stored in the URL for refresh and back navigation. **Show in Graph** opens the larger cross-reference visualization. On phones, use the Threads button or study tab to open the pane, and Bible to return to reading.
 
 `/bible/threads` returns only chapter-level book counts and 20 selected-verse previews at a time. The full graph stays on the server. Loading, empty, failure/retry, and pagination states are provided. Threads is adapted to this app’s reader from the linked project’s interaction model; its MIT notice is retained at `/licenses/trekhleb-bible-cross-references.txt`. OpenBible data remains attributed under CC BY 4.0.
+
+## 3D Bible atlas
+
+Open **Study atlas → 3D atlas**, select **Map selected scripture** in the reader, or visit
+`/atlas-3d/?ref=Luke%202%3A4-7`. The passage map frames indexed locations, links place
+names in the KJV preview and restores the selected verse range and reader translation.
+Expand the passage to see all verses and commentary. A reference with no indexed places
+keeps a regional view. Select **Explore all places** to browse freely, then use the
+Atlas menu to resume the passage. On phones, tap or drag the panel handle to resize it.
+
+- **Map layers** adjusts relief, switches to top-down view, shows modern geography and
+  compares two historical periods without moving the camera. Use **Places** to find
+  locally saved places. Notes and bookmarks live only in this browser's local storage.
+- **Journeys** offers 12 illustrative routes and 149 guided stops. Follow a route,
+  play it automatically, or listen to a stop using browser speech synthesis when available.
+  **Measure** samples terrain along straight segments. Walking hours assume 4 km/h,
+  without allowing for slopes, detours, water or rest.
+- Open Jerusalem and expand **Jerusalem through time** to rotate six schematic models.
+  The scenes illustrate changes in the biblical narrative and historical record.
+  Their architecture, placement and proportions are conjectural.
+- **Study links** include original names from tagged KJV verses. Profiles only connect
+  to events and people when a single nearby catalog entry matches the name.
+  Coordinates and historical outlines are approximate. Modern lines come from
+  [Natural Earth](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/).
+  Rebuild them with `node scripts/import-atlas-modern.mjs`.
+- Run `PORT=3379 node ace test functional browser --files=atlas_3d`. After refreshing
+  the place registry, review the journey order against `public/atlas-3d/data/stops.json`.
+  See [source and distribution notes](public/licenses/atlas-3d.txt) before publishing.
+  Redistribution permission for the underlying Anselm adaptation remains unconfirmed.
 
 ## Study atlas: dictionary, people, maps, and timelines
 

@@ -178,3 +178,17 @@ test('passage sections preserve every verse and respect gaps and paragraph start
   assert.deepEqual(passageSections([1, 2, 3], []), [[1, 2, 3]])
   assert.deepEqual(passageSections([], [1]), [])
 })
+
+test('reader tab settings support older backups and reject unknown tab identifiers', ({
+  assert,
+}) => {
+  const legacy = JSON.parse(JSON.stringify(emptyStudy()))
+  delete legacy.preferences.hiddenTabs
+  assert.deepEqual(parseStudyBackup(legacy).preferences.hiddenTabs, [])
+  const data = emptyStudy()
+  data.preferences.hiddenTabs = ['sermons', 'analysis']
+  assert.deepEqual(parseStudyBackup(data).preferences.hiddenTabs, ['sermons', 'analysis'])
+  const malformed = JSON.parse(JSON.stringify(data))
+  malformed.preferences.hiddenTabs = ['unknown']
+  assert.throws(() => parseStudyBackup(malformed))
+})

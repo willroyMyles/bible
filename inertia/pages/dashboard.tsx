@@ -601,7 +601,7 @@ export default function Dashboard({ library }: { library: DashboardLibrary }) {
                     {books.map((book) => (
                       <tr key={book.id}>
                         <th scope="row">
-                          <Link href={passageUrl(book.id, 1, 'kjv')}>{book.name}</Link>
+                          <Link href={`/bible?book=${book.id}&chapter=1`}>{book.name}</Link>
                         </th>
                         <td>
                           {book.visited} / {book.chapters}

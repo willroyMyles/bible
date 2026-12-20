@@ -20,6 +20,7 @@ export default defineConfig({
   },
 
   server: {
+    allowedHosts: ['all', 'willroy-bible.loca.lt'],
     watch: {
       ignored: ['**/storage/**', '**/tmp/**'],
     },

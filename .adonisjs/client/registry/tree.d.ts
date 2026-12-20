@@ -9,6 +9,7 @@ export interface ApiDefinition {
     reference: typeof routes['bible.reference']
     threads: typeof routes['bible.threads']
     chapter: typeof routes['bible.chapter']
+    analysis: typeof routes['bible.analysis']
     resources: {
       catalog: typeof routes['bible.resources.catalog']
       chapter: typeof routes['bible.resources.chapter']
@@ -41,6 +42,8 @@ export interface ApiDefinition {
   }
   atlas: {
     index: typeof routes['atlas.index']
+    passage: typeof routes['atlas.passage']
+    profile: typeof routes['atlas.profile']
     show: typeof routes['atlas.show']
   }
   familyTree: {

@@ -86,6 +86,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/bible_controller').default['chapter']>>>
     }
   }
+  'bible.analysis': {
+    methods: ["GET","HEAD"]
+    pattern: '/bible/analysis'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/bible_controller').default['analysis']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/bible_controller').default['analysis']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/bible_controller').default['analysis']>>>
+    }
+  }
   'bible.resources.catalog': {
     methods: ["GET","HEAD"]
     pattern: '/bible/resources/catalog'
@@ -279,6 +292,32 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/atlas_controller').default['index']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/atlas_controller').default['index']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/atlas_controller').default['index']>>>
+    }
+  }
+  'atlas.passage': {
+    methods: ["GET","HEAD"]
+    pattern: '/atlas/map/passage'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/atlas_controller').default['passage']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/atlas_controller').default['passage']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/atlas_controller').default['passage']>>>
+    }
+  }
+  'atlas.profile': {
+    methods: ["GET","HEAD"]
+    pattern: '/atlas/map/place/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/atlas_controller').default['profile']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/atlas_controller').default['profile']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/atlas_controller').default['profile']>>>
     }
   }
   'atlas.show': {

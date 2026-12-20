@@ -1,3 +1,4 @@
+import ReaderPanelSettings from '~/components/reader_panel_settings'
 import Page from '~/components/page'
 import { type ReactNode } from 'react'
 import NavLink, { type NavItem } from '~/components/nav_link'
@@ -34,7 +35,10 @@ export default function SettingsLayout({ children }: { children: ReactNode }) {
             </NavLink>
           ))}
         </nav>
-        <div className="sidebar-layout__content panel">{children}</div>
+        <div className="sidebar-layout__content panel">
+          <ReaderPanelSettings />
+          {children}
+        </div>
       </div>
     </Page>
   )

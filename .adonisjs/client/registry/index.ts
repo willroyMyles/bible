@@ -44,6 +44,12 @@ const routes = {
     tokens: [[0,"bible"],[0,"chapter"]],
     types: placeholder as Registry['bible.chapter']['types'],
   },
+  'bible.analysis': {
+    methods: ["GET","HEAD"],
+    pattern: '/bible/analysis',
+    tokens: [[0,"bible"],[0,"analysis"]],
+    types: placeholder as Registry['bible.analysis']['types'],
+  },
   'bible.resources.catalog': {
     methods: ["GET","HEAD"],
     pattern: '/bible/resources/catalog',
@@ -133,6 +139,18 @@ const routes = {
     pattern: '/atlas',
     tokens: [[0,"atlas"]],
     types: placeholder as Registry['atlas.index']['types'],
+  },
+  'atlas.passage': {
+    methods: ["GET","HEAD"],
+    pattern: '/atlas/map/passage',
+    tokens: [[0,"atlas"],[0,"map"],[0,"passage"]],
+    types: placeholder as Registry['atlas.passage']['types'],
+  },
+  'atlas.profile': {
+    methods: ["GET","HEAD"],
+    pattern: '/atlas/map/place/:id',
+    tokens: [[0,"atlas"],[0,"map"],[0,"place"],[1,"id"]],
+    types: placeholder as Registry['atlas.profile']['types'],
   },
   'atlas.show': {
     methods: ["GET","HEAD"],

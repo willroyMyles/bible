@@ -37,7 +37,7 @@ export const readerThemes = [
   { id: 'paper', name: 'Paper', background: '#f8f4ee', text: '#2c2820' },
   { id: 'deep-ink', name: 'Deep ink', background: '#14110e', text: '#e8e1d2' },
   { id: 'clean', name: 'Clean', background: '#ffffff', text: '#141418' },
-  { id: 'slate', name: 'Slate', background: '#1a1a1a', text: '#e8e8e8' },
+  { id: 'slate', name: 'Slate', background: '#333333', text: '#e8e8e8' },
   { id: 'warm-dark', name: 'Warm dark', background: '#201a14', text: '#f0e4ce' },
   { id: 'dyslexia-light', name: 'Dyslexia light', background: '#fff8f0', text: '#1a1a1a' },
   { id: 'dyslexia-dark', name: 'Dyslexia dark', background: '#1a1a2e', text: '#fffacd' },
@@ -49,6 +49,17 @@ export const readerThemes = [
   },
   { id: 'high-contrast-dark', name: 'High contrast dark', background: '#000000', text: '#ffffff' },
 ]
+export const readerPanelTabs = [
+  { id: 'analysis', label: 'Analysis' },
+  { id: 'explainer', label: 'Explainer' },
+  { id: 'threads', label: 'Threads' },
+  { id: 'interlinear', label: 'Interlinear' },
+  { id: 'resources', label: 'Online resources' },
+  { id: 'sermons', label: 'Sermon notes' },
+  { id: 'qa', label: 'Q&A' },
+  { id: 'annotations', label: 'Annotations' },
+] as const
+export type ReaderPanelTab = (typeof readerPanelTabs)[number]['id']
 export type ReaderPreferences = {
   mode: 'verse' | 'fluid' | 'passage'
   numbers: 'superscript' | 'margin' | 'hidden'
@@ -67,6 +78,7 @@ export type ReaderPreferences = {
   barColor: string
   autoMark: boolean
   continuous: boolean
+  hiddenTabs: ReaderPanelTab[]
 }
 export const defaultPreferences: ReaderPreferences = {
   mode: 'verse',
@@ -86,6 +98,7 @@ export const defaultPreferences: ReaderPreferences = {
   barColor: '#e6b84a',
   autoMark: false,
   continuous: false,
+  hiddenTabs: [],
 }
 export type Annotation = {
   id: string
@@ -199,7 +212,12 @@ export function parseStudyBackup(value: unknown): StudyData {
   const date = (v: unknown) => str(v, 40) && Number.isFinite(Date.parse(v))
   const list = (v: unknown, max: number): v is unknown[] => Array.isArray(v) && v.length <= max
   if (!obj(value) || value.schema !== 1 || !obj(value.preferences)) return fail()
-  const p = value.preferences
+  const p: Record<string, unknown> = { hiddenTabs: [], ...value.preferences }
+  if (
+    !list(p.hiddenTabs, readerPanelTabs.length) ||
+    !p.hiddenTabs.every((id) => readerPanelTabs.some((tab) => tab.id === id))
+  )
+    return fail()
   for (const [key, options] of Object.entries({
     mode: ['verse', 'fluid', 'passage'],
     numbers: ['superscript', 'margin', 'hidden'],

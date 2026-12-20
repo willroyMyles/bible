@@ -28,7 +28,7 @@ test('Q&A selection saves a question, multiple answers, verse markers and restor
   await page.evaluate(scriptureSelection(17, 35, 16, 4))
   const actions = page.getByRole('group', { name: 'Selected scripture actions' })
   await actions.waitFor()
-  assert.equal(await actions.getByRole('button').count(), 5)
+  assert.equal(await actions.getByRole('button').count(), 7)
   await page.screenshot({ path: 'tmp/qa-selection-popup.png', fullPage: false })
   await actions.getByRole('button', { name: 'Ask a question about selected scripture' }).click()
   const pane = page.getByRole('tabpanel', { name: 'Q&A', exact: true })
@@ -196,7 +196,11 @@ test('reader toolbar stays visible while save status and chapter heading scroll'
     window.scrollTo(0, reader.getBoundingClientRect().top + window.scrollY + 450);
   })()`)
   const mobile = await positions()
-  assert.closeTo(mobile.toolbar, 0, 1)
+  // The global workspace header remains above the sticky reader toolbar on mobile.
+  const headerBottom = await page.evaluate<number>(
+    "document.querySelector('.header--bar').getBoundingClientRect().bottom"
+  )
+  assert.closeTo(mobile.toolbar, headerBottom, 1)
   assert.isBelow(mobile.title, 0)
   assert.isBelow(mobile.status, 0)
   assert.isTrue(

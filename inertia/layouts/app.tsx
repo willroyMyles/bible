@@ -17,7 +17,6 @@ import {
   Settings,
   PanelLeftClose,
   PanelLeftOpen,
-  CircleUserRound,
   LogIn,
   LogOut,
 } from 'lucide-react'
@@ -136,14 +135,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <div className="app-sidebar__footer">
             {account ? (
               <>
-                <NavLink
-                  route="settings.account"
-                  title={account.name || account.email}
-                  className="sidebar-layout__item"
-                >
-                  <CircleUserRound size={14} />
-                  <span className="app-sidebar__text">Account</span>
-                </NavLink>
                 <button
                   className="sidebar-layout__item"
                   title="Sign out"

@@ -4,9 +4,21 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { readChapter, readReference } from '#services/bible_reader'
 import { passageEntries } from '#services/study_atlas'
 import { readTranslation } from '#services/reader_translations'
+import { readPassageAnalysis } from '#services/passage_analysis'
 
 export default class BibleController {
-  async index({ request, response, inertia }: HttpContext) {
+  async analysis({ request, response }: HttpContext) {
+    const result = readPassageAnalysis(
+      request.input('book'),
+      request.input('chapter'),
+      request.input('start'),
+      request.input('end')
+    )
+    if (!result) return response.notFound({ message: 'That passage could not be found.' })
+    return response.ok(result)
+  }
+
+  async index({ request, response, inertia, session }: HttpContext) {
     const selection =
       request.input('reference') !== undefined
         ? readReference(request.input('reference'))
@@ -17,10 +29,11 @@ export default class BibleController {
     const chapter = await readTranslation(
       selection.selectedBook.id,
       String(selection.chapter),
-      request.input('translation', 'kjv')
+      request.input('translation', session.get('reader.translation', 'kjv'))
     )
     if (!chapter)
       return response.notFound({ message: 'That Bible translation could not be found.' })
+    session.put('reader.translation', chapter.translation)
     const first = 'verse' in selection ? selection.verse : request.input('verse')
     const last = 'endVerse' in selection ? selection.endVerse : request.input('endVerse', first)
     if (

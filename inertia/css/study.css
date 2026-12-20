@@ -633,6 +633,7 @@
   font-weight: 500;
 }
 .study-selection-popup {
+  max-width: calc(100vw - 16px);
   position: fixed;
   z-index: 80;
   display: flex;
@@ -883,6 +884,16 @@
   margin-top: 32px;
 }
 @media (min-width: 1201px) {
+  .study-tools-pane[data-collapsed='false'] .study-tools-tabs {
+    gap: 2px;
+  }
+  .study-reader-shell .study-tools-pane[data-collapsed='false'] .study-tools-tabs button {
+    width: 30px;
+    padding-inline: 4px;
+  }
+  .study-tools-tabs svg {
+    flex-shrink: 0;
+  }
   .bible-books__header,
   .study-tools-pane[data-collapsed='false'] .study-tools-header {
     height: var(--study-pane-header-height, 94px);
@@ -1062,4 +1073,12 @@
   .reader-settings-modal__header h2 {
     font-size: 24px;
   }
+}
+
+.study-reader-shell--no-tools {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.study-tools-pane[hidden] {
+  display: none;
 }

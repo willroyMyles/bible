@@ -82,7 +82,12 @@ test('account journey: signup, profile, validation, password, logout, recovery, 
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await page.waitForURL(/dashboard$/)
-  await nav.getByRole('link', { name: 'Account', exact: true }).click()
+  assert.equal(await nav.getByRole('link', { name: 'Account', exact: true }).count(), 0)
+  await nav.getByRole('link', { name: 'Settings', exact: true }).click()
+  await page
+    .getByRole('navigation', { name: 'Settings', exact: true })
+    .getByRole('link', { name: 'Account', exact: true })
+    .click()
   await page.getByRole('heading', { name: 'Your account', exact: true }).waitFor()
   const recovery = page.getByRole('region', { name: 'Account recovery' })
   await recovery.getByLabel('Current password', { exact: true }).fill(password)

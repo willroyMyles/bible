@@ -1,3 +1,4 @@
+import { mapPassage, mapProfile } from '#services/atlas_study'
 import type { HttpContext } from '@adonisjs/core/http'
 import { openBiblePlaces } from '../data/openbible_geocoding.js'
 import {
@@ -16,6 +17,14 @@ import {
 } from '#services/study_atlas'
 
 export default class AtlasController {
+  async passage({ request, response }: HttpContext) {
+    const data = mapPassage(request.input('ref'), request.input('translation'))
+    return data ? response.ok(data) : response.notFound({ message: 'Unknown passage.' })
+  }
+  async profile({ params, response }: HttpContext) {
+    const data = mapProfile(params.id)
+    return data ? response.ok(data) : response.notFound({ message: 'Unknown place.' })
+  }
   async index({ request, response, inertia }: HttpContext) {
     const rawContext = request.input('passage')
     const context = atlasContext(rawContext)
