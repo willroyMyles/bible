@@ -1,3 +1,5 @@
+import { json } from './study.js'
+
 // Keep the atlas's east-west units and origin. Web Mercator stretches north-south
 // distances with latitude, so project the overlays and camera into the same space.
 const rad = Math.PI / 180
@@ -13,6 +15,29 @@ export function worldMap(canvas, lon0, lat0, cos, refresh) {
   const ctx = canvas.getContext('2d')
   const tiles = new Map()
   const error = document.getElementById('tileError')
+  const streets = document.getElementById('streets')
+  const credit = document.getElementById('tileCredit')
+  let geography
+  let failedGeography = false
+
+  async function loadGeography() {
+    failedGeography = false
+    try {
+      const { size, land, lakes } = await json('data/world.json')
+      geography = { size, land: new Path2D(land), lakes: new Path2D(lakes) }
+    } catch {
+      failedGeography = true
+    }
+    invalidate()
+    refresh()
+  }
+
+  streets.onchange = () => {
+    invalidate()
+    refresh()
+  }
+  loadGeography()
+
   let timer
   let settled = false
   let previousView = ''
@@ -52,6 +77,27 @@ export function worldMap(canvas, lon0, lat0, cos, refresh) {
     const frame = [left, top, scale, canvas.width, canvas.height].join('/')
     if (frame === drawn) return
     drawn = frame
+    credit.hidden = !streets.checked
+    canvas.classList.toggle('streets', streets.checked)
+    if (!streets.checked) {
+      error.hidden = !failedGeography
+      if (geography) {
+        // Use the same world extent as the street tiles, so changing layers
+        // leaves every marker at the same point on the coastline.
+        const ratio = canvas.width / w
+        const unit = (scale / geography.size) * ratio
+        ctx.save()
+        ctx.fillStyle = '#b5d7df'
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+        ctx.setTransform(unit, 0, 0, unit, left * ratio, top * ratio)
+        ctx.fillStyle = '#f7f3e9'
+        ctx.fill(geography.land, 'evenodd')
+        ctx.fillStyle = '#b5d7df'
+        ctx.fill(geography.lakes, 'evenodd')
+        ctx.restore()
+      } else ctx.clearRect(0, 0, canvas.width, canvas.height)
+      return
+    }
     const zoom = Math.min(18, Math.max(0, Math.round(Math.log2(scale / 256))))
     const count = 2 ** zoom
     const size = scale / count
@@ -111,6 +157,11 @@ export function worldMap(canvas, lon0, lat0, cos, refresh) {
   }
 
   document.getElementById('retryTiles').onclick = () => {
+    if (!streets.checked) {
+      error.hidden = true
+      loadGeography()
+      return
+    }
     for (const [key, { image }] of tiles) {
       if (image.complete && !image.naturalWidth) tiles.delete(key)
     }

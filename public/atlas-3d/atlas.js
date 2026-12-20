@@ -434,7 +434,8 @@ import { worldMap } from './world.js'
     cam.yaw = world ? 0 : VIEWS.holy.yaw
     cam.pitch = world || $('overhead').checked ? Math.PI / 2 : 0.68
     clampCam(cam)
-    $('world').hidden = $('tileCredit').hidden = $('worldInfo').hidden = !world
+    $('world').hidden = $('worldOptions').hidden = !world
+    $('tileCredit').hidden = !world || !$('streets').checked
     $('terrainOptions').hidden = world
     $('tileError').hidden = true
     $('mapName').textContent = world ? 'Modern map' : '3D terrain'
@@ -592,8 +593,10 @@ import { worldMap } from './world.js'
       setMode('era')
       setYear(passageYear)
     }
-    cam.yaw = -0.2
-    if (!$('overhead').checked) cam.pitch = 0.84
+    if (!world) {
+      cam.yaw = -0.2
+      if (!$('overhead').checked) cam.pitch = 0.84
+    }
     document.body.classList.add('passage-mode')
     focusPlaces = passageCard(
       passage,
@@ -1094,6 +1097,7 @@ import { worldMap } from './world.js'
     var meas = measuring(),
       jst = journey ? jStops(journey) : null,
       cur = jst && fol >= 0 ? jst[fol] : null
+    const simple = world && !$('streets').checked
     marks.classList.toggle('journey', !!journey)
     /* on a journey each stop carries its number, or its numbers where the road comes back through it (Paul, 2026-12-19:
        "some way to show exactly what the order was"); while the line is still being drawn, only the stops it has reached */
@@ -1190,6 +1194,14 @@ import { worldMap } from './world.js'
       p.el.classList.toggle('hid', hd)
       if (!p.sn || hd) {
         p.el.style.transform = tf + (p.el.classList.contains('left') ? ' translateX(-100%)' : '')
+        return
+      }
+      if (simple && !focusPlaces && !p.star && !onWay(p) && p !== chosen) {
+        // Areas only have a name, not a pin. Avoid invisible click targets.
+        if (p.category === 'Region' || p.category === 'Geographic') p.el.classList.add('hid')
+        p.el.classList.remove('lab', 'left')
+        p.el.classList.add('small')
+        p.el.style.transform = tf
         return
       }
       if (focusPlaces && (p.category === 'Region' || p.category === 'Geographic')) {
@@ -1435,15 +1447,21 @@ import { worldMap } from './world.js'
     c.lineJoin = 'round'
     c.lineCap = 'round'
     c.setLineDash([])
-    if (!world)
+    if (!world || !$('streets').checked)
       RIVERS.forEach(function (r) {
-        if (!r.big && cam.s > 4.5) return
+        if (!r.big && (world || cam.s > 4.5)) return
         var wdt = (r.big ? 3.4 : 2.1) * Math.min(1.5, Math.max(0.75, 1.15 / Math.pow(cam.s, 0.22)))
         c.beginPath()
         for (var i = 0; i < r.w.length; i += 2) {
           var p = toScreen(r.w[i], (Math.max(0, r.hk[i >> 1]) * ex) / KM, r.w[i + 1])
           if (i) c.lineTo(p[0], p[1])
           else c.moveTo(p[0], p[1])
+        }
+        if (world) {
+          c.lineWidth = Math.min(2.5, wdt * 0.6)
+          c.strokeStyle = '#9dc9d6'
+          c.stroke()
+          return
         }
         c.lineWidth = wdt + 2
         c.strokeStyle = 'rgba(40,70,84,.28)'

@@ -187,10 +187,13 @@ Expand the passage to see all verses and commentary. A reference with no indexed
 keeps a regional view. Select **Explore all places** to browse freely, then use the
 Atlas menu to resume the passage. On phones, tap or drag the panel handle to resize it.
 
-- **Modern map** opens by default with biblical places and journeys over present-day
-  [OpenStreetMap](https://www.openstreetmap.org/copyright) geography. Tiles require
-  a connection. Hollow markers show proposed locations. Dashed territorial outlines
-  reflect the selected historical period. Printing uses the local atlas artwork.
+- **Modern map** shows biblical places and journeys over locally bundled
+  [Natural Earth](https://www.naturalearthdata.com/downloads/10m-physical-vectors/)
+  coastlines and lakes. Select a point to see its name and passages. Hollow markers
+  show proposed locations. Printing uses the local atlas artwork.
+- Enable **Show streets and modern labels** in **Map layers** for the detailed
+  [OpenStreetMap](https://www.openstreetmap.org/copyright) background, which needs
+  a connection. The default view makes no external tile requests.
 - **Map layers** switches to **3D terrain** on WebGL 2 devices, with relief, top-down
   view and optional modern geography. Both maps support comparing two historical
   periods without moving the camera. Use **Places** to find

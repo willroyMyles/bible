@@ -142,6 +142,12 @@ test('modern atlas keeps Jerusalem on the right tile through zoom, tile failure 
   const page = await browserContext.visit('/atlas-3d/')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 1280, height: 800 })
+  await page.getByRole('button', { name: 'Map layers' }).click()
+  const streets = page.getByLabel('Show streets and modern labels')
+  assert.isFalse(await streets.isChecked())
+  assert.isFalse(await page.locator('#tileCredit').isVisible())
+  await streets.check()
+  await page.keyboard.press('Escape')
   await page.locator('#tileCredit').waitFor()
   await page.locator('#tileError').waitFor()
   const pin = page.locator('.mk[aria-label="Jerusalem"] i')
@@ -167,4 +173,35 @@ test('modern atlas keeps Jerusalem on the right tile through zoom, tile failure 
   assert.closeTo(after.y + after.height / 2, 391.4, 1)
   await pin.click()
   await page.locator('#sheetBody').getByText('Bookmark & personal note').waitFor()
+})
+
+test('passage pins stay north-up on the simple map without requesting street tiles', async ({
+  browserContext,
+  assert,
+}) => {
+  let requests = 0
+  await browserContext.route('https://tile.openstreetmap.org/**', (route) => {
+    requests++
+    return route.abort()
+  })
+  const page = await browserContext.visit('/atlas-3d/?ref=Luke%202%3A4-7')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('.mk.match[aria-label="Nazareth"]').waitFor()
+  for (const width of [1360, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    // Nazareth and Bethlehem are nearly on the same meridian. Their horizontal
+    // separation is about 8% of the vertical separation on Web Mercator.
+    await page.waitForFunction(`() => {
+      const pin = name => document.querySelector('.mk.match[aria-label="' + name + '"] i').getBoundingClientRect()
+      const a = pin('Nazareth'), b = pin('Bethlehem')
+      const map = document.querySelector('#world')
+      const ctx = map.getContext('2d')
+      const w = map.width / innerWidth
+      const sea = ctx.getImageData(5, 5, 1, 1).data
+      const land = ctx.getImageData(a.x * w, a.y * w, 1, 1).data
+      return b.y - a.y > 200 && Math.abs((a.x - b.x)/(b.y - a.y) - 0.081) < 0.003 &&
+        sea[2] > sea[0] && land[0] > land[2]
+    }`)
+  }
+  assert.equal(requests, 0)
 })

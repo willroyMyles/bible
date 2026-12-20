@@ -90,10 +90,12 @@
         <button id="worldMap" aria-pressed="true">Modern map</button>
         <button id="terrainMap" aria-pressed="false">3D terrain</button>
       </div>
-      <small id="worldInfo"
-        >Red markers show biblical places on today’s map. Dashed outlines show historical
-        territories.</small
-      >
+      <div id="worldOptions">
+        <label><input type="checkbox" id="streets" /> Show streets and modern labels</label>
+        <small id="worldInfo"
+          >Red markers show biblical places. Dashed outlines show historical territories.</small
+        >
+      </div>
       <div id="terrainOptions" hidden>
         <label><input type="checkbox" id="overhead" /> Top-down view</label>
         <label
@@ -131,13 +133,14 @@
     <canvas id="world" aria-hidden="true"></canvas>
     <a
       id="tileCredit"
+      hidden
       href="https://www.openstreetmap.org/copyright"
       target="_blank"
       rel="noreferrer"
       >© OpenStreetMap contributors</a
     >
     <div id="tileError" role="status" hidden>
-      Some map tiles could not load. <button id="retryTiles">Retry</button>
+      The map background could not fully load. <button id="retryTiles">Retry</button>
     </div>
     <canvas id="paths"></canvas>
     <div id="lands" class="kp"></div>
