@@ -16,5 +16,6 @@ export const controllers = {
   Names: () => import('#controllers/names_controller'),
   References: () => import('#controllers/references_controller'),
   Search: () => import('#controllers/search_controller'),
+  StudyCopies: () => import('#controllers/study_copies_controller'),
   StudyPlans: () => import('#controllers/study_plans_controller'),
 }

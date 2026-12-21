@@ -1,35 +1,55 @@
 import { Head } from '@inertiajs/react'
 import { Link } from '@adonisjs/inertia/react'
 import { ArrowRight, BookOpen } from 'lucide-react'
+import { useStudy } from '~/hooks/use_study'
+import { passageLabel } from '../../shared/reader_study.js'
 import MarketingLayout from '~/layouts/marketing'
 
-export default function Home() {
+import PassageSearch, { type PassageBook } from '~/components/passage_search'
+
+export default function Home({ books }: { books: PassageBook[] }) {
+  const { data } = useStudy()
+  const last = data.history[0]
   return (
     <>
       <Head title="Explore the Bible">
         <meta
           name="description"
-          content="Explore the people, places, and names of the Bible. Search the names library, follow Scripture references, and discover sourced name meanings."
+          content="Read Scripture, explore the people and places of the Bible, and keep your study notes together."
         />
       </Head>
       <div className="bible-home">
         <section className="bible-hero" aria-labelledby="home-title">
           <div className="bible-hero__intro">
-            <p className="bible-eyebrow">A companion for your study</p>
-            <h1 id="home-title">Every name has a place in Scripture.</h1>
+            <h1 id="home-title">Read the Bible in context.</h1>
             <p className="bible-hero__description">
-              Get to know the people and places of the Bible. Explore names, discover their
-              meanings, and follow the references back to Scripture.
+              Follow a passage through Scripture, explore its people and places, and keep your notes
+              alongside the text.
             </p>
-            <Link route="names.index" className="btn btn--primary bible-hero__cta">
-              Explore the names library <ArrowRight size={17} aria-hidden="true" />
+            <div className="home-passage">
+              <PassageSearch books={books} translation={last?.translation ?? 'kjv'} />
+            </div>
+            <Link route="bible.index" className="btn btn--primary bible-hero__cta">
+              {last
+                ? `Continue ${passageLabel(last.book, last.chapter, last.verse, last.endVerse)} · ${last.translation.toUpperCase()}`
+                : 'Read the Bible'}{' '}
+              <ArrowRight size={17} aria-hidden="true" />
             </Link>
+            <p style={{ marginTop: 20 }}>
+              <Link route="studyPlans.index" className="il">
+                Explore study plans
+              </Link>
+            </p>
           </div>
 
           <aside className="bible-preview" aria-label="A preview of the names library">
             <div className="bible-preview__heading">
               <BookOpen size={22} strokeWidth={1.5} aria-hidden="true" />
-              <span>The names library</span>
+              <span>
+                <Link route="names.index" className="il">
+                  Explore the names library
+                </Link>
+              </span>
             </div>
             <p className="bible-preview__caption">A few names to begin with</p>
             <dl className="bible-preview__entries">

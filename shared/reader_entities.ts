@@ -22,7 +22,11 @@ export function readerEntityMatches(text: string, entries: ReaderAtlasEntry[], v
   )) {
     if (candidate.start < (matches.at(-1)?.end ?? 0)) continue
     const specific = candidate.entries.filter((entry) => entry.verses.includes(verse))
-    matches.push({ ...candidate, entries: specific.length ? specific : candidate.entries })
+    const phrase = text.slice(candidate.start, candidate.end).toLowerCase()
+    const relevant = specific.length ? specific : candidate.entries
+    const exact = (entry: ReaderAtlasEntry) => entry.name.toLowerCase() === phrase
+    relevant.sort((a, b) => Number(exact(b)) - Number(exact(a)))
+    matches.push({ ...candidate, entries: relevant })
   }
   return matches
 }

@@ -1,4 +1,5 @@
 import './css/app.css'
+import { restoreTheme } from './lib/theme'
 import { client } from './client'
 import { createRoot } from 'react-dom/client'
 import { TuyauProvider } from '@adonisjs/inertia/react'
@@ -8,6 +9,11 @@ import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react'
 const appName = import.meta.env.VITE_APP_NAME || 'Bible'
 
 createInertiaApp({
+  defaults: {
+    visitOptions: (_, options) => ({
+      headers: { ...options.headers, 'X-Bible-Entry': new URL(import.meta.url).pathname },
+    }),
+  },
   title: (title) => (title ? `${title} - ${appName}` : appName),
   resolve: async (name) => {
     const page = await resolvePageComponent(
@@ -17,6 +23,8 @@ createInertiaApp({
     return page.default
   },
   setup({ el, App, props }) {
+    const theme = restoreTheme()
+    if (props.initialPage.props.offline) props.initialPage.props.preferences = { theme }
     createRoot(el).render(
       <TuyauProvider client={client}>
         <App {...props} />

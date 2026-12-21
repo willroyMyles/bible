@@ -18,6 +18,23 @@ export const theographic: {
     'utf8'
   )
 )
+// Retain source cautions in reader-facing language. The original issue ledger
+// and identifiers remain in the imported data for maintainers.
+const readerCautions: Record<string, string> = {
+  'DQ-0014':
+    'Some alternate names are common words. Use the surrounding passage to identify who is meant.',
+  'DQ-0010': 'The source may mix up people with similar names. Check the passage for context.',
+  'DQ-0017': 'This place name includes a description to distinguish it from other places.',
+  'DQ-0018': 'The source may list this place more than once.',
+  'DQ-0016': 'The source gives only a partial location for this place.',
+}
+for (const entry of [...theographic.entities, ...theographic.events]) {
+  if (entry.warnings)
+    entry.warnings = entry.warnings.map(
+      (warning) => readerCautions[warning.split(':')[0]] ?? warning.replace(/^DQ-\d+:\s*/, '')
+    )
+}
+
 export const theographicSources: AtlasSource[] = [
   {
     id: 'theographic',

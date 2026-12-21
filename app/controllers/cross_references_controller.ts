@@ -17,7 +17,9 @@ export default class CrossReferencesController {
           request.input('verse'),
           request.input('book'),
           request.input('page'),
-          request.input('chapter')
+          request.input('chapter'),
+          request.input('direction'),
+          request.input('votes')
         )
       )
     }
@@ -41,7 +43,9 @@ export default class CrossReferencesController {
       request.input('book'),
       request.input('chapter'),
       request.input('target'),
-      request.input('page')
+      request.input('page'),
+      request.input('direction'),
+      request.input('votes')
     )
   }
 

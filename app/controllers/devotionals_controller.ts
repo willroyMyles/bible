@@ -1,3 +1,4 @@
+import { validReferences } from '#services/bible_reader'
 import type { HttpContext } from '@adonisjs/core/http'
 import {
   devotionalSettings,
@@ -9,7 +10,11 @@ import {
 
 export default class DevotionalsController {
   async index({ request, inertia }: HttpContext) {
-    return inertia.render('devotionals', await listDevotionals(request.qs()))
+    const data = await listDevotionals(request.qs())
+    return inertia.render('devotionals', {
+      ...data,
+      references: validReferences(data.devotionals.flatMap((entry) => entry.scripture)),
+    })
   }
 
   async settings({ inertia }: HttpContext) {
@@ -45,6 +50,11 @@ export default class DevotionalsController {
         'error',
         error instanceof Error ? error.message : 'The import failed. Please try again.'
       )
+    }
+    const filters = request.input('libraryFilters')
+    if (typeof filters === 'string') {
+      const query = new URLSearchParams(filters)
+      return response.redirect().toPath(`/devotionals?${query}`)
     }
     return response.redirect().toRoute('settings.index')
   }

@@ -51,7 +51,11 @@ test.group('Devotional library', (group) => {
     assert.notProperty(result.devotionals[0], 'source_metadata')
     assert.notProperty(result.devotionals[0], 'search_text')
     const literal = await listDevotionals({ search: '%hope%' })
-    const outsideDate = await listDevotionals({ search: 'hope', from: '2026-11-11' })
+    const outsideDate = await listDevotionals({
+      search: 'hope',
+      author: '900001',
+      from: '2026-11-11',
+    })
     assert.equal(literal.total, 0)
     assert.equal(outsideDate.total, 0)
     const changed = impactusPost()
@@ -102,6 +106,9 @@ test.group('Devotional library', (group) => {
     const saved = await db.from('devotional_settings').firstOrFail()
     assert.equal(saved.source_total, 101)
     assert.isNotNull(saved.archive_synced_at)
+    const library = await listDevotionals({})
+    assert.equal(library.lastSyncedAt, saved.last_synced_at)
+    assert.isFalse(library.syncing)
     assert.isNull(saved.last_error)
     assert.equal(saved.lock_until, 0)
   })

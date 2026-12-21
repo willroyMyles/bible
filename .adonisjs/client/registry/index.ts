@@ -14,6 +14,12 @@ const routes = {
     tokens: [[0,"/"]],
     types: placeholder as Registry['home']['types'],
   },
+  'downloads': {
+    methods: ["GET","HEAD"],
+    pattern: '/downloads',
+    tokens: [[0,"downloads"]],
+    types: placeholder as Registry['downloads']['types'],
+  },
   'dashboard': {
     methods: ["GET","HEAD"],
     pattern: '/dashboard',
@@ -73,6 +79,12 @@ const routes = {
     pattern: '/concordance/lookup',
     tokens: [[0,"concordance"],[0,"lookup"]],
     types: placeholder as Registry['concordance.lookup']['types'],
+  },
+  'concordance.verse': {
+    methods: ["GET","HEAD"],
+    pattern: '/concordance/verse',
+    tokens: [[0,"concordance"],[0,"verse"]],
+    types: placeholder as Registry['concordance.verse']['types'],
   },
   'studyNotes.index': {
     methods: ["GET","HEAD"],
@@ -241,6 +253,24 @@ const routes = {
     pattern: '/logout',
     tokens: [[0,"logout"]],
     types: placeholder as Registry['accounts.logout']['types'],
+  },
+  'study_copies.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/account/study-copy',
+    tokens: [[0,"account"],[0,"study-copy"]],
+    types: placeholder as Registry['study_copies.show']['types'],
+  },
+  'study_copies.update': {
+    methods: ["POST"],
+    pattern: '/account/study-copy',
+    tokens: [[0,"account"],[0,"study-copy"]],
+    types: placeholder as Registry['study_copies.update']['types'],
+  },
+  'study_copies.remove': {
+    methods: ["DELETE"],
+    pattern: '/account/study-copy',
+    tokens: [[0,"account"],[0,"study-copy"]],
+    types: placeholder as Registry['study_copies.remove']['types'],
   },
   'settings.account': {
     methods: ["GET","HEAD"],

@@ -21,12 +21,14 @@ declare module '@adonisjs/inertia/types' {
     'cross_references': ExtractProps<(typeof import('../../inertia/pages/cross_references.tsx'))['default']>
     'dashboard': ExtractProps<(typeof import('../../inertia/pages/dashboard.tsx'))['default']>
     'devotionals': ExtractProps<(typeof import('../../inertia/pages/devotionals.tsx'))['default']>
+    'downloads': ExtractProps<(typeof import('../../inertia/pages/downloads.tsx'))['default']>
     'errors/not_found': ExtractProps<(typeof import('../../inertia/pages/errors/not_found.tsx'))['default']>
     'errors/server_error': ExtractProps<(typeof import('../../inertia/pages/errors/server_error.tsx'))['default']>
     'family_tree': ExtractProps<(typeof import('../../inertia/pages/family_tree.tsx'))['default']>
     'home': ExtractProps<(typeof import('../../inertia/pages/home.tsx'))['default']>
     'name_entry': ExtractProps<(typeof import('../../inertia/pages/name_entry.tsx'))['default']>
     'names': ExtractProps<(typeof import('../../inertia/pages/names.tsx'))['default']>
+    'offline': ExtractProps<(typeof import('../../inertia/pages/offline.tsx'))['default']>
     'recovery': ExtractProps<(typeof import('../../inertia/pages/recovery.tsx'))['default']>
     'reference_graph': ExtractProps<(typeof import('../../inertia/pages/reference_graph.tsx'))['default']>
     'reference': ExtractProps<(typeof import('../../inertia/pages/reference.tsx'))['default']>

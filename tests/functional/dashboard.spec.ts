@@ -27,7 +27,7 @@ test('dashboard inventory reflects actual bundled data and preserves translation
   )
   assert.equal(
     library.groups.find((g) => g.title === 'Cross references & topics')!.metrics[0].value,
-    344794
+    344799
   )
   assert.equal(
     library.groups

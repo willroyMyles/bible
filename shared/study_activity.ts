@@ -6,6 +6,8 @@ export const tools = {
   bible: 'Bible reader',
   concordance: 'Concordance',
   study_notes: 'Study notes',
+  study_plans: 'Study plans',
+  devotionals: 'Devotionals',
   reference: 'Topics',
   cross_references: 'Cross references',
   reference_graph: 'Reference graph',

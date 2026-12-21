@@ -8,7 +8,7 @@ test('Q&A selection saves a question, multiple answers, verse markers and restor
 }) => {
   const page = await browserContext.visit('/bible?book=john&chapter=3')
   await page.setViewportSize({ width: 1440, height: 1000 })
-  await page.getByText('Saved in this browser', { exact: true }).first().waitFor()
+  await page.getByText('Study saved in this browser', { exact: true }).first().waitFor()
   const { questions: omittedQuestions, ...legacy } = emptyStudy()
   // Exercise the first write to an existing notebook, not only a fresh database.
   await page.evaluate(`new Promise((resolve, reject) => {
@@ -22,8 +22,8 @@ test('Q&A selection saves a question, multiple answers, verse markers and restor
     };
   })`)
   await page.reload()
-  await page.getByText('Saved in this browser', { exact: true }).first().waitFor()
-  await page.getByRole('button', { name: 'Collapse study pane' }).click()
+  await page.getByText('Study saved in this browser', { exact: true }).first().waitFor()
+  await page.getByRole('button', { name: 'Expand study pane' }).waitFor()
   await page.locator('#verse-16').scrollIntoViewIfNeeded()
   await page.evaluate(scriptureSelection(17, 35, 16, 4))
   const actions = page.getByRole('group', { name: 'Selected scripture actions' })
@@ -111,7 +111,7 @@ test('selection popup opens annotations and Strong’s and supports Q&A in other
   assert,
 }) => {
   const page = await browserContext.visit('/bible?book=john&chapter=3')
-  await page.getByText('Saved in this browser', { exact: true }).first().waitFor()
+  await page.getByText('Study saved in this browser', { exact: true }).first().waitFor()
   await page.locator('#verse-16').scrollIntoViewIfNeeded()
   const select = scriptureSelection(16, 4, 16, 20)
   await page.evaluate(select)
@@ -119,6 +119,7 @@ test('selection popup opens annotations and Strong’s and supports Q&A in other
   const modal = page.getByRole('dialog')
   await modal.getByRole('region', { name: 'G2316 dictionary entry', exact: true }).waitFor()
   await modal.getByRole('button', { name: 'Close word study' }).click()
+  await modal.waitFor({ state: 'hidden' })
   await page.evaluate(`(() => {
     const range = document.createRange();
     range.selectNodeContents(document.querySelector('#verse-16 .study-verse-text'));
@@ -128,6 +129,7 @@ test('selection popup opens annotations and Strong’s and supports Q&A in other
   await modal.getByRole('region', { name: 'G2316 dictionary entry', exact: true }).waitFor()
   assert.isAbove(await modal.locator('.strong-entry').count(), 12)
   await modal.getByRole('button', { name: 'Close word study' }).click()
+  await modal.waitFor({ state: 'hidden' })
   await page.evaluate(select)
   await page.getByRole('button', { name: 'Annotate selected scripture' }).click()
   const annotation = page.getByRole('region', { name: 'Verse annotation' })
@@ -150,13 +152,16 @@ test('selection popup opens annotations and Strong’s and supports Q&A in other
     'Selected passage sermon'
   )
   await page.goto('/bible?book=john&chapter=3&translation=web')
-  await page.getByText('Saved in this browser', { exact: true }).first().waitFor()
+  await page.getByText('Study saved in this browser', { exact: true }).first().waitFor()
   await page.setViewportSize({ width: 390, height: 844 })
   await page.locator('#verse-16').scrollIntoViewIfNeeded()
   await page.evaluate(select)
-  assert.isTrue(
-    await page.getByRole('button', { name: 'Strong’s for selected scripture' }).isDisabled()
-  )
+  await page.getByRole('button', { name: 'Strong’s for selected scripture' }).click()
+  await modal.getByRole('button', { name: 'loved', exact: true }).click()
+  await modal.getByRole('region', { name: 'G25 dictionary entry' }).waitFor()
+  await modal.getByRole('button', { name: 'Close word study' }).click()
+  await modal.waitFor({ state: 'hidden' })
+  await page.evaluate(select)
   await page.getByRole('button', { name: 'Ask a question about selected scripture' }).click()
   await page.getByLabel('Your question', { exact: true }).fill('A question in WEB')
   await page.getByRole('button', { name: 'Save question', exact: true }).click()
@@ -215,6 +220,7 @@ test('Q&A follows a selected chapter in continuous reading', async ({ browserCon
   await page.getByRole('button', { name: 'Reading settings', exact: true }).click()
   await page.getByLabel('Continue reading into the next chapter').check()
   await page.getByRole('button', { name: 'Close reading settings', exact: true }).click()
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
   await page.getByRole('button', { name: 'Continue to 3 John 1', exact: true }).click()
   const text = page.locator('.study-continued .study-verse-text').first()
   await text.scrollIntoViewIfNeeded()

@@ -1,6 +1,10 @@
 import { test } from '@japa/runner'
 import env from '#start/env'
-import { readChapterThreads, browseCrossReferences } from '#services/bible_cross_references'
+import {
+  readChapterThreads,
+  browseCrossReferences,
+  browseReferenceGraph,
+} from '#services/bible_cross_references'
 
 test('Threads preserve quotation links, incoming range interiors and canonical remaps', ({
   assert,
@@ -62,4 +66,42 @@ test('Threads endpoint returns only chapter summaries and a page of previews', a
   assert.isBelow(JSON.stringify(data).length, 100000)
   const invalid = await fetch(`${base}/bible/threads?book=john&chapter=3&verse=999`)
   assert.equal(invalid.status, 404)
+})
+
+test('Graph and Threads agree on ranked ranges, directions, votes and page totals', ({
+  assert,
+}) => {
+  for (const direction of ['incoming', 'outgoing', 'both']) {
+    for (const votes of ['supported', 'all']) {
+      const graph = browseReferenceGraph(
+        'Proverbs 8:25',
+        undefined,
+        '1',
+        undefined,
+        direction,
+        votes
+      )
+      const threads = readChapterThreads('proverbs', '8', '25', direction, votes, '1')!
+      assert.equal(graph.total, threads.total)
+      assert.equal(graph.totalPages, threads.totalPages)
+      assert.deepEqual(
+        graph.passages.map((item) => [item.reference, item.direction, item.votes]),
+        threads.passages.map((item) => [item.reference, item.direction, item.votes])
+      )
+    }
+  }
+})
+
+test('Thread previews use KJV for the whole quote if a translated range omits a verse', async ({
+  assert,
+}) => {
+  const base = `http://${env.get('HOST')}:${env.get('PORT')}`
+  const response = await fetch(
+    `${base}/bible/threads?book=acts&chapter=2&verse=38&translation=rv&votes=all`
+  )
+  const data = (await response.json()) as NonNullable<ReturnType<typeof readChapterThreads>>
+  const passage = data.passages.find((item) => item.reference === 'Acts 8:36–38')!
+  assert.isTrue(passage.fallback)
+  assert.include(passage.text, 'I believe that Jesus Christ is the Son of God')
+  assert.isTrue(data.passages.some((item) => !item.fallback))
 })

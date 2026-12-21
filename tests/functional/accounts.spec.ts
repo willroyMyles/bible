@@ -1,3 +1,4 @@
+import { emptyStudy } from '../../shared/reader_study.js'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import hash from '@adonisjs/core/services/hash'
@@ -18,7 +19,12 @@ const baseUrl = () => `http://${env.get('HOST')}:${env.get('PORT')}`
 const password = 'x'
 function client() {
   const cookies = new Map<string, string>()
-  async function request(path: string, method = 'GET', data?: Record<string, string>, csrf = true) {
+  async function request(
+    path: string,
+    method = 'GET',
+    data?: Record<string, unknown>,
+    csrf = true
+  ) {
     const headers: Record<string, string> = {
       'Accept': 'application/json',
       'Content-Type': 'application/json',
@@ -82,6 +88,37 @@ test.group('Accounts', (group) => {
       throw new Error(`Signup failed: ${result.status} ${await result.text()}`)
     return address
   }
+
+  test('account study copies require a matching owner and current revision', async ({ assert }) => {
+    const first = client()
+    const second = client()
+    const endpoint = '/account/study-copy'
+    async function expectStatus(request: Promise<Response>, status: number) {
+      const response = await request
+      assert.equal(response.status, status)
+    }
+    await expectStatus(first.request(endpoint), 302)
+    await signup(first)
+    await signup(second)
+    const owner = await first.request(endpoint)
+    const { userId } = (await owner.json()) as { userId: number }
+    const input = { userId, revision: null, payload: JSON.stringify(emptyStudy()) }
+    await expectStatus(second.request(endpoint, 'POST', input), 409)
+    await expectStatus(first.request(endpoint, 'POST', { ...input, payload: '{}' }), 400)
+    const created = await first.request(endpoint, 'POST', input)
+    assert.equal(created.status, 200)
+    const { revision } = (await created.json()) as { revision: string }
+    await expectStatus(first.request(endpoint, 'POST', input), 409)
+    const saved = await first.request(endpoint, 'POST', { ...input, revision })
+    assert.equal(saved.status, 200)
+    const next = (await saved.json()) as { revision: string }
+    await expectStatus(first.request(endpoint, 'POST', { ...input, revision }), 409)
+    await expectStatus(first.request(endpoint, 'DELETE', { userId, revision }), 409)
+    const other = await second.request(endpoint)
+    const otherData = (await other.json()) as { copy: unknown }
+    assert.isNull(otherData.copy)
+    await expectStatus(first.request(endpoint, 'DELETE', { userId, revision: next.revision }), 200)
+  })
 
   test('registration hashes credentials, reveals recovery once, and accepts old non-expiring sessions', async ({
     assert,

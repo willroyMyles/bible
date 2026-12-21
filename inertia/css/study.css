@@ -28,7 +28,8 @@
   overflow: hidden;
 }
 .study-reader-shell--split {
-  grid-template-columns: minmax(0, 1fr) clamp(290px, 28vw, 390px);
+  --tools-width: clamp(290px, 28vw, 390px);
+  grid-template-columns: minmax(0, 1fr) var(--tools-width);
 }
 .study-reading {
   --reader-background: var(--card);
@@ -66,6 +67,24 @@
   gap: 10px;
   flex: 1 1 100%;
   min-width: 0;
+}
+.study-version__label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 7px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.study-reader-shell .study-version .study-version__label .reader-location {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: inherit;
 }
 .study-version,
 .study-chapter-search {
@@ -495,7 +514,8 @@
   font-size: 20px;
 }
 .study-reader-shell--collapsed {
-  grid-template-columns: minmax(0, 1fr) 56px;
+  --tools-width: 56px;
+  grid-template-columns: minmax(0, 1fr) var(--tools-width);
 }
 .study-tools-pane {
   display: flex;
@@ -884,6 +904,10 @@
   margin-top: 32px;
 }
 @media (min-width: 1201px) {
+  /* Keep the tab row at its final width while the grid slides into place. */
+  .study-tools-pane {
+    width: var(--tools-width);
+  }
   .study-tools-pane[data-collapsed='false'] .study-tools-tabs {
     gap: 2px;
   }
@@ -1081,4 +1105,172 @@
 }
 .study-tools-pane[hidden] {
   display: none;
+}
+
+.books-current,
+.tool-label {
+  display: none;
+}
+.app-workspace .page:has(> .bible-reader) {
+  padding-block: 18px;
+}
+.study-reading {
+  position: relative;
+  container: reader / inline-size;
+}
+@container reader (width < 390px) {
+  .study-reader-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .study-reader-toolbar .strong-toggle {
+    grid-column: 1/-1;
+  }
+}
+@media (min-width: 721px) {
+  .page > .bible-reader {
+    height: calc(100dvh - 96px);
+  }
+}
+@media (max-width: 1200px) {
+  .study-tools-pane[data-collapsed='true'] .study-tools-header {
+    padding: 4px 12px;
+    justify-content: flex-end;
+  }
+  .study-tools-pane[data-collapsed='true'] .study-tools-tabs {
+    display: none;
+  }
+  .study-tools-header .tool-label {
+    display: inline;
+  }
+  .study-tools-header .study-pane-toggle,
+  .study-tools-tabs button[role='tab'] {
+    width: auto;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .study-tools-pane[data-collapsed='false'] .study-tools-header {
+    align-items: start;
+    padding: 6px 10px;
+  }
+  .study-tools-pane[data-collapsed='false'] .study-tools-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .study-tools-tabs button[role='tab'] {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 720px) {
+  .app-workspace .page:has(> .bible-reader) {
+    padding: 0;
+  }
+  .page > .bible-reader {
+    border: 0;
+    border-radius: 0;
+  }
+  .books-current {
+    display: inline;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .bible-books__header .bible-books__toggle {
+    min-height: 40px;
+    padding: 0 8px;
+  }
+  .bible-reader[data-books-collapsed='true'] .bible-books__header {
+    padding: 5px 10px;
+  }
+  .bible-reader[data-books-collapsed='true']:has(
+      .study-tools-pane[data-collapsed='true']:not([hidden])
+    )
+    .bible-books {
+    margin-right: 104px;
+  }
+  .bible-reader[data-books-collapsed='true'] .study-reader-shell--collapsed .study-tools-pane {
+    position: absolute;
+    right: 0;
+    top: -51px;
+    height: 50px;
+    width: 104px;
+  }
+  .study-reader-toolbar {
+    padding: 8px 16px;
+  }
+  .study-reader-fields {
+    gap: 6px 10px;
+  }
+  .study-reader-shell .bible-reading__content {
+    padding: 18px 20px;
+  }
+  .study-reading .bible-reading__header {
+    margin-bottom: 12px;
+    padding-bottom: 14px;
+  }
+  .study-reading .bible-reading__header h2 {
+    font-size: 30px;
+    margin-block: 4px;
+  }
+  .study-reading .bible-study-atlas {
+    margin-block: 12px;
+  }
+}
+.unified-notes article {
+  overflow-wrap: anywhere;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.unified-notes article > a:first-of-type {
+  font: 400 22px/1.35 var(--serif);
+}
+.unified-notes > label {
+  display: grid;
+  gap: 8px;
+  max-width: 40rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bible-reader,
+  .study-reader-shell {
+    transition: grid-template-columns 220ms var(--ease-drawer);
+  }
+  @media (max-width: 720px) {
+    .bible-books {
+      height: 300px;
+      transition: height 220ms var(--ease-drawer);
+    }
+    .bible-reader[data-books-collapsed='true'] .bible-books {
+      height: 51px;
+    }
+  }
+  .bible-books__list,
+  .bible-books__search,
+  .study-tools-content {
+    transition: opacity 160ms;
+  }
+  @starting-style {
+    .bible-books__list,
+    .bible-books__search,
+    .study-tools-content {
+      opacity: 0;
+    }
+  }
+  .bible-book summary > svg {
+    transition: transform 180ms var(--ease-out);
+  }
+  @supports (interpolate-size: allow-keywords) {
+    .bible-book::details-content {
+      interpolate-size: allow-keywords;
+      height: 0;
+      overflow: clip;
+      transition:
+        height 180ms var(--ease-out),
+        content-visibility 180ms allow-discrete;
+    }
+    .bible-book[open]::details-content {
+      height: auto;
+    }
+  }
 }

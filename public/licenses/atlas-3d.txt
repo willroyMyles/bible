@@ -40,8 +40,17 @@ and land boundaries. These generalized modern features are for orientation.
 Dashed segments combine disputed lines and other nonstandard boundary types.
 
 The 149 journey-stop Scripture selections in data/stops.json are editorial
-reading suggestions in source journey order. A passage can describe an event
+reading suggestions in source journey order. The 19 additional itineraries
+in data/figure-journeys.json follow the figures and stop sequences shown at
+https://prismbible.app/map/journeys (consulted December 20, 2026).
+The 126 readings are local KJV selections. A passage can describe an event
 or region without naming the marker. Routes and dates are interpretive.
+Coordinates use the atlas registry, with illustrative points for the road
+to Judah, Jonah's storm and the shelter east of Nineveh. Ahava uses the
+Tell Ishnayt candidate from OpenBible.info Bible Geocoding Data (CC BY 4.0).
+https://github.com/openbibleinfo/Bible-Geocoding-Data
+https://creativecommons.org/licenses/by/4.0/
+
 The Jerusalem scenes are original illustrative geometry, not surveyed models.
 Narrative sources include 2 Samuel 5, 1 Kings 6, 2 Kings 25, Ezra 6 and Mark 13.
 Historical context

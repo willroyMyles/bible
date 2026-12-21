@@ -70,6 +70,7 @@ export type AtlasJourney = {
   note: string
 }
 export type AtlasContext = {
+  translation?: string
   label: string
   reference: string
   href: string

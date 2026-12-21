@@ -21,12 +21,14 @@ export type NavItem = {
 export default function NavLink({
   route,
   exact = false,
+  origin,
   className,
   title,
   children,
 }: {
   route: NavRoute
   exact?: boolean
+  origin?: string
   className?: string
   title?: string
   children: ReactNode
@@ -38,7 +40,7 @@ export default function NavLink({
 
   return (
     <Link
-      href={href}
+      href={origin ? href + '?from=' + encodeURIComponent(origin) : href}
       title={title}
       className={className}
       aria-current={isActive ? 'page' : undefined}

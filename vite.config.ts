@@ -1,11 +1,16 @@
 import { defineConfig } from 'vite'
+import { offlineBuild } from './scripts/offline.js'
 import react from '@vitejs/plugin-react'
 import adonisjs from '@adonisjs/vite/client'
 
 export default defineConfig({
   plugins: [
     react(),
-    adonisjs({ entryPoints: ['inertia/app.tsx'], reload: ['resources/views/**/*.edge'] }),
+    offlineBuild(),
+    adonisjs({
+      entryPoints: ['inertia/app.tsx', 'inertia/offline/worker.ts'],
+      reload: ['resources/views/**/*.edge'],
+    }),
   ],
 
   /**

@@ -21,6 +21,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<unknown>
     }
   }
+  'downloads': {
+    methods: ["GET","HEAD"]
+    pattern: '/downloads'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: unknown
+      errorResponse: unknown
+      rawResponse: ExtractRawResponse<unknown>
+    }
+  }
   'dashboard': {
     methods: ["GET","HEAD"]
     pattern: '/dashboard'
@@ -149,6 +162,19 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/concordance_controller').default['lookup']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/concordance_controller').default['lookup']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/concordance_controller').default['lookup']>>>
+    }
+  }
+  'concordance.verse': {
+    methods: ["GET","HEAD"]
+    pattern: '/concordance/verse'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/concordance_controller').default['verse']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/concordance_controller').default['verse']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/concordance_controller').default['verse']>>>
     }
   }
   'studyNotes.index': {
@@ -513,6 +539,45 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['logout']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['logout']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/accounts_controller').default['logout']>>>
+    }
+  }
+  'study_copies.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/account/study-copy'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/study_copies_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/study_copies_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/study_copies_controller').default['show']>>>
+    }
+  }
+  'study_copies.update': {
+    methods: ["POST"]
+    pattern: '/account/study-copy'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/study_copies_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/study_copies_controller').default['update']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/study_copies_controller').default['update']>>>
+    }
+  }
+  'study_copies.remove': {
+    methods: ["DELETE"]
+    pattern: '/account/study-copy'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/study_copies_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/study_copies_controller').default['update']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/study_copies_controller').default['update']>>>
     }
   }
   'settings.account': {

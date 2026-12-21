@@ -1,25 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useModal } from '~/hooks/use_modal'
+import OfflineDownload from '~/components/offline_download'
+import { useState } from 'react'
 import { SlidersHorizontal, X } from 'lucide-react'
 import ReaderSettings from './reader_settings'
 import { useStudy } from '~/hooks/use_study'
 import '../css/study.css'
 
 function SettingsModal({ onClose }: { onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
+  const { dialog, close } = useModal(onClose)
   const { data, ready, saving, error } = useStudy()
-
-  useEffect(() => {
-    const element = dialog.current!
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const previousOverflow = document.body.style.overflow
-    element.showModal()
-    document.body.style.overflow = 'hidden'
-    return () => {
-      element.close()
-      document.body.style.overflow = previousOverflow
-      opener?.focus({ preventScroll: true })
-    }
-  }, [])
 
   return (
     <dialog
@@ -29,10 +18,10 @@ function SettingsModal({ onClose }: { onClose: () => void }) {
       aria-labelledby="reading-settings-title"
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        close()
       }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose()
+        if (event.target === event.currentTarget) close()
       }}
     >
       <div className="study-workspace reader-settings-modal__panel">
@@ -42,7 +31,7 @@ function SettingsModal({ onClose }: { onClose: () => void }) {
             type="button"
             className="iconbtn"
             aria-label="Close reading settings"
-            onClick={onClose}
+            onClick={close}
           >
             <X size={18} aria-hidden="true" />
           </button>
@@ -53,6 +42,7 @@ function SettingsModal({ onClose }: { onClose: () => void }) {
               {error}
             </p>
           )}
+          <OfflineDownload />
           <fieldset className="study-fieldset" disabled={!ready}>
             <ReaderSettings preferences={data.preferences} />
           </fieldset>

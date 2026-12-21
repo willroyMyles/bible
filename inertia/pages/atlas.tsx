@@ -40,6 +40,7 @@ export default function Atlas(props: Props) {
     if (search) params.set('search', search)
     if (kind) params.set('kind', kind)
     if (context) params.set('passage', context.reference)
+    if (context?.translation) params.set('translation', context.translation)
     if (inPassage) params.set('scope', 'passage')
     return `/atlas?${params}`
   }
@@ -87,6 +88,9 @@ export default function Atlas(props: Props) {
           aria-label="Search study atlas"
         >
           <input type="hidden" name="view" value={view} />
+          {context?.translation && (
+            <input type="hidden" name="translation" value={context.translation} />
+          )}
           {context && <input type="hidden" name="passage" value={context.reference} />}
           {view !== 'timeline' && (
             <>

@@ -3,6 +3,7 @@ import app from '@adonisjs/core/services/app'
 import { loadTranslationData, type TranslationVerse } from '#services/translation_data'
 import { chapterVerseCounts, readChapter } from '#services/bible_reader'
 import { strongChapter } from '#services/strongs'
+import { bereanChapter, bereanSpans } from '#services/berean_words'
 import { isTranslation, passageUrl, translations } from '../../shared/reader_study.js'
 
 const paragraphs: Record<string, Record<string, number[]>> = JSON.parse(
@@ -77,9 +78,15 @@ export async function readTranslation(book: unknown, chapter: unknown, code: unk
       href: passageUrl(query.get('book')!, Number(query.get('chapter')), code),
     }
   }
+  const berean = code === 'bsb' ? bereanChapter(base.selectedBook.id, base.chapter) : null
   return {
     ...base,
     books,
+    bereanSpans: berean
+      ? Object.fromEntries(
+          details.map((verse) => [verse.number, bereanSpans(verse, berean[verse.number - 1] ?? [])])
+        )
+      : undefined,
     strongs: code === 'kjv' ? strongChapter(base.selectedBook.id, base.chapter) : undefined,
     verses: details.map((v) => v.text),
     verseNumbers: details.map((v) => v.number),

@@ -175,7 +175,7 @@ export async function dashboardLibrary(): Promise<DashboardLibrary> {
       .from('bible_names')
       .select(
         db.raw(
-          'count(*) as total, count(meaning_data) as meanings, count(distinct name) as distinct_names, max(imported_at) as updated'
+          'count(*) as total, count(meaning_data) as meanings, count(hebrew_data) as hebrew, count(distinct name) as distinct_names, max(imported_at) as updated'
         )
       )
       .timeout(2500, { cancel: true })
@@ -184,6 +184,7 @@ export async function dashboardLibrary(): Promise<DashboardLibrary> {
     names = metrics([
       ['Imported names', Number(row.total)],
       ['Distinct name spellings', Number(row.distinct_names)],
+      ['Names with a Hebrew spelling', Number(row.hebrew)],
       ['Names with verified meaning records', Number(row.meanings)],
       ['Names without verified meanings', Number(row.total) - Number(row.meanings)],
     ])
@@ -192,6 +193,7 @@ export async function dashboardLibrary(): Promise<DashboardLibrary> {
     names = metrics([
       ['Imported names', null],
       ['Distinct name spellings', null],
+      ['Names with a Hebrew spelling', null],
       ['Names with verified meaning records', null],
       ['Names without verified meanings', null],
     ])
@@ -203,7 +205,7 @@ export async function dashboardLibrary(): Promise<DashboardLibrary> {
       {
         title: 'Names library',
         description: namesAvailable
-          ? 'Current local names database. Meaning records may explicitly describe an uncertain origin.'
+          ? 'Hebrew spellings are counted separately. Verified meaning records come from Behind the Name and may describe uncertain origins.'
           : 'Names database unavailable. Other metrics remain available; these counts are unknown, not zero.',
         metrics: names,
       },

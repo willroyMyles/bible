@@ -61,11 +61,20 @@ test('third pane switches tools, preserves annotation drafts, and collapses resp
   const page = await browserContext.visit('/bible?book=john&chapter=3')
   await page.setViewportSize({ width: 1440, height: 1000 })
   const pane = page.getByRole('complementary', { name: 'Study pane', exact: true })
+  await page.getByRole('button', { name: 'Expand study pane' }).click()
+  await pane.getByRole('tabpanel', { name: 'Analysis', exact: true }).waitFor()
+  await page.getByRole('tab', { name: 'Sermon notes', exact: true }).click()
   await pane.getByRole('tabpanel', { name: 'Sermon notes', exact: true }).waitFor()
   const readingWidth = () =>
     page.evaluate<number>("document.querySelector('.study-reading').getBoundingClientRect().width")
+  const waitForPane = () =>
+    page.waitForFunction(
+      "document.querySelector('.study-reader-shell').getAnimations().length === 0"
+    )
+  await waitForPane()
   const expandedWidth = await readingWidth()
   await page.getByRole('button', { name: 'Collapse study pane' }).click()
+  await waitForPane()
   assert.isAbove(await readingWidth(), expandedWidth + 200)
   assert.isFalse(await page.getByRole('button', { name: 'New sermon note' }).isVisible())
   await page.getByRole('tab', { name: 'Q&A', exact: true }).click()
@@ -95,6 +104,7 @@ test('third pane switches tools, preserves annotation drafts, and collapses resp
     await pane.getByLabel('Verse note', { exact: true }).waitFor()
     await page.getByRole('button', { name: 'Collapse study pane' }).click()
     assert.isTrue(await page.getByRole('heading', { name: 'John 3', exact: true }).isVisible())
+    await page.getByRole('button', { name: 'Expand study pane' }).click()
     await page.getByRole('tab', { name: 'Annotations', exact: true }).click()
     assert.isTrue(
       await page.evaluate<boolean>('document.documentElement.scrollWidth <= window.innerWidth')
@@ -228,6 +238,7 @@ test('reader saves range annotations with tags, restores them, and hides them on
   await page.getByRole('button', { name: 'Close reading settings', exact: true }).click()
   await page.getByRole('button', { name: 'Edit annotation on verse 16' }).waitFor()
   await page.getByRole('link', { name: 'Study notes', exact: true }).click()
+  await page.getByRole('tab', { name: 'Annotations', exact: true }).click()
   await page.getByLabel('Filter by tag').selectOption('Grace')
   await page.getByText('Grace is a gift, not an achievement.', { exact: true }).waitFor()
   await page.getByRole('tab', { name: 'Backup', exact: true }).click()
@@ -342,6 +353,7 @@ test('continuous reading loads the next chapter without duplicate verse identiti
   await page.getByRole('button', { name: 'Reading settings', exact: true }).click()
   await page.getByLabel('Continue reading into the next chapter').check()
   await page.getByRole('button', { name: 'Close reading settings', exact: true }).click()
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
   await page.getByRole('button', { name: 'Continue to 3 John 1', exact: true }).click()
   await page
     .locator('.study-continued')

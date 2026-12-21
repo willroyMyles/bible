@@ -1,52 +1,121 @@
+import { Fragment } from 'react'
 import { Link } from '@adonisjs/inertia/react'
 import type { StrongSummary } from '../../shared/strongs.js'
+
+export function VerseQuote({
+  text,
+  spans = [],
+}: {
+  text: string
+  spans?: { start: number; end: number }[]
+}) {
+  return (
+    <blockquote>
+      {spans.map((span, i) => (
+        <Fragment key={span.start}>
+          {text.slice(i ? spans[i - 1].end : 0, span.start)}
+          <mark>{text.slice(span.start, span.end)}</mark>
+        </Fragment>
+      ))}
+      {text.slice(spans.at(-1)?.end ?? 0)}
+    </blockquote>
+  )
+}
 
 export default function StrongEntryDetails({
   entry,
   passage = '',
+  translation = 'kjv',
   link = false,
 }: {
   entry: StrongSummary
   passage?: string
+  translation?: string
   link?: boolean
 }) {
+  const senses = entry.stepBible?.senses
+  const shortMeaning = senses?.length === 1 ? senses[0].gloss : null
+  const params = new URLSearchParams({ id: entry.id })
+  if (passage) {
+    params.set('passage', passage)
+    params.set('translation', translation)
+  }
+  const origin = entry.derivation
+    .replace(/;$/, '')
+    .split(/(\b[HG]\d+\b)/g)
+    .map((part, index) => {
+      if (!entry.originIds?.includes(part)) return part
+      const related = new URLSearchParams(params)
+      related.set('id', part)
+      return (
+        <Link key={index} className="il" href={`/concordance?${related}`}>
+          {part}
+        </Link>
+      )
+    })
+  const comparison = entry.comparison
   return (
-    <section className="strong-entry" aria-label={`${entry.id} dictionary entry`}>
-      <p className="tag">
-        {entry.language} · {entry.id}
-      </p>
-      <h2>
-        <bdi
-          lang={entry.language === 'Greek' ? 'grc' : entry.language === 'Aramaic' ? 'arc' : 'he'}
-        >
-          {entry.lemma}
-        </bdi>
-      </h2>
-      <p className="strong-transliteration">
-        {entry.transliteration}
-        {entry.pronunciation && ` · ${entry.pronunciation}`}
-      </p>
-      {entry.dictionarySource !== 'stepbible' && (
-        <div>
-          <p className="strong-muted">Strong’s entry · derivation and definition</p>
-          <p>
-            {[entry.derivation, entry.definition].filter(Boolean).join(' ') ||
-              'No definition supplied in this source.'}
-          </p>
-        </div>
-      )}
-      {entry.dictionarySource !== 'stepbible' && (
-        <dl>
-          <dt>KJV renderings</dt>
-          <dd>{entry.renderings || 'Not supplied'}</dd>
-        </dl>
+    <section
+      className="strong-entry"
+      data-entry={entry.id}
+      tabIndex={link ? -1 : undefined}
+      aria-label={`${entry.id} dictionary entry`}
+    >
+      <div>
+        <p className="tag">
+          {entry.language} dictionary form · Strong’s {entry.id}
+        </p>
+        <h2>
+          <bdi
+            lang={entry.language === 'Greek' ? 'grc' : entry.language === 'Aramaic' ? 'arc' : 'he'}
+          >
+            {entry.lemma}
+          </bdi>
+          {entry.transliteration && (
+            <span className="strong-transliteration">{entry.transliteration}</span>
+          )}
+        </h2>
+        {entry.pronunciation && <p className="strong-muted">Pronounced {entry.pronunciation}</p>}
+      </div>
+      <dl className="strong-definition">
+        <dt>Meaning</dt>
+        <dd>
+          {shortMeaning && <strong>{shortMeaning}</strong>}
+          {entry.definition && entry.definition !== shortMeaning && <p>{entry.definition}</p>}
+          {!shortMeaning && !entry.definition && 'See the word senses below.'}
+        </dd>
+        {entry.dictionarySource !== 'stepbible' && (
+          <>
+            <dt>Root and origin</dt>
+            <dd>
+              {entry.derivation === 'a primitive root;' ? (
+                'Strong’s lists this word as a root.'
+              ) : !entry.derivation ? (
+                'No origin supplied by Strong’s.'
+              ) : /^(perhaps|probably|apparently|possibly)\b/i.test(entry.derivation) ? (
+                <details>
+                  <summary>Uncertain origin</summary>Strong’s entry · {origin}
+                </details>
+              ) : (
+                origin
+              )}
+            </dd>
+            <dt>KJV translations</dt>
+            <dd>{entry.renderings || 'Not supplied'}</dd>
+          </>
+        )}
+      </dl>
+      {comparison && (
+        <details className="strong-comparison">
+          <summary>Compare the same word in {comparison.reference} (KJV)</summary>
+          <VerseQuote text={comparison.text} spans={comparison.spans} />
+        </details>
       )}
       {entry.stepBible && (
         <section className="strong-senses" aria-label="STEPBible word senses">
           <h3>STEPBible word senses</h3>
           <p className="strong-muted">
-            Possible meanings of this dictionary entry. A verse’s Strong’s number does not identify
-            which sense applies; read each meaning in context.
+            Read the surrounding verses to see which meaning fits. The root alone can’t tell you.
           </p>
           {entry.stepBible.senses.map((sense) => (
             <details key={sense.id} className="strong-sense">
@@ -100,10 +169,7 @@ export default function StrongEntryDetails({
         {' · '}meanings depend on context.
       </p>
       {link && (
-        <Link
-          className="btn btn--primary"
-          href={`/concordance?id=${entry.id}${passage ? `&passage=${encodeURIComponent(passage)}` : ''}`}
-        >
+        <Link className="btn btn--primary" href={`/concordance?${params}`}>
           Explore {entry.id} occurrences
         </Link>
       )}

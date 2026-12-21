@@ -36,7 +36,24 @@ test('all guided stops have scripture and map coordinates', async ({ assert }) =
     JSON.parse(await readFile(app.publicPath('atlas-3d/data/' + name + '.json'), 'utf8'))
   const { locations, journeys } = await read('locations')
   const stops = await read('stops')
-  const ids = new Set(locations.map((p: { id: string }) => p.id))
+  const figures = await read('figure-journeys')
+  const sites = [...locations, ...figures.locations]
+  const ids = new Set(sites.map((p) => p.id))
+  assert.equal(ids.size, sites.length)
+  for (const site of sites) {
+    assert.isTrue(Number.isFinite(site.lat) && Number.isFinite(site.lng), site.id)
+  }
+  assert.lengthOf(figures.journeys, 19)
+  assert.equal(new Set(figures.journeys.map((j: { figure: string }) => j.figure)).size, 15)
+  for (const journey of figures.journeys) {
+    assert.isAtLeast(journey.stops.length, 2)
+    for (const { place, ref } of journey.stops) {
+      assert.isTrue(ids.has(place), journey.id + ' · ' + place)
+      assert.isNotNull(readReference(ref), ref)
+    }
+  }
+  assert.include(mapPassage('Ezra 8:31', 'kjv')!.verses[0].places, 'ahava')
+  assert.isNotNull(mapProfile('ahava'))
   assert.lengthOf(journeys, 12)
   for (const journey of journeys) {
     assert.lengthOf(stops[journey.id], journey.ids.length)

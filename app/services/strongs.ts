@@ -1,3 +1,4 @@
+import { passageLabel, passageUrl, type Translation } from '../../shared/reader_study.js'
 import { readFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
 import { createHash } from 'node:crypto'
@@ -73,7 +74,13 @@ for (const [reference, verse] of Object.entries(data.verses)) {
 }
 const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const entries: StrongSummary[] = Object.values(data.entries)
-  .map((entry) => ({ ...entry, verseCount: occurrences.get(entry.id)?.length ?? 0 }))
+  .map((entry) => ({
+    ...entry,
+    verseCount: occurrences.get(entry.id)?.length ?? 0,
+    originIds: entry.derivation
+      .match(/\b[HG]\d+\b/g)
+      ?.filter((id) => id !== entry.id && data.entries[id]),
+  }))
   .sort((a, b) =>
     a.id[0] === b.id[0] ? Number(a.id.slice(1)) - Number(b.id.slice(1)) : a.id[0] === 'H' ? -1 : 1
   )
@@ -103,9 +110,38 @@ const searchable = new Map(
   ])
 )
 
+export function strongEntries() {
+  return byId.values()
+}
+
 export function strongEntry(input: string) {
   const id = normalizeStrongId(input)
   return id ? (byId.get(id) ?? null) : null
+}
+
+// Prefer the closest other tagged verse in this chapter. Use only verified
+// KJV offsets, and exclude the entire passage the reader is studying.
+export function compareWord(entry: StrongSummary, passage: unknown): StrongSummary {
+  const context = readReference(passage)
+  if (!context) return entry
+  const { selectedBook, chapter, verse, endVerse, verses } = context
+  for (let distance = 1; distance < verses.length; distance++) {
+    for (const number of [endVerse + distance, verse - distance]) {
+      const spans = data.verses[`${selectedBook.id}:${chapter}:${number}`]?.spans?.filter((span) =>
+        span.ids.includes(entry.id)
+      )
+      if (spans?.length)
+        return {
+          ...entry,
+          comparison: {
+            reference: passageLabel(selectedBook.id, chapter, number),
+            text: verses[number - 1],
+            spans,
+          },
+        }
+    }
+  }
+  return entry
 }
 
 export function strongChapter(book: string, chapter: number) {
@@ -123,14 +159,28 @@ export function browseStrongs(input: {
   book: string
   page: number
   passage: string
+  translation?: Translation
 }): ConcordanceProps {
   const { query, language, book } = input
   const selected = strongEntry(input.id)
   const context = readReference(input.passage)
+  const translation = input.translation ?? 'kjv'
   const passage = context
     ? {
-        label: `${context.selectedBook.name} ${context.chapter}:${context.verse}`,
-        href: `/bible?book=${context.selectedBook.id}&chapter=${context.chapter}&translation=kjv&verse=${context.verse}&endVerse=${context.endVerse}#verse-${context.verse}`,
+        label: passageLabel(
+          context.selectedBook.id,
+          context.chapter,
+          context.verse,
+          context.endVerse
+        ),
+        href: passageUrl(
+          context.selectedBook.id,
+          context.chapter,
+          translation,
+          context.verse,
+          context.endVerse
+        ),
+        translation,
       }
     : null
   const selectedRefs = selected ? (occurrences.get(selected.id) ?? []) : []

@@ -49,8 +49,14 @@ function save(slug: string, update: (current: PlanProgress) => PlanProgress) {
     })
   }
 }
-const visit = (plan: string, lesson: string) =>
-  save(plan, (current) => ({ ...current, lastLesson: lesson }))
+const visit = (plan: string, lesson: string, resume?: string, resumeTitle?: string) =>
+  save(plan, (current) => ({
+    ...current,
+    lastLesson: lesson,
+    resume,
+    resumeTitle,
+    updatedAt: new Date().toISOString(),
+  }))
 
 export function usePlanProgress() {
   const state = useSyncExternalStore(

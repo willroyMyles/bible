@@ -8,8 +8,23 @@
 }
 .reader-threads-controls {
   display: grid;
-  gap: 12px;
-  margin: 18px 0 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+.reader-threads-controls label:first-child {
+  grid-column: 1 / -1;
+}
+.reader-threads-controls select {
+  width: 100%;
+  min-width: 0;
+}
+.reader-threads-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
 }
 .reader-threads h3 {
   margin: 0 0 8px;
@@ -28,9 +43,9 @@
   color: var(--muted);
 }
 .reader-threads-map {
-  margin: 20px 0;
+  margin: 12px 0;
   border-block: 1px solid var(--line-2);
-  padding: 12px 0;
+  padding: 8px 0;
 }
 .reader-threads-map summary {
   font-size: 12px;

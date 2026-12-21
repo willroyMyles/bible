@@ -18,12 +18,22 @@ test('study plans stay in the app, remember progress, and support mobile reading
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.getByRole('heading', { name: 'Study Plan', exact: true }).waitFor()
+  await page.getByText('1 series · 2 lessons', { exact: true }).waitFor()
+  await page.getByText('Start with Foundations (2 lessons)', { exact: true }).waitFor()
   assert.equal(
     await page.getByRole('link', { name: 'Study Plan', exact: true }).getAttribute('aria-current'),
     'page'
   )
   await page.getByRole('link', { name: 'Explore plan' }).click()
   await page.getByRole('link', { name: 'Start studying' }).click()
+  await page.getByRole('heading', { name: 'First lesson', exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Answer in notebook' }).click()
+  await page.getByLabel('Page title', { exact: true }).waitFor()
+  assert.include(
+    await page.getByLabel('Notes', { exact: true }).inputValue(),
+    'What did you learn?'
+  )
+  await page.locator('.notebook-source').click()
   await page.getByRole('heading', { name: 'First lesson', exact: true }).waitFor()
   assert.equal(
     await page.locator('video').getAttribute('src'),
@@ -68,4 +78,40 @@ test('study plans stay in the app, remember progress, and support mobile reading
   await page.getByRole('button', { name: 'Try again' }).click()
   await page.getByRole('heading', { name: 'First lesson', exact: true }).waitFor()
   assert.isEmpty(errors)
+})
+
+test('the dashboard reopens the same lesson format and paragraph', async ({
+  browserContext,
+  assert,
+  cleanup,
+}) => {
+  const originals = { plans: bibleTalk.plans, plan: bibleTalk.plan, lesson: bibleTalk.lesson }
+  cleanup(() => {
+    Object.assign(bibleTalk, originals)
+  })
+  bibleTalk.plans = async () => [{ slug: 'basic', title: 'Basic', level: 1 }]
+  bibleTalk.plan = async () => studyPlan
+  bibleTalk.lesson = async (slug) => ({
+    ...studyLesson(slug),
+    paragraphs: Array.from({ length: 100 }, (_, i) => 'Reading paragraph ' + i),
+  })
+  const page = await browserContext.visit('/study-plans/basic/first-lesson')
+  await page.getByRole('button', { name: 'Read lesson' }).click()
+  const paragraph = page.getByText('Reading paragraph 50', { exact: true })
+  await paragraph.waitFor()
+  await page.evaluate(
+    "document.querySelector('.plan-transcript p:nth-child(51)').scrollIntoView({block:'center'})"
+  )
+  await page.waitForFunction(
+    "JSON.parse(localStorage.getItem('bible-study-lesson-v1:first-lesson'))?.paragraph > 0"
+  )
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).click()
+  await page.getByRole('link', { name: /Continue plan.*First lesson/ }).click()
+  await paragraph.waitFor()
+  await page.waitForFunction('window.scrollY > 1000')
+  const bounds = await paragraph.boundingBox()
+  assert.isTrue(!!bounds && bounds.y > 0 && bounds.y < (await page.evaluate<number>('innerHeight')))
+  await page.getByRole('button', { name: 'Listen', exact: true }).click()
+  await page.reload()
+  await page.locator('audio').waitFor()
 })

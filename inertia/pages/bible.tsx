@@ -4,8 +4,9 @@ import { readReaderState, useReaderState } from '~/hooks/use_reader_workspace'
 import { Head } from '@inertiajs/react'
 import { Link } from '@adonisjs/inertia/react'
 import { ChevronRight, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import EsvReader, { type EsvChapter } from '~/components/esv_reader'
 import StudyReader, { type ReaderChapter } from '~/components/study_reader'
-import { passageUrl } from '../../shared/reader_study.js'
+import { passageLabel, passageUrl } from '../../shared/reader_study.js'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 import type { ReaderAtlasEntry } from '../../shared/study_atlas'
@@ -20,28 +21,36 @@ type Book = {
   chapterVerseCounts: number[]
   chapterVerseNumbers?: Record<number, number[]>
 }
-type Props = ReaderChapter & {
+type Props = (EsvChapter | (ReaderChapter & { studyEntries: ReaderAtlasEntry[] })) & {
+  unavailable?: { verse: number; endVerse: number }
   books: Book[]
-  studyEntries: ReaderAtlasEntry[]
+  threads?: ReaderChapter['threads']
+  threadVerse?: number
+  studyEntries?: ReaderAtlasEntry[]
 }
 
 export default function Bible(props: Props) {
-  const { books, selectedBook, chapter, translation, translationName, studyEntries } = props
+  const { books, selectedBook, chapter, translation, translationName } = props
   const { data, ready, error } = useStudy()
   const { url } = usePage()
-  const [booksCollapsed, setBooksCollapsed] = useReaderState('books-collapsed', false)
+  const [booksCollapsed, setBooksCollapsed] = useReaderState(
+    'books-collapsed',
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches
+  )
   const hasPassage = /[?&](book|reference|chapter|verse)=/.test(url)
   useEffect(() => {
     if (hasPassage) return
     if (!ready && !error) return
     const last = data.history[0]
     const saved = readReaderState<string | null>('last-passage', null)
-    const destination = saved?.startsWith('/bible?')
-      ? saved
-      : last
-        ? passageUrl(last.book, last.chapter, last.translation)
-        : passageUrl(selectedBook.id, chapter, translation)
-    const params = new URLSearchParams(destination.split('?')[1])
+    const destination = last?.endVerse
+      ? passageUrl(last.book, last.chapter, last.translation, last.verse, last.endVerse)
+      : saved?.startsWith('/bible?')
+        ? saved
+        : last
+          ? passageUrl(last.book, last.chapter, last.translation, last.verse)
+          : passageUrl(selectedBook.id, chapter, translation)
+    const params = new URL(destination, window.location.origin).searchParams
     const requestedTranslation = new URLSearchParams(url.split('?')[1]).get('translation')
     if (requestedTranslation) params.set('translation', requestedTranslation)
     router.visit(`/bible?${params}`, { replace: true })
@@ -58,7 +67,32 @@ export default function Bible(props: Props) {
   )
   const reader = useRef<HTMLElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  const showChapter = () => {
+  const revealChapter = (focus = false) => {
+    const list = document.getElementById('bible-books-list')
+    const current = list?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!list || !current) return
+    const book = current.closest('details')
+    if (book) book.open = true
+    list.scrollTop +=
+      current.getBoundingClientRect().top -
+      list.getBoundingClientRect().top -
+      (list.clientHeight - current.getBoundingClientRect().height) / 2
+    if (focus) {
+      current.focus({ preventScroll: true })
+      if (window.matchMedia('(max-width: 720px)').matches)
+        list.closest('nav')?.scrollIntoView({ block: 'center' })
+    }
+  }
+  useEffect(() => {
+    if (!booksCollapsed) revealChapter()
+  }, [booksCollapsed, selectedBook.id, chapter, hasPassage])
+  const openChapter = () => {
+    setBooksCollapsed(false)
+    requestAnimationFrame(() => revealChapter(true))
+  }
+  const showChapter = (verse?: number) => {
+    if (window.matchMedia('(max-width: 720px)').matches) setBooksCollapsed(true)
+    if (verse) return
     reader.current?.scrollTo({ top: 0 })
     heading.current?.focus({ preventScroll: true })
     if (window.matchMedia('(max-width: 720px)').matches) {
@@ -67,9 +101,33 @@ export default function Bible(props: Props) {
   }
 
   if (!hasPassage) return null
+  if (props.unavailable) {
+    const { verse, endVerse } = props.unavailable
+    return (
+      <Page
+        title={passageLabel(selectedBook.id, chapter, verse, endVerse)}
+        description={'This passage includes a verse omitted from ' + translationName + '.'}
+      >
+        <div className="study-actions">
+          <Link
+            className="btn btn--primary"
+            href={passageUrl(selectedBook.id, chapter, 'kjv', verse, endVerse)}
+          >
+            Open in KJV
+          </Link>
+          <Link
+            className="btn btn--secondary"
+            href={passageUrl(selectedBook.id, chapter, translation)}
+          >
+            Read {selectedBook.name} {chapter} in {translation.toUpperCase()}
+          </Link>
+        </div>
+      </Page>
+    )
+  }
 
   return (
-    <Page title="Bible" description="Choose a book, open a chapter, and read.">
+    <Page title="Bible" hideTitle>
       <Head title={`${selectedBook.name} ${chapter} · Bible`} />
       <div className="bible-reader" data-books-collapsed={booksCollapsed}>
         <nav className="bible-books" aria-label="Bible books and chapters">
@@ -83,6 +141,11 @@ export default function Bible(props: Props) {
               aria-controls="bible-books-list"
               onClick={() => setBooksCollapsed(!booksCollapsed)}
             >
+              {booksCollapsed && (
+                <span className="books-current">
+                  {selectedBook.name} {chapter}
+                </span>
+              )}
               {booksCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
             </button>
             <div className="bible-books__search" hidden={booksCollapsed}>
@@ -139,7 +202,7 @@ export default function Bible(props: Props) {
                               }
                               preserveState
                               preserveScroll
-                              onSuccess={showChapter}
+                              onSuccess={() => showChapter()}
                             >
                               {number}
                             </Link>
@@ -153,13 +216,24 @@ export default function Bible(props: Props) {
           </div>
         </nav>
 
-        <StudyReader
-          key={`${selectedBook.id}:${chapter}:${translation}:${props.verse ?? ''}`}
-          chapter={props}
-          studyEntries={studyEntries}
-          readerRef={reader}
-          headingRef={heading}
-        />
+        {props.translation === 'esv' ? (
+          <EsvReader
+            key={url}
+            chapter={props}
+            onShowBooks={openChapter}
+            readerRef={reader}
+            headingRef={heading}
+          />
+        ) : (
+          <StudyReader
+            key={`${selectedBook.id}:${chapter}:${translation}:${props.verse ?? ''}:${props.endVerse ?? ''}`}
+            chapter={props}
+            onShowBooks={openChapter}
+            studyEntries={props.studyEntries}
+            readerRef={reader}
+            headingRef={heading}
+          />
+        )}
       </div>
     </Page>
   )

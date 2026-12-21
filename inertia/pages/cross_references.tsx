@@ -1,3 +1,4 @@
+import { useOriginParams } from '~/hooks/use_reading_origin'
 import { useState } from 'react'
 import { Link } from '@adonisjs/inertia/react'
 import { router } from '@inertiajs/react'
@@ -29,8 +30,9 @@ export default function CrossReferences({
 }: Props) {
   const [preview, setPreview] = useState<string | null>(null)
   const { history, remember } = useReferenceHistory()
+  const origin = useOriginParams()
   const href = (verse = query, filter = testament, nextPage = 1) =>
-    `/cross-references?${new URLSearchParams({ verse, testament: filter, page: String(nextPage) })}`
+    `/cross-references?${new URLSearchParams({ ...origin, verse, testament: filter, page: String(nextPage) })}`
   const openPassage = (reference: string, label: string) => (
     <a
       className="il"
@@ -82,7 +84,7 @@ export default function CrossReferences({
                 const data = new FormData(event.currentTarget)
                 router.get(
                   '/cross-references',
-                  { verse: String(data.get('verse') ?? '') },
+                  { ...origin, verse: String(data.get('verse') ?? '') },
                   {
                     preserveState: true,
                     onSuccess: (result) => {

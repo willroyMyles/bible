@@ -24,7 +24,7 @@ test('bold passage nouns open contextual details in the right pane and work with
     ),
     '700'
   )
-  await page.getByRole('button', { name: 'Collapse study pane', exact: true }).click()
+  await page.getByRole('button', { name: 'Expand study pane', exact: true }).waitFor()
   await havilah.focus()
   await page.keyboard.press('Enter')
   const pane = page.getByRole('tabpanel', { name: 'Explainer', exact: true })
@@ -39,7 +39,11 @@ test('bold passage nouns open contextual details in the right pane and work with
   await pane.getByRole('heading', { name: 'Eden', exact: true }).waitFor()
   await page.getByRole('button', { name: 'Clear chapter search', exact: true }).click()
   await page.getByLabel('Strong’s word study', { exact: true }).check()
-  await havilah.click()
+  await page
+    .locator('#verse-11')
+    .getByRole('button', { name: /Study Havilah/ })
+    .click()
+  await page.getByRole('button', { name: 'Explore background for Havilah' }).click()
   await pane.getByRole('heading', { name: 'Havilah (of Eden)', exact: true }).waitFor()
   assert.equal(await page.locator('.study-verse-text button button').count(), 0)
   assert.isAbove(await page.locator('.strong-word').count(), 0)
@@ -49,7 +53,11 @@ test('bold passage nouns open contextual details in the right pane and work with
     .locator('.study-mobile-tabs')
     .getByRole('button', { name: 'Bible', exact: true })
     .click()
-  await page.locator('#verse-8').getByRole('button', { name: 'Explain Eden', exact: true }).click()
+  await page
+    .locator('#verse-8')
+    .getByRole('button', { name: /Study Eden/ })
+    .click()
+  await page.getByRole('button', { name: 'Explore background for Eden' }).click()
   await pane.getByRole('heading', { name: 'Eden', exact: true }).waitFor()
   assert.isTrue(
     await page.evaluate<boolean>('document.documentElement.scrollWidth <= window.innerWidth')
@@ -62,6 +70,7 @@ test('continuous chapters receive their own inline study entries', async ({ brow
   await page.getByRole('button', { name: 'Reading settings', exact: true }).click()
   await page.getByLabel('Continue reading into the next chapter').check()
   await page.getByRole('button', { name: 'Close reading settings', exact: true }).click()
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
   await page.getByRole('button', { name: 'Continue to Genesis 2', exact: true }).click()
   await page
     .locator('.study-continued')

@@ -1,16 +1,18 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import { browseStrongs, strongEntry } from '#services/strongs'
-import { bibleBooks } from '#services/bible_reader'
+import { browseStrongs, compareWord, strongEntry } from '#services/strongs'
+import { bibleBooks, readReference } from '#services/bible_reader'
+import { bereanChapter } from '#services/berean_words'
+import { isTranslation } from '../../shared/reader_study.js'
 
 export default class ConcordanceController {
   async index({ request, response, inertia }: HttpContext) {
-    const fields = ['q', 'id', 'language', 'book', 'page', 'passage'] as const
+    const fields = ['q', 'id', 'language', 'book', 'page', 'passage', 'translation'] as const
     const values = Object.fromEntries(fields.map((key) => [key, request.input(key, '')]))
     if (Object.values(values).some((v) => typeof v !== 'string' || v.length > 200))
       return response.badRequest({
         message: 'Concordance filters must be text of at most 200 characters.',
       })
-    const { q, id, language, book, page, passage } = values as Record<
+    const { q, id, language, book, page, passage, translation } = values as Record<
       (typeof fields)[number],
       string
     >
@@ -24,8 +26,24 @@ export default class ConcordanceController {
       return response.badRequest({ message: 'That concordance filter is not valid.' })
     return inertia.render(
       'concordance',
-      browseStrongs({ query: q.trim(), id, language, book, page: Number(page || 1), passage })
+      browseStrongs({
+        query: q.trim(),
+        id,
+        language,
+        book,
+        page: Number(page || 1),
+        passage,
+        translation: isTranslation(translation) ? translation : 'kjv',
+      })
     )
+  }
+
+  async verse({ request, response }: HttpContext) {
+    const ref = readReference(request.input('reference'))
+    if (!ref || ref.verse !== ref.endVerse)
+      return response.badRequest({ message: 'Choose one verse for word study.' })
+    const words = bereanChapter(ref.selectedBook.id, ref.chapter)[ref.verse - 1]
+    return response.ok({ words: words ?? [] })
   }
 
   async lookup({ request, response }: HttpContext) {
@@ -35,6 +53,9 @@ export default class ConcordanceController {
     const entries = [...new Set(ids.split('|'))].map(strongEntry)
     if (!entries.length || entries.some((entry) => !entry))
       return response.notFound({ message: 'That Strong’s entry could not be found.' })
+    if (entries.length === 1 && entries[0]) {
+      return response.ok({ entries: [compareWord(entries[0], request.input('passage'))] })
+    }
     return response.ok({ entries })
   }
 }

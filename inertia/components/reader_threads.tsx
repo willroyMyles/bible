@@ -1,3 +1,5 @@
+import { useReaderState } from '~/hooks/use_reader_workspace'
+import { readingOrigin } from '~/hooks/use_reading_origin'
 import { useEffect, useState } from 'react'
 import { Link } from '@adonisjs/inertia/react'
 import type { ReaderChapter } from './study_reader'
@@ -10,7 +12,7 @@ function ThreadMap({ data, onVerse }: { data: ChapterThreads; onVerse: (verse: n
   const height = Math.max(792, data.nodes.length * 28)
   const y = (index: number, total: number) => 20 + ((index + 0.5) / total) * (height - 40)
   return (
-    <details className="reader-threads-map" open>
+    <details className="reader-threads-map">
       <summary>Chapter threads · {data.nodes.length} verses → 66 books</summary>
       <p>Select a verse to highlight its threads. Each line groups connections to one book.</p>
       <div className="reader-threads-map__scroll">
@@ -78,7 +80,7 @@ export default function ReaderThreads({
   onVerse: (verse: number) => void
   onDirection: (direction: ThreadDirection) => void
 }) {
-  const [votes, setVotes] = useState('supported')
+  const [votes, setVotes] = useReaderState('thread-votes', 'supported')
   const [pagination, setPagination] = useState({ verse, page: 1 })
   const page = pagination.verse === verse ? pagination.page : 1
   const setPage = (value: number) => setPagination({ verse, page: value })
@@ -90,6 +92,7 @@ export default function ReaderThreads({
   } | null>(null)
   const params = new URLSearchParams({
     book: chapter.selectedBook.id,
+    translation: chapter.translation,
     chapter: String(chapter.chapter),
     verse: String(verse),
     direction,
@@ -138,7 +141,7 @@ export default function ReaderThreads({
       <div className="study-panel-heading">
         <h2>Threads</h2>
       </div>
-      <p>Follow the passages connected to what you’re reading.</p>
+
       <div className="reader-threads-controls">
         <label>
           Verse
@@ -167,8 +170,8 @@ export default function ReaderThreads({
               onDirection(event.target.value as ThreadDirection)
             }}
           >
-            <option value="outgoing">Outgoing · points to</option>
-            <option value="incoming">Incoming · pointed to by</option>
+            <option value="outgoing">Outgoing</option>
+            <option value="incoming">Incoming</option>
             <option value="both">Both directions</option>
           </select>
         </label>
@@ -186,13 +189,33 @@ export default function ReaderThreads({
           </select>
         </label>
       </div>
-      <h3>{reference}</h3>
+      <div className="reader-threads-title">
+        <h3>{reference}</h3>
+        {!unsupported && (
+          <Link
+            className="il"
+            href={`/cross-references?${new URLSearchParams({
+              view: 'graph',
+              verse: reference,
+              direction,
+              votes,
+              from: readingOrigin({
+                book: chapter.selectedBook.id,
+                chapter: chapter.chapter,
+                translation: chapter.translation,
+                verse,
+                endVerse: chapter.verse === verse ? chapter.endVerse : undefined,
+              }),
+            })}`}
+          >
+            Show in Graph
+          </Link>
+        )}
+      </div>
       <blockquote>
         {selectedText ?? 'This verse is not present in the selected translation.'}
       </blockquote>
-      <p className="reader-threads-muted">
-        {chapter.translationName} · Cross-reference previews below use KJV.
-      </p>
+      <p className="reader-threads-muted">{chapter.translationName}</p>
       {mapData && <ThreadMap data={mapData} onVerse={select} />}
       {unsupported && (
         <p role="status">
@@ -238,6 +261,7 @@ export default function ReaderThreads({
                   <span>
                     {passage.direction === 'outgoing' ? '→ Outgoing' : '← Incoming'} ·{' '}
                     {passage.votes} votes
+                    {passage.fallback && ' · KJV fallback'}
                   </span>
                 </div>
                 <p>
@@ -248,7 +272,7 @@ export default function ReaderThreads({
                   <Link
                     key={target.label}
                     className="il"
-                    href={`${passageUrl(target.book, target.chapter, chapter.translation)}&threads=${direction}&threadVerse=${target.verse}`}
+                    href={`${passageUrl(target.book, target.chapter, passage.fallback ? 'kjv' : chapter.translation)}&threads=${direction}&threadVerse=${target.verse}`}
                   >
                     Read {target.label}
                   </Link>
@@ -274,12 +298,6 @@ export default function ReaderThreads({
           )}
         </>
       )}
-      <Link
-        className="il"
-        href={`/cross-references?view=graph&verse=${encodeURIComponent(reference)}`}
-      >
-        Show in Graph
-      </Link>
       <p className="reader-threads-credit">
         Threads inspired by{' '}
         <a href="https://github.com/trekhleb/bible-cross-references">

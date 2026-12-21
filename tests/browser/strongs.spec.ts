@@ -42,8 +42,11 @@ test('KJV word study preserves text, opens multiple entries and restores keyboar
   await modal.getByRole('link', { name: 'Explore G25 occurrences' }).waitFor()
   await modal.getByRole('heading', { name: 'STEPBible word senses' }).waitFor()
   await modal.getByText('to love', { exact: false }).first().waitFor()
+  await modal.getByText('Compare the same word in John 3:19 (KJV)').click()
+  assert.equal(await modal.locator('.strong-comparison mark').textContent(), 'loved')
   await page.screenshot({ path: 'tmp/strongs-word-desktop.png' })
   await page.keyboard.press('Escape')
+  await modal.waitFor({ state: 'hidden' })
   assert.isTrue(
     await page.evaluate<boolean>(
       "document.activeElement?.getAttribute('aria-label') === 'Study loved: G25'"
@@ -60,6 +63,8 @@ test('KJV word study preserves text, opens multiple entries and restores keyboar
     await page.evaluate<boolean>('document.documentElement.scrollWidth <= window.innerWidth')
   )
   await page.screenshot({ path: 'tmp/strongs-word-mobile.png' })
+  await modal.getByRole('button', { name: /kósmos · G2889/ }).click()
+  assert.isTrue(await page.evaluate<boolean>("document.activeElement.dataset.entry === 'G2889'"))
   await modal.getByRole('button', { name: 'Close word study' }).click()
   await loved.click()
   await modal.getByRole('link', { name: 'Explore G25 occurrences' }).click()
@@ -103,4 +108,74 @@ test('different KJV wording opens explicit source phrases without guessed inline
   await modal.getByRole('region', { name: 'CrossWire source wording' }).waitFor()
   await modal.locator('.strong-source-wording button').first().click()
   await modal.locator('.strong-entry').first().waitFor()
+})
+
+test('Berean word study links Hebrew and Greek forms and keeps different wording separate', async ({
+  browserContext,
+  assert,
+}) => {
+  const page = await browserContext.visit('/bible?book=psalms&chapter=23&verse=1&translation=bsb')
+  await page.setViewportSize({ width: 390, height: 844 })
+  const before = await page.locator('#verse-1 .study-verse-text').textContent()
+  await page.getByLabel('Word study', { exact: true }).check()
+  assert.equal(await page.locator('#verse-1 .study-verse-text').textContent(), before)
+  await page.locator('#verse-1').getByRole('button', { name: 'Study want: H2637' }).click()
+  const modal = page.getByRole('dialog')
+  await modal.getByText('’eḥ·sār', { exact: true }).waitFor()
+  await modal.getByText('to lack', { exact: true }).first().waitFor()
+  await modal.getByText('Strong’s lists this word as a root.').waitFor()
+  await page.screenshot({ path: 'tmp/word-study-psalm.png' })
+  await page.setViewportSize({ width: 320, height: 740 })
+  assert.isTrue(
+    await page.evaluate<boolean>(
+      "document.querySelector('dialog').scrollWidth <= document.querySelector('dialog').clientWidth"
+    )
+  )
+  await page.keyboard.press('Escape')
+  await page.goto('/bible?book=john&chapter=3&verse=16&translation=bsb')
+  await page.locator('#verse-16').getByRole('button', { name: 'Study loved: G25' }).click()
+  await modal.getByText('ēgapēsen', { exact: true }).waitFor()
+  await modal.getByRole('link', { name: 'Explore G25 occurrences' }).click()
+  await page.getByRole('link', { name: 'Return to John 3:16' }).click()
+  await page.waitForURL(/translation=bsb/)
+  await page.goto('/bible?book=genesis&chapter=1&verse=21&translation=bsb')
+  assert.equal(await page.locator('#verse-21 .strong-word').count(), 0)
+  await page.getByRole('button', { name: 'Word study (Genesis 1:21)' }).click()
+  await modal.getByText('Choose a phrase from the Berean interlinear').waitFor()
+})
+
+test('other translations let readers choose a Berean phrase with retry and no false inline links', async ({
+  browserContext,
+  assert,
+}) => {
+  const page = await browserContext.visit('/bible?book=john&chapter=3&verse=16&translation=web')
+  await page.getByLabel('Word study', { exact: true }).check()
+  assert.equal(await page.locator('.strong-word').count(), 0)
+  await page.route('**/concordance/verse?**', (route) => route.fulfill({ status: 503, body: '' }))
+  await page.getByRole('button', { name: 'Word study (John 3:16)' }).click()
+  const modal = page.getByRole('dialog')
+  await modal.getByRole('alert').waitFor()
+  await page.unroute('**/concordance/verse?**')
+  await modal.getByRole('button', { name: 'Try again' }).click()
+  await modal.getByRole('button', { name: 'loved', exact: true }).click()
+  await modal.getByText('ēgapēsen', { exact: true }).waitFor()
+  await modal.getByRole('region', { name: 'G25 dictionary entry' }).waitFor()
+  await page.screenshot({ path: 'tmp/word-study-web.png' })
+  await modal.getByRole('button', { name: 'world', exact: true }).click()
+  await modal.getByRole('region', { name: 'G2889 dictionary entry' }).waitFor()
+  assert.equal(await modal.getByRole('region', { name: 'G25 dictionary entry' }).count(), 0)
+  assert.include(page.url(), 'translation=web')
+})
+
+test('word study distinguishes different numbering from an empty interlinear verse', async ({
+  browserContext,
+}) => {
+  const page = await browserContext.visit('/bible?book=romans&chapter=14&verse=26&translation=web')
+  await page.getByLabel('Word study', { exact: true }).check()
+  await page.getByRole('button', { name: 'Word study (Romans 14:26)' }).click()
+  await page.getByText(/numbers the passage differently/).waitFor()
+  await page.keyboard.press('Escape')
+  await page.goto('/bible?book=acts&chapter=8&verse=37&translation=kjv')
+  await page.getByRole('button', { name: 'Word study (Acts 8:37)' }).click()
+  await page.getByText(/interlinear has no words/).waitFor()
 })

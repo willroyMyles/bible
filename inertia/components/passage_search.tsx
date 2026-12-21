@@ -1,24 +1,24 @@
+import { parsePassageQuery } from '../../shared/passage_query.js'
 import { useId, useState } from 'react'
 import { router } from '@inertiajs/react'
 import { Search } from 'lucide-react'
 import { passageUrl, type Translation } from '../../shared/reader_study.js'
 
-type Book = {
+export type PassageBook = {
   id: string
   name: string
   chapterCount: number
   chapterVerseCounts: number[]
   chapterVerseNumbers?: Record<number, number[]>
 }
-type Suggestion = { book: string; chapter: number; verse?: number; label: string }
+type Suggestion = { book: string; chapter: number; verse?: number; end?: number; label: string }
 
-function suggestionsFor(query: string, books: Book[]): Suggestion[] {
-  const match = query.trim().match(/^([1-3]?\s*[a-z][a-z\s-]*?)(?:\s*(\d+)(?:\s*:\s*(\d*))?)?$/i)
+function suggestionsFor(query: string, books: PassageBook[]): Suggestion[] {
+  const match = parsePassageQuery(query, true)
   if (!match) return []
-  const normalize = (value: string) => value.toLowerCase().replace(/[\s-]/g, '')
-  const [, name, chapterText, verseText] = match
+  const { chapterText, verseText, endText } = match
   return books
-    .filter((book) => normalize(book.name).startsWith(normalize(name)))
+    .filter((book) => match.matches(book.name))
     .flatMap((book): Suggestion[] => {
       const chapter = chapterText ? Number(chapterText) : 1
       if (chapter < 1 || chapter > book.chapterCount) return []
@@ -27,6 +27,21 @@ function suggestionsFor(query: string, books: Book[]): Suggestion[] {
         const numbers =
           book.chapterVerseNumbers?.[chapter] ??
           Array.from({ length: count }, (_, index) => index + 1)
+        if (endText) {
+          const verse = Number(verseText)
+          const end = Number(endText)
+          return numbers.includes(verse) && numbers.includes(end) && end >= verse
+            ? [
+                {
+                  book: book.id,
+                  chapter,
+                  verse,
+                  end,
+                  label: book.name + ' ' + chapter + ':' + verse + '–' + end,
+                },
+              ]
+            : []
+        }
         return numbers
           .filter((verse) => String(verse).startsWith(verseText))
           .map((verse) => ({
@@ -50,10 +65,10 @@ export default function PassageSearch({
   threads,
   onNavigate,
 }: {
-  books: Book[]
-  translation: Translation
+  books: PassageBook[]
+  translation: Translation | 'esv'
   threads?: string | null
-  onNavigate: () => void
+  onNavigate?: (verse?: number) => void
 }) {
   const id = useId()
   const [query, setQuery] = useState('')
@@ -64,16 +79,23 @@ export default function PassageSearch({
 
   const navigate = (suggestion: Suggestion) => {
     const url = new URL(
-      passageUrl(suggestion.book, suggestion.chapter, translation, suggestion.verse),
+      passageUrl(
+        suggestion.book,
+        suggestion.chapter,
+        translation,
+        suggestion.verse,
+        suggestion.end
+      ),
       window.location.origin
     )
     if (threads) url.searchParams.set('threads', threads)
     setOpen(false)
     router.visit(url.pathname + url.search + url.hash, {
-      preserveScroll: true,
+      preserveScroll: !!onNavigate,
+      preserveState: !!onNavigate,
       onSuccess: () => {
         setQuery('')
-        if (!suggestion.verse) onNavigate()
+        onNavigate?.(suggestion.verse)
       },
     })
   }

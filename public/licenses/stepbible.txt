@@ -13,6 +13,9 @@ unpadded base Strong's ID. Original entry IDs, extended sense IDs, lemmas,
 transliterations, glosses, part-of-speech codes, languages and plain-text
 definitions are retained. Sense fields are indexed for search. They supplement
 the separately attributed Open Scriptures dictionary and CrossWire KJV tags.
+The Names library pairs selected Hebrew lemmas and transliterations with
+short English meanings extracted or summarized from definition text. The
+library also links related forms through the Strong's dictionaries.
 No verse-specific sense assignment or additional KJV occurrences are inferred.
 
 Snapshot metadata, source hashes and import date:

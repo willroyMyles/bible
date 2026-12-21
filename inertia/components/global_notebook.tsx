@@ -10,13 +10,18 @@ export function notebookSource(url: string, title: string) {
   return { title: title.replace(/ - Bible$/, '').slice(0, 300), href: url.slice(0, 2000) }
 }
 
-function PageEditor({ page, onBack }: { page: NotebookPage; onBack: () => void }) {
+export function PageEditor({ page, onBack }: { page: NotebookPage; onBack: () => void }) {
   const { saving, error } = useStudy()
   const [draft, setDraft] = useState(page)
   const [tags, setTags] = useState(page.tags.join(', '))
   const [deleting, setDeleting] = useState(false)
   const [failed, setFailed] = useState(false)
   const revision = useRef(0)
+  // The same page can also be edited in Study notes or in another browser tab.
+  if (!saving && !failed && page.updatedAt > draft.updatedAt) {
+    setDraft(page)
+    setTags(page.tags.join(', '))
+  }
   const save = async (next: NotebookPage) => {
     const current = ++revision.current
     const ok = await updateStudy((data) => ({
@@ -165,8 +170,14 @@ export default function GlobalNotebook({
   onSelect: (id: string) => void
   onClose: () => void
 }) {
-  const { url } = usePage()
+  const { url, component, props } = usePage()
+  const { selectedBook, chapter } = props as { selectedBook?: { id: string }; chapter?: number }
+  const book = selectedBook?.id
   const { data, ready, saving, error } = useStudy()
+  const annotationCount =
+    component === 'bible'
+      ? data.annotations.filter((a) => a.book === book && a.chapter === chapter).length
+      : 0
   const [search, setSearch] = useState('')
   const [scope, setScope] = useState('all')
   const [tag, setTag] = useState('')
@@ -206,7 +217,7 @@ export default function GlobalNotebook({
     <aside
       id="global-notebook"
       className="global-notebook"
-      hidden={!open}
+      inert={!open}
       aria-label="Global notebook"
       tabIndex={-1}
       ref={drawer}
@@ -252,6 +263,19 @@ export default function GlobalNotebook({
           <p className="notebook-hint">
             Keep a thought from {sourceTitle}, and return to it from any tab.
           </p>
+          {annotationCount > 0 && book && chapter && (
+            <Link
+              className="il"
+              href={
+                '/study-notes?' +
+                new URLSearchParams({ tab: 'annotations', book, chapter: String(chapter) })
+              }
+              onClick={onClose}
+            >
+              {annotationCount} {annotationCount === 1 ? 'annotation' : 'annotations'} in this
+              chapter
+            </Link>
+          )}
           <label className="notebook-field">
             <span className="sr-only">Search notebook</span>
             <input
@@ -312,17 +336,17 @@ export default function GlobalNotebook({
               </div>
             )}
             {pages.map((page) => (
-              <button
-                className="notebook-page"
-                key={page.id}
-                onClick={() => onSelect(page.id)}
-                style={{
-                  borderInlineStartColor: page.color
-                    ? highlightColors[page.color]
-                    : 'var(--line-2)',
-                }}
-              >
-                <strong>{page.title || 'Untitled page'}</strong>
+              <button className="notebook-page" key={page.id} onClick={() => onSelect(page.id)}>
+                <strong>
+                  {page.color && (
+                    <span
+                      aria-hidden
+                      className="notebook-page__color"
+                      style={{ backgroundColor: highlightColors[page.color] }}
+                    />
+                  )}
+                  {page.title || 'Untitled page'}
+                </strong>
                 <span className="notebook-page__excerpt">{page.text || 'Start writing…'}</span>
                 <span className="notebook-page__tags">
                   {page.tags.map((t) => (
@@ -336,7 +360,15 @@ export default function GlobalNotebook({
         </div>
       )}
       <footer className="global-notebook__footer">
-        Saved in this browser · <Link href="/study-notes?tab=backup">Export a backup</Link>
+        <Link onClick={onClose} href="/study-notes">
+          All notes
+        </Link>{' '}
+        ·{' '}
+        <Link onClick={onClose} href="/study-notes?tab=backup">
+          Export a backup
+        </Link>
+        <br />
+        Saved in this browser
       </footer>
     </aside>
   )

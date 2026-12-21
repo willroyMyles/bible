@@ -19,11 +19,19 @@ export default function Concordance(props: ConcordanceProps) {
     books,
     passage,
   } = props
+  const origin: Record<string, string> = passage
+    ? { passage: passage.label, translation: passage.translation }
+    : {}
+  const originFields = passage && (
+    <>
+      <input type="hidden" name="passage" value={passage.label} />
+      <input type="hidden" name="translation" value={passage.translation} />
+    </>
+  )
   const href = (nextPage: number) => {
-    const params = new URLSearchParams({ q: query, language, page: String(nextPage) })
+    const params = new URLSearchParams({ q: query, language, page: String(nextPage), ...origin })
     if (selected) params.set('id', selected.id)
     if (book) params.set('book', book)
-    if (passage) params.set('passage', passage.label)
     return `/concordance?${params}`
   }
   return (
@@ -65,7 +73,7 @@ export default function Concordance(props: ConcordanceProps) {
               <option value="G">Greek</option>
             </select>
           </label>
-          {passage && <input type="hidden" name="passage" value={passage.label} />}
+          {originFields}
           <button className="btn btn--primary" type="submit">
             Search
           </button>
@@ -75,7 +83,7 @@ export default function Concordance(props: ConcordanceProps) {
             <aside>
               <Link
                 className="il"
-                href={`/concordance?${new URLSearchParams({ q: query, language, ...(passage ? { passage: passage.label } : {}) })}`}
+                href={`/concordance?${new URLSearchParams({ q: query, language, ...origin })}`}
               >
                 ← Dictionary results
               </Link>
@@ -90,7 +98,7 @@ export default function Concordance(props: ConcordanceProps) {
                 <input type="hidden" name="id" value={selected.id} />
                 <input type="hidden" name="q" value={query} />
                 <input type="hidden" name="language" value={language} />
-                {passage && <input type="hidden" name="passage" value={passage.label} />}
+                {originFields}
                 <label className="field">
                   Bible book
                   <select name="book" key={book} defaultValue={book}>
@@ -146,7 +154,7 @@ export default function Concordance(props: ConcordanceProps) {
               {entries.map((entry) => (
                 <li key={entry.id}>
                   <Link
-                    href={`/concordance?${new URLSearchParams({ id: entry.id, q: query, language, ...(passage ? { passage: passage.label } : {}) })}`}
+                    href={`/concordance?${new URLSearchParams({ id: entry.id, q: query, language, ...origin })}`}
                   >
                     <span className="strong-entry-id">{entry.id}</span>
                     <div>

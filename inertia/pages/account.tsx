@@ -231,9 +231,8 @@ export default function Account({
         )}
       </section>
       <p className="account-local-note">
-        Your notebook and reading history stay in this browser, including after sign-out. They are
-        not synced to your account. Use Study notes → Backup to export them before clearing browser
-        data.
+        Your notebook and reading history stay in this browser, including after sign-out. Use Study
+        notes → Backup to export them or manually sync a copy with your account.
       </p>
       <button className="btn btn--secondary" onClick={() => router.post('/logout')}>
         <LogOut size={16} /> Sign out

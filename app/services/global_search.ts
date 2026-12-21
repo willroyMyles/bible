@@ -1,6 +1,10 @@
+import { crossReferenceLink } from '../../shared/scripture_search.js'
+import { parsePassageQuery } from '../../shared/passage_query.js'
 import db from '@adonisjs/lucid/services/db'
 import { bibleBooks, chapterVerseCounts, searchScripture } from '#services/bible_reader'
+import { esvVerseCounts } from '#services/esv'
 import { readTranslation } from '#services/reader_translations'
+import { searchNames } from '#services/bible_names'
 import { browseStrongs } from '#services/strongs'
 import { findAtlasEntries } from '#services/study_atlas'
 import { familyPeople } from '#services/family_tree'
@@ -23,50 +27,40 @@ export async function globalSearch(
     if (results.length) groups.push({ label, results, ...(more ? { more } : {}) })
   }
   const q = encodeURIComponent(query)
-  const translation = isTranslation(translationInput) ? translationInput : 'kjv'
-  const match = query.match(
-    /^([1-3]?\s*[a-z][a-z\s-]*?)(?:\s*(\d+)(?:\s*:\s*(\d+)(?:[-–](\d+))?)?)?$/i
-  )
+  const translation =
+    translationInput === 'esv' || isTranslation(translationInput) ? translationInput : 'kjv'
+  const counts = translation === 'esv' ? esvVerseCounts : chapterVerseCounts
+  const match = parsePassageQuery(query)
   const jumps: SearchResult[] = []
   if (match) {
-    const normalize = (value: string) => value.toLowerCase().replace(/[\s-]/g, '')
-    const [, name, chapterText, verseText, endText] = match
-    for (const book of bibleBooks
-      .filter((b) => normalize(b.name).startsWith(normalize(name)))
-      .slice(0, 5)) {
+    const { chapterText, verseText, endText } = match
+    for (const book of bibleBooks.filter((b) => match.matches(b.name)).slice(0, 5)) {
       const chapter = Number(chapterText ?? 1)
       const verse = verseText === undefined ? undefined : Number(verseText)
       const end = endText === undefined ? verse : Number(endText)
       if (
         chapter < 1 ||
         chapter > book.chapterCount ||
-        (verse !== undefined &&
-          (verse < 1 || end! < verse || end! > chapterVerseCounts[book.id][chapter - 1]))
+        (verse !== undefined && (verse < 1 || end! < verse || end! > counts[book.id][chapter - 1]))
       )
         continue
-      const translated = await readTranslation(book.id, String(chapter), translation)
-      if (
-        !translated ||
-        (verse !== undefined &&
-          (!translated.verseNumbers.includes(verse) || !translated.verseNumbers.includes(end!)))
-      )
-        continue
+      if (translation !== 'esv') {
+        const translated = await readTranslation(book.id, String(chapter), translation)
+        if (
+          !translated ||
+          (verse !== undefined &&
+            (!translated.verseNumbers.includes(verse) || !translated.verseNumbers.includes(end!)))
+        )
+          continue
+      }
       const label = `${book.name} ${chapter}${verse ? `:${verse}${end !== verse ? `–${end}` : ''}` : ''}`
       jumps.push({
         id: `jump-${book.id}`,
         title: label,
         detail: `Jump to passage · ${translation.toUpperCase()}`,
         href: passageUrl(book.id, chapter, translation, verse, end),
+        crossHref: crossReferenceLink(chapterVerseCounts, book.id, chapter, verse),
       })
-      if (verse)
-        add('Cross References', [
-          {
-            id: `cross-${book.id}`,
-            title: label,
-            detail: 'Explore connected passages',
-            href: `/cross-references?verse=${book.id}:${chapter}:${verse}`,
-          },
-        ])
     }
   }
   if (jumps.length) groups.unshift({ label: 'Jump to passage', results: jumps })
@@ -76,26 +70,20 @@ export async function globalSearch(
       .filter((s) => matchesSearch(`${s.title} ${s.keywords}`, query))
       .map((s) => ({ id: s.href, title: s.title, detail: s.keywords, href: s.href }))
   )
-  const verses = searchScripture(query)
-  add(
-    'Bible · KJV',
-    verses.map((v) => ({
-      id: v.label,
-      title: v.label,
-      detail: v.text,
-      href: passageUrl(v.book, v.chapter, 'kjv', v.verse),
-    }))
-  )
-  if (!groups.some((g) => g.label === 'Cross References'))
-    add(
-      'Cross References',
-      verses.slice(0, 3).map((v) => ({
-        id: `cross-${v.label}`,
-        title: v.label,
-        detail: v.text,
-        href: `/cross-references?verse=${v.book}:${v.chapter}:${v.verse}`,
-      }))
-    )
+  const verses = translation === 'esv' ? [] : await searchScripture(query, translation)
+  if (verses.length) add('Bible · ' + translation.toUpperCase(), verses)
+  else if (translation !== 'kjv' && !jumps.length) {
+    const fallback = await searchScripture(query)
+    if (fallback.length)
+      groups.push({
+        label:
+          translation === 'esv'
+            ? 'Bible · KJV (ESV text search unavailable)'
+            : 'Other translations · KJV',
+        results: fallback,
+        fallback: true,
+      })
+  }
   const strongs = browseStrongs({ query, id: '', language: '', book: '', page: 1, passage: '' })
   add(
     'Concordance',
@@ -107,10 +95,25 @@ export async function globalSearch(
     })),
     `/concordance?q=${q}`
   )
+  const exactTopic = bibleTopics.find((t) => t.name.toLowerCase() === query.trim().toLowerCase())
+  if (exactTopic)
+    groups.splice(jumps.length ? 1 : 0, 0, {
+      label: 'Matching topic',
+      results: [
+        {
+          id: exactTopic.id,
+          title: exactTopic.name,
+          detail: exactTopic.description,
+          href: '/reference?category=' + exactTopic.id,
+        },
+      ],
+    })
   add(
     'Topics',
     bibleTopics
-      .filter((t) => matchesSearch(`${t.name} ${t.description} ${t.keywords}`, query))
+      .filter(
+        (t) => t !== exactTopic && matchesSearch(`${t.name} ${t.description} ${t.keywords}`, query)
+      )
       .slice(0, 4)
       .map((t) => ({
         id: t.id,
@@ -149,17 +152,7 @@ export async function globalSearch(
   )
   const pattern = `%${query.replace(/[!%_]/g, '!$&')}%`
   const remote = await Promise.allSettled([
-    db
-      .connection('names')
-      .from('bible_names')
-      .select('id', 'name', 'meaning_data')
-      .where((details) =>
-        details
-          .whereRaw("source_data::text ILIKE ? ESCAPE '!'", [pattern])
-          .orWhereRaw("meaning_data->>'text' ILIKE ? ESCAPE '!'", [pattern])
-      )
-      .orderBy('name')
-      .limit(5),
+    searchNames(query).select('id', 'name', 'meaning_data', 'hebrew_data').orderBy('name').limit(5),
     db
       .from('devotionals')
       .select('id', 'title', 'excerpt')
@@ -174,7 +167,10 @@ export async function globalSearch(
       names.value.map((n) => ({
         id: String(n.id),
         title: String(n.name),
-        detail: n.meaning_data?.text ?? 'Name details and references',
+        detail:
+          [n.hebrew_data?.[0]?.spelling, n.hebrew_data?.[0]?.meaning ?? n.meaning_data?.text]
+            .filter(Boolean)
+            .join(' · ') || 'Name details and references',
         href: `/names/${n.id}`,
       })),
       `/names?search=${q}`

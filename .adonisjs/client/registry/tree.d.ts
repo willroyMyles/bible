@@ -3,6 +3,7 @@ import type { routes } from './index.ts'
 
 export interface ApiDefinition {
   home: typeof routes['home']
+  downloads: typeof routes['downloads']
   dashboard: typeof routes['dashboard']
   bible: {
     index: typeof routes['bible.index']
@@ -18,6 +19,7 @@ export interface ApiDefinition {
   concordance: {
     index: typeof routes['concordance.index']
     lookup: typeof routes['concordance.lookup']
+    verse: typeof routes['concordance.verse']
   }
   studyNotes: {
     index: typeof routes['studyNotes.index']
@@ -80,5 +82,10 @@ export interface ApiDefinition {
     password: typeof routes['accounts.password']
     newRecoveryCode: typeof routes['accounts.new_recovery_code']
     revoke: typeof routes['accounts.revoke']
+  }
+  studyCopies: {
+    show: typeof routes['study_copies.show']
+    update: typeof routes['study_copies.update']
+    remove: typeof routes['study_copies.remove']
   }
 }

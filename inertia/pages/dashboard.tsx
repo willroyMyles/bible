@@ -3,6 +3,8 @@ import { Link } from '@adonisjs/inertia/react'
 import { ArrowUpRight, BookOpen, Download, Clock3, NotebookPen, Activity } from 'lucide-react'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
+import { notebookItems, noteHref } from '~/lib/notebook'
+import { usePlanProgress } from '~/hooks/use_plan_progress'
 import { useStudy } from '~/hooks/use_study'
 import { recordActivity, useActivity } from '~/hooks/use_activity'
 import { downloadStudy } from '~/lib/study_export'
@@ -107,6 +109,12 @@ export default function Dashboard({ library }: { library: DashboardLibrary }) {
     [activity.data, range, now]
   )
   const latest = personal.recent[0]
+  const progress = usePlanProgress()
+  const activePlan = Object.entries(progress.data)
+    .filter(([, v]) => v.lastLesson)
+    .sort(([, a], [, b]) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))[0]
+  const recentNote = useMemo(() => notebookItems(study.data)[0], [study.data])
+  const unanswered = study.data.questions.find((q) => !q.answers.length)
   const period = range ? `Last ${range} days` : 'All recorded time'
   const chapterMetric = personal.groups[0].metrics.find((m) => m.label === 'Chapters completed')!
   const verseMetric = personal.groups[0].metrics.find((m) => m.label === 'Verse coverage')!
@@ -317,12 +325,23 @@ export default function Dashboard({ library }: { library: DashboardLibrary }) {
           className="btn btn--primary"
           href={
             latest
-              ? passageUrl(latest.book, latest.chapter, latest.translation, latest.verse)
+              ? passageUrl(
+                  latest.book,
+                  latest.chapter,
+                  latest.translation,
+                  latest.verse,
+                  latest.endVerse
+                )
               : '/bible'
           }
         >
           <BookOpen size={15} />
-          {latest ? 'Continue reading' : 'Open Bible'}
+          {latest
+            ? 'Continue reading · ' +
+              passageLabel(latest.book, latest.chapter, latest.verse, latest.endVerse) +
+              ' · ' +
+              latest.translation.toUpperCase()
+            : 'Open Bible'}
           <ArrowUpRight size={14} />
         </Link>
       }
@@ -380,6 +399,40 @@ export default function Dashboard({ library }: { library: DashboardLibrary }) {
         </div>
         {view === 'Overview' && (
           <>
+            <section className="study-next" aria-label="Continue studying">
+              {activePlan ? (
+                <Link
+                  href={
+                    '/study-plans/' +
+                    activePlan[0] +
+                    (activePlan[1].resume ? '/' + activePlan[1].resume : '')
+                  }
+                >
+                  <span>Continue plan</span>
+                  <strong>{activePlan[1].resumeTitle || activePlan[0].replaceAll('-', ' ')}</strong>
+                </Link>
+              ) : (
+                <Link href="/study-plans">
+                  <span>Study plans</span>
+                  <strong>Choose a plan</strong>
+                </Link>
+              )}
+              <Link href={recentNote?.href ?? '/study-notes'}>
+                <span>{recentNote ? 'Recent note' : 'Notebook'}</span>
+                <strong>{recentNote?.title ?? 'Open study notes'}</strong>
+              </Link>
+              {unanswered ? (
+                <Link href={noteHref('qa', unanswered.id)}>
+                  <span>Open question</span>
+                  <strong>{unanswered.question}</strong>
+                </Link>
+              ) : (
+                <Link href="/devotionals">
+                  <span>Devotionals</span>
+                  <strong>Read a reflection</strong>
+                </Link>
+              )}
+            </section>
             <section className="dashboard-headlines" aria-label="At a glance">
               <article>
                 <BookOpen size={18} />
@@ -407,12 +460,13 @@ export default function Dashboard({ library }: { library: DashboardLibrary }) {
                   {study.ready
                     ? number(
                         study.data.annotations.filter((a) => a.note.trim()).length +
+                          study.data.notebook.length +
                           study.data.sermons.length +
                           study.data.questions.length
                       )
                     : '—'}
                 </strong>
-                <p>Passage notes, sermon notes & questions</p>
+                <p>Pages, passage notes, sermons & questions</p>
               </article>
               <article>
                 <Activity size={18} />
@@ -496,7 +550,13 @@ export default function Dashboard({ library }: { library: DashboardLibrary }) {
                   {personal.recent.map((visit) => (
                     <li key={`${visit.translation}:${visit.book}:${visit.chapter}`}>
                       <Link
-                        href={passageUrl(visit.book, visit.chapter, visit.translation, visit.verse)}
+                        href={passageUrl(
+                          visit.book,
+                          visit.chapter,
+                          visit.translation,
+                          visit.verse,
+                          visit.endVerse
+                        )}
                       >
                         <span>
                           <strong>{passageLabel(visit.book, visit.chapter, visit.verse)}</strong>

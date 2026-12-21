@@ -23,6 +23,35 @@ test('3D atlas preserves passage context and opens local KJV verses', async ({
   assert.include(page.url(), '/bible?reference=Genesis%2014%3A18&translation=kjv#verse-18')
 })
 
+test('3D atlas opens Abraham’s route and follows the other journeys by figure', async ({
+  browserContext,
+  assert,
+}) => {
+  const page = await browserContext.visit('/atlas-3d/?figure=abraham')
+  await page.locator('.pg h3').filter({ hasText: 'Abraham' }).waitFor()
+  assert.equal(await page.locator('button.stop').count(), 8)
+  await page.waitForFunction(`() => {
+    const pins = Array.from(document.querySelectorAll('.mk.jn i'), el => el.getBoundingClientRect())
+    return pins.length === 8 && pins.every((a, i) => pins.slice(i + 1).every(b =>
+      a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom))
+  }`)
+  await page.locator('button.stop').last().click()
+  await page.locator('.stop-story .study-text').waitFor()
+  assert.include(await page.locator('.follow').innerText(), 'Mount Moriah')
+  assert.include(await page.locator('.stop-story').innerText(), 'Genesis 22:2')
+  await page.locator('.back').click()
+  await page.getByLabel('Find a person or journey').fill('Jacob')
+  assert.equal(await page.locator('.lrow').count(), 2)
+  await page.locator('.lrow').filter({ hasText: 'returns to Canaan' }).click()
+  assert.include(page.url(), 'figure=jacob&journey=1')
+  await page.locator('button.stop').filter({ hasText: 'Peniel' }).click()
+  await page.locator('.stop-story .study-text').waitFor()
+  assert.include(await page.locator('.stop-story').innerText(), 'Genesis 32:30')
+  await page.goto('/atlas-3d/?figure=paul&journey=2')
+  await page.locator('.pg h3').filter({ hasText: 'third missionary journey' }).waitFor()
+  assert.equal(await page.locator('button.stop').count(), 9)
+})
+
 test('3D atlas follows journeys and measures between places', async ({
   browserContext,
   assert,
@@ -56,7 +85,7 @@ test('map the selected range on a phone and return to the same translation and v
   assert,
 }) => {
   const page = await browserContext.visit('/bible?book=luke&chapter=2&translation=bsb')
-  await page.getByText('Saved in this browser', { exact: true }).first().waitFor()
+  await page.getByText('Study saved in this browser', { exact: true }).first().waitFor()
   await page.locator('#verse-4').scrollIntoViewIfNeeded()
   await page.evaluate(scriptureSelection(4, 2, 7, 5))
   await page.getByRole('button', { name: 'Map selected scripture' }).click()

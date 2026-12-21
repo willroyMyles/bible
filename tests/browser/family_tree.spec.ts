@@ -23,6 +23,12 @@ test('family tree supports both views, identity search, descendants, keyboard se
   await page.getByText('No children listed in this source.', { exact: true }).waitFor()
   await page.getByRole('searchbox', { name: 'Find a person' }).fill('no-such-person')
   await page.getByText('No names found.', { exact: false }).waitFor()
+  const results = page.getByRole('region', { name: 'Search results' })
+  assert.include(await results.innerText(), 'This tree covers only some people in the Bible')
+  assert.equal(
+    await results.getByRole('link', { name: /study atlas/ }).getAttribute('href'),
+    '/atlas?search=no-such-person'
+  )
   await page.getByRole('button', { name: 'Reset tree', exact: true }).click()
   await page.getByRole('button', { name: 'Abram/Abraham', exact: true }).click()
   await page.getByRole('link', { name: 'Graphical view', exact: true }).click()

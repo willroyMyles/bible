@@ -8,10 +8,28 @@
 */
 
 import { controllers } from '#generated/controllers'
+import app from '@adonisjs/core/services/app'
 import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
 
-router.on('/').renderInertia('home', {}).as('home')
+// Serve at the root so the installed reader can handle a cold start on any page.
+router.get('/offline-worker.js', ({ response }) => {
+  response.header('Cache-Control', 'no-cache')
+  return response.download(app.publicPath('assets/offline-worker.js'))
+})
+
+router
+  .get('/', async ({ inertia }) => {
+    const { bibleBooks, chapterVerseCounts } = await import('#services/bible_reader')
+    return inertia.render('home', {
+      books: bibleBooks.map((book) => ({
+        ...book,
+        chapterVerseCounts: chapterVerseCounts[book.id],
+      })),
+    })
+  })
+  .as('home')
+router.on('/downloads').renderInertia('downloads', {}).as('downloads')
 router.get('/dashboard', [controllers.Dashboard, 'index']).as('dashboard')
 router.get('/bible', [controllers.Bible, 'index']).as('bible.index')
 router.get('/bible/reference', [controllers.Bible, 'reference']).as('bible.reference')
@@ -23,6 +41,7 @@ router.get('/bible/resources/catalog', [BibleResources, 'catalog']).as('bible.re
 router.get('/bible/resources/chapter', [BibleResources, 'chapter']).as('bible.resources.chapter')
 router.get('/concordance', [controllers.Concordance, 'index']).as('concordance.index')
 router.get('/concordance/lookup', [controllers.Concordance, 'lookup']).as('concordance.lookup')
+router.get('/concordance/verse', [controllers.Concordance, 'verse']).as('concordance.verse')
 router.on('/study-notes').renderInertia('study_notes', {}).as('studyNotes.index')
 const StudyPlans = () => import('#controllers/study_plans_controller')
 router.get('/study-plans', [StudyPlans, 'index']).as('studyPlans.index')
@@ -58,6 +77,7 @@ router
 
 router.get('/search', [() => import('#controllers/search_controller'), 'index']).as('search.index')
 
+const StudyCopies = () => import('#controllers/study_copies_controller')
 const Accounts = () => import('#controllers/accounts_controller')
 for (const path of ['/login', '/signup', '/forgot-password']) {
   router.get(path, [Accounts, 'form']).as(`accounts.${path.slice(1)}.form`)
@@ -68,6 +88,9 @@ router.post('/forgot-password', [Accounts, 'reset']).use(middleware.accountAttem
 router.post('/logout', [Accounts, 'logout'])
 router
   .group(() => {
+    router.get('/account/study-copy', [StudyCopies, 'show'])
+    router.post('/account/study-copy', [StudyCopies, 'update'])
+    router.delete('/account/study-copy', [StudyCopies, 'update']).as('study_copies.remove')
     router.get('/settings/account', [Accounts, 'account']).as('settings.account')
     router.get('/account/recovery', [Accounts, 'recovery'])
     router.post('/settings/account/profile', [Accounts, 'profile']).use(middleware.accountAttempt())

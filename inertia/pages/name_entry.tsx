@@ -1,5 +1,7 @@
 import type { JSONDataTypes } from '@adonisjs/core/types/transformers'
 import { Link } from '@adonisjs/inertia/react'
+import type { HebrewName } from '../../shared/hebrew_names'
+import { HebrewNames, HebrewSource } from '~/components/hebrew_names'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 import { PassageLinks } from '~/components/atlas_shared'
@@ -10,6 +12,7 @@ type Props = {
     id: number
     name: string
     data: Record<string, JSONDataTypes>
+    hebrew: HebrewName[]
     meaning: { text: string; sources: string[] } | null
     sourceKey: string
   }
@@ -30,28 +33,25 @@ export default function NameEntry({ record }: Props) {
     >
       <article className="atlas atlas-article">
         <p className="atlas-lead">{displayValue(record.data.description)}</p>
-        <p>
-          This is a separate source identity. Shared spelling and source-reported aliases do not
-          establish a verified match to a study atlas entity.
-        </p>
-        <Link className="il" href={`/atlas?search=${encodeURIComponent(record.name)}`}>
-          Find related study atlas entries
-        </Link>
         <section className="atlas-section">
-          <h2>Source details</h2>
-          <dl className="atlas-details">
-            {Object.entries(record.data)
-              .filter(([key]) => key !== 'refs' && key !== 'description')
-              .map(([key, value]) => (
-                <div key={key}>
-                  <dt>{key === 'aliasOf' ? 'Alias (reported by source)' : key}</dt>
-                  <dd>{displayValue(value)}</dd>
-                </div>
-              ))}
-          </dl>
+          <h2>Passages from the source</h2>
+          {references.length ? (
+            <PassageLinks references={references} />
+          ) : (
+            <p>No passage references supplied.</p>
+          )}
         </section>
         <section className="atlas-section">
-          <h2>Verified name meaning</h2>
+          <h2>Hebrew name and meaning</h2>
+          <HebrewNames forms={record.hebrew} note={record.meaning?.text} />
+          {record.hebrew.length > 0 && (
+            <p className="names-meta">
+              <HebrewSource />
+            </p>
+          )}
+        </section>
+        <section className="atlas-section">
+          <h2>Behind the Name</h2>
           {record.meaning ? (
             <>
               <p>{record.meaning.text}</p>
@@ -64,17 +64,36 @@ export default function NameEntry({ record }: Props) {
               </div>
             </>
           ) : (
-            <p>No verified personal-name meaning in this catalog.</p>
+            <p>No personal-name entry in the Behind the Name catalog.</p>
           )}
         </section>
         <section className="atlas-section">
-          <h2>Passages from the source</h2>
-          {references.length ? (
-            <PassageLinks references={references} />
-          ) : (
-            <p>No passage references supplied.</p>
-          )}
+          <h2>Related entries</h2>
+          <p>
+            This is a separate source identity. Shared spelling and source-reported aliases do not
+            establish a verified match to a study atlas entity.
+          </p>
+          <Link className="il" href={`/atlas?search=${encodeURIComponent(record.name)}`}>
+            Find related study atlas entries
+          </Link>
+          {' · '}
+          <Link className="il" href={'/family-tree?search=' + encodeURIComponent(record.name)}>
+            Search family tree
+          </Link>
         </section>
+        <details className="atlas-provenance">
+          <summary>Source details</summary>
+          <dl className="atlas-details">
+            {Object.entries(record.data)
+              .filter(([key]) => key !== 'refs' && key !== 'description')
+              .map(([key, value]) => (
+                <div key={key}>
+                  <dt>{key === 'aliasOf' ? 'Alias (reported by source)' : key}</dt>
+                  <dd>{displayValue(value)}</dd>
+                </div>
+              ))}
+          </dl>
+        </details>
         <section className="atlas-section">
           <h2>Enrichment coverage</h2>
           <p>

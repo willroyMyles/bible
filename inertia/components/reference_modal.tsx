@@ -1,3 +1,4 @@
+import { useModal } from '~/hooks/use_modal'
 import { recordActivity } from '~/hooks/use_activity'
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
@@ -22,24 +23,11 @@ export default function ReferenceModal({
   reference: string
   onClose: () => void
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
+  const { dialog, close } = useModal(onClose)
   const selectedVerse = useRef<HTMLParagraphElement>(null)
   const [chapter, setChapter] = useState<Chapter | null>(null)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
-
-  useEffect(() => {
-    const element = dialog.current!
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const previousOverflow = document.body.style.overflow
-    element.showModal()
-    document.body.style.overflow = 'hidden'
-    return () => {
-      element.close()
-      document.body.style.overflow = previousOverflow
-      opener?.focus({ preventScroll: true })
-    }
-  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -90,10 +78,10 @@ export default function ReferenceModal({
       aria-describedby="reference-description"
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        close()
       }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose()
+        if (event.target === event.currentTarget) close()
       }}
     >
       <div className="reference-modal__panel">
@@ -111,7 +99,7 @@ export default function ReferenceModal({
             type="button"
             className="btn btn--ghost"
             aria-label="Close chapter"
-            onClick={onClose}
+            onClick={close}
           >
             <X size={20} aria-hidden="true" />
           </button>
@@ -156,7 +144,7 @@ export default function ReferenceModal({
           <a className="il" href={referenceHref(reference)}>
             Open in Bible reader
           </a>
-          <button type="button" className="btn btn--secondary btn--sm" onClick={onClose}>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={close}>
             Close
           </button>
         </footer>

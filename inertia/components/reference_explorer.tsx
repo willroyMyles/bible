@@ -1,9 +1,12 @@
+import type { ThreadFilters } from '../../shared/reader_threads.js'
+import { useOriginParams } from '~/hooks/use_reading_origin'
 import { Link } from '@adonisjs/inertia/react'
 import type { browseReferenceSelection } from '../../app/services/bible_cross_references.js'
 import ReferenceBookPreview from './reference_book_preview'
 
 type Selection = ReturnType<typeof browseReferenceSelection>
 export default function ReferenceExplorer({
+  filters,
   selection,
   query,
   view,
@@ -12,6 +15,7 @@ export default function ReferenceExplorer({
   showBooks = false,
   showHierarchy = true,
 }: {
+  filters?: ThreadFilters
   selection: Selection
   query: string
   view: 'cross' | 'graph'
@@ -20,10 +24,11 @@ export default function ReferenceExplorer({
   showBooks?: boolean
   showHierarchy?: boolean
 }) {
+  const origin = useOriginParams()
   const { books, selectedBook, selectedChapter, chapterVerses, connectedBooks } = selection
   const book = books.find((entry) => entry.id === selectedBook)
   const href = (bookId: string, chapter?: number, verse?: number) => {
-    const params = new URLSearchParams({ view, book: bookId })
+    const params = new URLSearchParams({ ...origin, view, book: bookId })
     if (chapter) params.set('chapter', String(chapter))
     if (verse) params.set('verse', `${book!.name} ${chapter}:${verse}`)
     return `/cross-references?${params}`
@@ -119,9 +124,9 @@ export default function ReferenceExplorer({
           <div className="reference-explorer__choices" aria-label="Referenced books">
             {connectedBooks.map((target) => (
               <ReferenceBookPreview
-                key={`${query}-${selectedBook}-${selectedChapter}-${target.id}`}
+                key={`${query}-${selectedBook}-${selectedChapter}-${target.id}-${filters?.direction}-${filters?.votes}`}
                 book={target}
-                scope={{ query, selectedBook, selectedChapter }}
+                scope={{ query, selectedBook, selectedChapter, filters }}
                 onPreview={onPreview}
                 openOnHover={view !== 'graph'}
                 className="reference-explorer__target"

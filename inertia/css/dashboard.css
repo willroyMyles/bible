@@ -580,3 +580,40 @@
     transition: none !important;
   }
 }
+.study-next {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block: 1px solid var(--line-2);
+  margin-bottom: 20px;
+}
+.study-next a {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 16px 14px;
+}
+.study-next span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.study-next strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 400 21px/1.4 var(--serif);
+}
+.study-next a:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 720px) {
+  .study-next {
+    grid-template-columns: 1fr;
+  }
+  .study-next a {
+    padding: 12px 0;
+  }
+  .study-next a + a {
+    border-top: 1px solid var(--line);
+  }
+}

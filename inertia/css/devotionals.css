@@ -119,6 +119,13 @@
   padding-block: 22px 12px;
   font-size: 14px;
 }
+.devotional-refresh {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 13px;
+}
 .devotional-list {
   border-top: 1px solid var(--line-2);
 }

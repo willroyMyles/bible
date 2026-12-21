@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useResource } from '~/hooks/use_resource'
 import { StrongWordModal, type WordSelection } from './strong_word_study'
 import type {
   BibleResourceChapter,
@@ -7,44 +8,6 @@ import type {
 } from '../../shared/bible_resources.js'
 import type { ReaderChapter } from './study_reader'
 import '../css/reader_resources.css'
-
-function useResource<T>(url: string) {
-  const [attempt, setAttempt] = useState(0)
-  const key = `${url}:${attempt}`
-  const [result, setResult] = useState<{ key: string; data?: T; error?: string }>()
-  useEffect(() => {
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 20000)
-    let active = true
-    void fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } })
-      .then(async (response) => {
-        const data = await response.json()
-        if (!response.ok) throw new Error(data.message || 'Could not load this resource.')
-        if (active) setResult({ key, data })
-      })
-      .catch((error: Error) => {
-        if (active)
-          setResult({
-            key,
-            error:
-              error.name === 'AbortError'
-                ? 'This resource took too long to load. Please try again.'
-                : error.message,
-          })
-      })
-      .finally(() => clearTimeout(timeout))
-    return () => {
-      active = false
-      clearTimeout(timeout)
-      controller.abort()
-    }
-  }, [url, key])
-  return {
-    data: result?.key === key ? result.data : undefined,
-    error: result?.key === key ? result.error : undefined,
-    retry: () => setAttempt((value) => value + 1),
-  }
-}
 
 function ResourceError({ message, retry }: { message: string; retry: () => void }) {
   return (
@@ -235,6 +198,7 @@ function ResourceContent({
                           phrase: word.text,
                           reference: `${data.reference}:${entry.number}`,
                           origin: 'interlinear',
+                          translation: chapter.translation,
                           word: {
                             transliteration: word.transliteration,
                             gloss: word.gloss,

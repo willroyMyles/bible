@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { router } from '@inertiajs/react'
 import { Form, Link } from '@adonisjs/inertia/react'
 import { BookOpen, RefreshCw, Search } from 'lucide-react'
+import type { HebrewName } from '../../shared/hebrew_names'
+import { HebrewNames, HebrewSource } from '~/components/hebrew_names'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 import ReferenceModal, { referenceHref } from '~/components/reference_modal'
@@ -12,6 +14,7 @@ type Props = {
     id: number
     name: string
     data: Record<string, JSONDataTypes>
+    hebrew: HebrewName[]
     meaning: { text: string; sources: string[] } | null
   }[]
   total: number
@@ -19,9 +22,53 @@ type Props = {
   page: number
   lastPage: number
   search: string
+  exact: boolean
   importedAt: string | null
   databaseError: boolean
   translation: string | null
+}
+
+function matchReason(record: Props['names'][number], search: string, exact: boolean) {
+  const term = search.toLowerCase()
+  if (!term || term === record.name.toLowerCase()) return null
+  const hebrew = /[\u05d0-\u05ea]/.test(term)
+  if (exact) return hebrew ? 'Matched in Hebrew spelling' : 'Matched in transliteration'
+  const contains = (value: unknown) =>
+    typeof value === 'string' && value.toLowerCase().includes(term)
+  if (contains(record.name)) return null
+  if (term === 'issac' && record.name.toLowerCase() === 'isaac') return 'Suggested spelling'
+  if (contains(record.data.description)) return 'Matched in description'
+  if (contains(record.meaning?.text)) return 'Matched in meaning'
+  if (record.hebrew.some((form) => contains(form.meaning))) return 'Matched in Hebrew meaning'
+  if (
+    record.hebrew.some(
+      (form) =>
+        contains(form.transliteration?.replaceAll('.', '')) || contains(form.transliteration)
+    )
+  ) {
+    return 'Matched in transliteration'
+  }
+  if (hebrew && record.hebrew.length) return 'Matched in Hebrew spelling'
+  if (Array.isArray(record.data.refs)) {
+    const ref = record.data.refs.find(contains)
+    if (ref) return `Reference · ${ref}`
+  }
+  if (contains(record.data.aliasOf)) return 'Matched in alias'
+  if (contains(record.data.category)) return 'Matched in category'
+  return 'Matched in source details'
+}
+
+function MatchReason({
+  record,
+  search,
+  exact,
+}: {
+  record: Props['names'][number]
+  search: string
+  exact: boolean
+}) {
+  const reason = matchReason(record, search, exact)
+  return reason && <span className="names-detail">{reason}</span>
 }
 
 export function displayValue(value: unknown): string {
@@ -103,17 +150,22 @@ export default function Names(props: Props) {
     page,
     lastPage,
     search,
+    exact,
     importedAt,
     databaseError,
     translation,
   } = props
   const goToPage = (nextPage: number) =>
-    router.get('/names', { search, page: nextPage }, { preserveState: true, preserveScroll: true })
+    router.get(
+      '/names',
+      { search, page: nextPage, ...(exact && { match: 'exact' }) },
+      { preserveState: true, preserveScroll: true }
+    )
 
   return (
     <Page
       title="Names"
-      description="Explore people, places, nations, and other names found throughout the Bible."
+      description="Explore Bible names, their Hebrew spellings, and suggested meanings."
       actions={
         <Form route="names.sync">
           {({ processing }) => (
@@ -167,27 +219,43 @@ export default function Names(props: Props) {
                 const data = new FormData(event.currentTarget)
                 router.get(
                   '/names',
-                  { search: String(data.get('search') ?? '') },
+                  {
+                    search: String(data.get('search') ?? ''),
+                    ...(data.get('match') === 'exact' && { match: 'exact' }),
+                  },
                   { preserveState: true }
                 )
               }}
             >
               <label className="names-search__field">
                 <Search size={16} aria-hidden="true" />
-                <span className="sr-only">Search names, meanings, and source details</span>
+                <span className="sr-only">
+                  Search names in English or Hebrew, meanings, and source details
+                </span>
                 <input
                   key={search}
                   name="search"
                   type="search"
-                  placeholder="Search names and meanings…"
+                  placeholder="Search English or Hebrew…"
+                  dir="auto"
                   defaultValue={search}
                   maxLength={200}
                 />
               </label>
+              <select
+                key={String(exact)}
+                name="match"
+                aria-label="Search scope"
+                className="btn btn--secondary btn--sm"
+                defaultValue={exact ? 'exact' : 'all'}
+              >
+                <option value="all">All details</option>
+                <option value="exact">Exact name</option>
+              </select>
               <button type="submit" className="btn btn--secondary btn--sm">
                 Search
               </button>
-              {search && (
+              {(search || exact) && (
                 <button
                   type="button"
                   className="btn btn--ghost btn--sm"
@@ -213,6 +281,7 @@ export default function Names(props: Props) {
                   <thead>
                     <tr>
                       <th scope="col">Name</th>
+                      <th scope="col">Hebrew name &amp; meaning</th>
                       <th scope="col">Meaning</th>
                       <th scope="col">Category</th>
                       <th scope="col">Testament</th>
@@ -230,6 +299,7 @@ export default function Names(props: Props) {
                           <Link className="il" href={`/names/${record.id}`}>
                             {record.name}
                           </Link>
+                          <MatchReason record={record} search={search} exact={exact} />
                           {Boolean(record.data.gender || record.data.subtype) && (
                             <span className="names-detail">
                               {[record.data.gender, record.data.subtype]
@@ -244,6 +314,9 @@ export default function Names(props: Props) {
                             </span>
                           )}
                         </th>
+                        <td className="names-hebrew-cell">
+                          <HebrewNames forms={record.hebrew} note={record.meaning?.text} />
+                        </td>
                         <td className="names-meaning">
                           {record.meaning ? (
                             <>
@@ -263,7 +336,7 @@ export default function Names(props: Props) {
                               </span>
                             </>
                           ) : (
-                            <span className="names-meta">Not verified in this source</span>
+                            <span className="names-meta">No Behind the Name entry</span>
                           )}
                         </td>
                         <td className="names-category">{titleCase(record.data.category)}</td>
@@ -289,7 +362,7 @@ export default function Names(props: Props) {
                   {((page - 1) * 50 + 1).toLocaleString()}–
                   {Math.min(page * 50, filteredTotal).toLocaleString()} of{' '}
                   {filteredTotal.toLocaleString()}
-                  {search ? ' matches' : ' names'}
+                  {search ? (filteredTotal === 1 ? ' match' : ' matches') : ' names'}
                 </span>
                 <div>
                   <button
@@ -320,7 +393,9 @@ export default function Names(props: Props) {
               <h2>{search ? 'No matching names' : 'Start your names library'}</h2>
               <p>
                 {search
-                  ? `No names or details match “${search}”. Try another search.`
+                  ? exact
+                    ? `No name matches “${search}” exactly. Try searching all details.`
+                    : `No names or details match “${search}”. Try another search.`
                   : 'Sync names from BibleAsk to build your library. Your names will be saved for your next visit.'}
               </p>
             </div>
@@ -349,7 +424,7 @@ export default function Names(props: Props) {
         >
           Behind the Name
         </a>
-        . Personal-name matches only; uncertain origins are noted.
+        . Personal-name matches only. <HebrewSource />
       </p>
     </Page>
   )

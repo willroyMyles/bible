@@ -1,3 +1,4 @@
+import type { ThreadFilters } from '../../shared/reader_threads.js'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { bookColor, type GraphBook, type GraphEdge } from '../../shared/reference_graph.js'
 import ReferenceGraphExpansion from './reference_graph_expansion'
@@ -5,6 +6,7 @@ import ReferenceGraphExpansion from './reference_graph_expansion'
 export type { GraphEdge } from '../../shared/reference_graph.js'
 
 export default function ReferenceArcGraph({
+  filters,
   books,
   edges,
   allEdges,
@@ -15,6 +17,7 @@ export default function ReferenceArcGraph({
   onSelectBook,
   selectedChapter,
 }: {
+  filters?: ThreadFilters
   books: GraphBook[]
   allEdges: readonly GraphEdge[]
   sourceId: number | null
@@ -135,6 +138,7 @@ export default function ReferenceArcGraph({
             <ReferenceGraphExpansion
               books={books}
               book={expandedBook}
+              filters={filters}
               edges={allEdges}
               selectedChapter={selectedChapter}
               sourceId={sourceId}

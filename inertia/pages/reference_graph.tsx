@@ -1,3 +1,4 @@
+import { useOriginParams } from '~/hooks/use_reading_origin'
 import { useEffect, useMemo, useState } from 'react'
 import { router } from '@inertiajs/react'
 import { Link } from '@adonisjs/inertia/react'
@@ -6,16 +7,18 @@ import type { browseReferenceGraph } from '../../app/services/bible_cross_refere
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 import ReferenceTabs from '~/components/reference_tabs'
-import ReferenceArcGraph, { type GraphEdge } from '~/components/reference_arc_graph'
+import { directedEdges, type VotedEdge } from '../../shared/reader_threads.js'
+import ReferenceArcGraph from '~/components/reference_arc_graph'
 import ReferenceModal, { referenceHref } from '~/components/reference_modal'
 import useReferenceHistory from '~/hooks/use_reference_history'
 import ReferenceExplorer from '~/components/reference_explorer'
 
 type Props = ReturnType<typeof browseReferenceGraph>
-let cachedEdges: GraphEdge[] | null = null
+let cachedEdges: VotedEdge[] | null = null
 
 export default function ReferenceGraph({
   books,
+  filters,
   selectedBook,
   sourceId,
   source,
@@ -30,22 +33,26 @@ export default function ReferenceGraph({
   chapterVerses,
   connectedBooks,
 }: Props) {
-  const [edges, setEdges] = useState<GraphEdge[] | null>(cachedEdges)
+  const [edges, setEdges] = useState<VotedEdge[] | null>(cachedEdges)
   const [loadError, setLoadError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [preview, setPreview] = useState<string | null>(null)
   const { remember } = useReferenceHistory()
   const book = books.find((entry) => entry.id === selectedBook)
+  const origin = useOriginParams()
+  const params = { ...origin, ...filters, view: 'graph' }
+  const description = filters.direction === 'both' ? 'in both directions' : filters.direction
+  const threshold = filters.votes === 'supported' ? '4 or more votes' : 'All votes'
   const href = (verse: string, nextPage = 1) =>
-    `/cross-references?${new URLSearchParams({ view: 'graph', verse, page: String(nextPage) })}`
+    `/cross-references?${new URLSearchParams({ ...params, verse, page: String(nextPage) })}`
 
   useEffect(() => {
     if (cachedEdges) return
     const controller = new AbortController()
-    fetch('/cross-references/graph-data', { signal: controller.signal })
+    fetch('/cross-references/graph-data', { signal: controller.signal, cache: 'no-cache' })
       .then(async (response) => {
         if (!response.ok) throw new Error('Could not load graph')
-        const data: GraphEdge[] = await response.json()
+        const data: VotedEdge[] = await response.json()
         if (!controller.signal.aborted) {
           cachedEdges = data
           setEdges(data)
@@ -57,21 +64,26 @@ export default function ReferenceGraph({
     return () => controller.abort()
   }, [attempt])
 
+  const bookEdges = useMemo(() => {
+    if (!edges || error) return []
+    return book ? directedEdges(edges, book.start, book.end, filters) : edges
+  }, [edges, error, book, filters])
+
   const visibleEdges = useMemo(() => {
     if (!edges || error) return []
-    if (sourceId !== null) return edges.filter(([from]) => from === sourceId)
+    if (sourceId !== null) return bookEdges.filter(([from]) => from === sourceId)
     if (book) {
       const start = selectedChapter ? book.chapterStarts[selectedChapter - 1] : book.start
       const end = selectedChapter ? (book.chapterStarts[selectedChapter] ?? book.end) : book.end
-      return edges.filter(([from]) => from >= start && from < end)
+      return bookEdges.filter(([from]) => from >= start && from < end)
     }
     return edges
-  }, [edges, sourceId, book, selectedChapter, error])
+  }, [edges, bookEdges, sourceId, book, selectedChapter, error])
 
   const selectBook = (id: string) => {
     router.get(
       '/cross-references',
-      { view: 'graph', ...(id ? { book: id } : {}) },
+      { ...origin, view: 'graph', ...(id ? { book: id, ...filters } : {}) },
       { preserveScroll: true }
     )
   }
@@ -98,6 +110,7 @@ export default function ReferenceGraph({
     >
       <ReferenceTabs
         view="graph"
+        filters={filters}
         query={query}
         selectedBook={selectedBook}
         selectedChapter={selectedChapter}
@@ -114,9 +127,9 @@ export default function ReferenceGraph({
             </h2>
             <p className="names-meta">
               {source
-                ? `${total.toLocaleString('en-US')} outgoing verse references`
+                ? `${total.toLocaleString('en-US')} verse references · ${description} · ${threshold}`
                 : book
-                  ? `Outgoing references from every verse in ${book.name}${selectedChapter ? ` ${selectedChapter}` : ''}`
+                  ? `References · ${description} · ${threshold} · ${book.name}${selectedChapter ? ` ${selectedChapter}` : ''}`
                   : `${totalConnections.toLocaleString('en-US')} cross-references · 66 books · KJV`}
             </p>
           </div>
@@ -150,7 +163,7 @@ export default function ReferenceGraph({
               const data = new FormData(event.currentTarget)
               router.get(
                 '/cross-references',
-                { view: 'graph', verse: String(data.get('verse') ?? '') },
+                { ...params, verse: String(data.get('verse') ?? '') },
                 {
                   preserveScroll: true,
                   onSuccess: (result) => {
@@ -204,9 +217,10 @@ export default function ReferenceGraph({
             key={`${query}-${selectedBook}-${selectedChapter}`}
             books={books}
             edges={visibleEdges}
-            allEdges={error ? [] : edges}
+            allEdges={bookEdges}
             sourceId={sourceId}
             onVerse={(reference) => remember(reference, 'connections')}
+            filters={filters}
             selectedBook={selectedBook}
             focused={sourceId !== null}
             onSelectBook={selectBook}
@@ -229,6 +243,7 @@ export default function ReferenceGraph({
         selection={{ books, selectedBook, selectedChapter, chapterVerses, connectedBooks }}
         query={query}
         view="graph"
+        filters={filters}
         showHierarchy={false}
         onVerse={(reference) => remember(reference, 'connections')}
         onPreview={(reference) => {
@@ -251,8 +266,8 @@ export default function ReferenceGraph({
             </h3>
             <p className="names-meta">Select a passage to read it, or follow its connections.</p>
             <div className="reference-graph-detail__passages">
-              {passages.map((passage) => (
-                <article key={passage.reference} aria-label={passage.reference}>
+              {passages.map((passage, index) => (
+                <article key={`${passage.reference}-${index}`} aria-label={passage.reference}>
                   <div>
                     <h4>
                       {passage.chapters.length === 1
@@ -269,7 +284,7 @@ export default function ReferenceGraph({
                       </div>
                     )}
                     <p className="names-meta">
-                      {passage.testament}
+                      {passage.testament} · {passage.direction} · {passage.votes} votes
                       {passage.verseCount > 1 ? ` · ${passage.verseCount} verses` : ''}
                     </p>
                   </div>

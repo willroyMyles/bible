@@ -1,18 +1,22 @@
-import { Link } from '@adonisjs/inertia/react'
+import ScriptureLinks from '~/components/scripture_links'
+import { Form, Link } from '@adonisjs/inertia/react'
 import { router } from '@inertiajs/react'
-import { BookOpen, ExternalLink, Settings as SettingsIcon } from 'lucide-react'
+import { BookOpen, ExternalLink, RefreshCw, Settings as SettingsIcon } from 'lucide-react'
 import type { DevotionalFilters, DevotionalPreview } from '../../shared/devotionals'
 import AppLayout from '~/layouts/app'
 import Page from '~/components/page'
 import '~/css/devotionals.css'
 
 type Props = {
+  references: string[]
   devotionals: DevotionalPreview[]
   filters: DevotionalFilters
   authors: { id: number; name: string }[]
   terms: { id: number; name: string; kind: string }[]
   total: number
   libraryTotal: number
+  lastSyncedAt: string | null
+  syncing: boolean
   page: number
   lastPage: number
   pageSize: number
@@ -29,21 +33,25 @@ function dateLabel(value: string) {
 
 export default function Devotionals({
   devotionals,
+  references,
   filters,
   authors,
   terms,
   total,
   libraryTotal,
+  lastSyncedAt,
+  syncing,
   page,
   lastPage,
   pageSize,
 }: Props) {
-  const href = (changes: Record<string, string | number>) =>
-    `/devotionals?${new URLSearchParams(
+  const query = (changes: Record<string, string | number>) =>
+    new URLSearchParams(
       Object.entries({ ...filters, ...changes })
         .filter(([, value]) => value !== '')
         .map(([key, value]) => [key, String(value)])
-    )}`
+    ).toString()
+  const href = (changes: Record<string, string | number>) => `/devotionals?${query(changes)}`
   return (
     <Page
       title="Devotionals"
@@ -167,7 +175,41 @@ export default function Devotionals({
             ? ` · ${libraryTotal.toLocaleString()} in library`
             : ' in your library'}
         </p>
-        <span>Impactus</span>
+        <div className="devotional-refresh">
+          <span>
+            Impactus ·{' '}
+            {lastSyncedAt ? (
+              <>
+                Last updated{' '}
+                <time dateTime={lastSyncedAt}>
+                  {new Date(lastSyncedAt).toLocaleString(undefined, {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })}
+                </time>
+              </>
+            ) : (
+              'No imports yet'
+            )}
+          </span>
+          {syncing ? (
+            <button className="btn btn--secondary" onClick={() => router.reload()}>
+              <RefreshCw size={15} /> Importing… Check status
+            </button>
+          ) : (
+            <Form route="settings.devotionals.sync" options={{ preserveScroll: true }}>
+              {({ processing }) => (
+                <>
+                  <input type="hidden" name="mode" value="latest" />
+                  <input type="hidden" name="libraryFilters" value={query({ page: 1 })} />
+                  <button className="btn btn--secondary" type="submit" disabled={processing}>
+                    <RefreshCw size={15} /> {processing ? 'Refreshing…' : 'Refresh latest 30'}
+                  </button>
+                </>
+              )}
+            </Form>
+          )}
+        </div>
       </div>
       {devotionals.length ? (
         <>
@@ -227,7 +269,9 @@ export default function Devotionals({
                     <details className="devotional-scripture">
                       <summary>Scripture references</summary>
                       {entry.scripture.map((reference) => (
-                        <p key={reference}>{reference}</p>
+                        <p key={reference}>
+                          <ScriptureLinks text={reference} valid={references} />
+                        </p>
                       ))}
                     </details>
                   )}

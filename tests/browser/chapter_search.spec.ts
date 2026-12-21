@@ -9,6 +9,7 @@ test('chapter search includes verses outside the current passage and resets for 
   await page.getByRole('button', { name: 'Reading settings', exact: true }).click()
   await page.getByLabel('Reading layout').selectOption('passage')
   await page.getByRole('button', { name: 'Close reading settings', exact: true }).click()
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
   const count = await page.locator('.study-verse').count()
   assert.isFalse(await page.locator('#verse-29').isVisible())
   const search = page.getByRole('searchbox', { name: 'Search chapter' })

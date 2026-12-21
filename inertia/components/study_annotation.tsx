@@ -19,7 +19,7 @@ type Props = {
   selectedEnd: number
   selectedQuote?: string
   focusOnOpen?: boolean
-  onRangeChange: (start: number, end: number) => void
+  onRangeChange?: (start: number, end: number) => void
   annotation?: Annotation
   onClose: () => void
 }
@@ -47,12 +47,13 @@ export default function StudyAnnotation({
   const [newTags, setNewTags] = useState<StudyData['tags']>([])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
-  const closeButton = useRef<HTMLButtonElement>(null)
+  const noteField = useRef<HTMLTextAreaElement>(null)
   const shouldFocusOnOpen = useRef(focusOnOpen)
   useEffect(() => {
     if (!shouldFocusOnOpen.current) return
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    closeButton.current?.focus({ preventScroll: true })
+    noteField.current?.focus({ preventScroll: true })
+    noteField.current?.scrollIntoView({ block: 'nearest' })
     return () => opener?.focus({ preventScroll: true })
   }, [])
   const availableTags = [
@@ -70,7 +71,7 @@ export default function StudyAnnotation({
       translation,
       start,
       end,
-      set: data.activeSet,
+      set: annotation?.set ?? data.activeSet,
       color,
       underline,
       note,
@@ -122,51 +123,76 @@ export default function StudyAnnotation({
     >
       <div className="study-panel-heading">
         <h3>{annotation ? 'Edit annotation' : 'Annotate passage'}</h3>
-        <button ref={closeButton} type="button" onClick={onClose} aria-label="Close annotation">
+        <button type="button" onClick={onClose} aria-label="Close annotation">
           Close
         </button>
       </div>
       <p>
-        {passageLabel(book, chapter, start, end)} · {translation.toUpperCase()} · {data.activeSet}
+        {passageLabel(book, chapter, start, end)} · {translation.toUpperCase()} ·{' '}
+        {annotation?.set ?? data.activeSet}
       </p>
-      <p>Select text within one chapter in the middle pane to update this passage.</p>
+      {onRangeChange && (
+        <p>Select text in the Bible or adjust the verse range to change this passage.</p>
+      )}
       <blockquote className="study-annotation-quote" aria-label="Selected passage">
         {quote}
       </blockquote>
-      <div className="study-actions">
-        <label>
-          From verse
-          <select
-            aria-label="From verse"
-            value={start}
-            onChange={(e) => {
-              const n = Number(e.target.value)
-              onRangeChange(n, Math.max(n, end))
-            }}
-          >
-            {numbers.map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Through verse
-          <select
-            aria-label="Through verse"
-            value={end}
-            onChange={(e) => onRangeChange(start, Number(e.target.value))}
-          >
-            {numbers
-              .filter((n) => n >= start)
-              .map((n) => (
+      {onRangeChange && (
+        <div className="study-actions">
+          <label>
+            From verse
+            <select
+              aria-label="From verse"
+              value={start}
+              onChange={(e) => {
+                const n = Number(e.target.value)
+                onRangeChange(n, Math.max(n, end))
+              }}
+            >
+              {numbers.map((n) => (
                 <option key={n}>{n}</option>
               ))}
-          </select>
-        </label>
-      </div>
+            </select>
+          </label>
+          <label>
+            Through verse
+            <select
+              aria-label="Through verse"
+              value={end}
+              onChange={(e) => onRangeChange(start, Number(e.target.value))}
+            >
+              {numbers
+                .filter((n) => n >= start)
+                .map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+            </select>
+          </label>
+        </div>
+      )}
       <fieldset>
         <legend>Highlight color</legend>
-        <div className="study-swatches">
+        <div
+          className="study-swatches"
+          role="toolbar"
+          aria-label="Choose highlight color"
+          onKeyDown={(event) => {
+            const buttons = Array.from(event.currentTarget.querySelectorAll('button'))
+            const current = buttons.findIndex((button) => button === event.target)
+            if (current < 0) return
+            let destination: number
+            if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') destination = current - 1
+            else if (event.key === 'ArrowRight' || event.key === 'ArrowDown')
+              destination = current + 1
+            else if (event.key === 'Home') destination = 0
+            else if (event.key === 'End') destination = buttons.length - 1
+            else return
+            event.preventDefault()
+            const next = buttons[(destination + buttons.length) % buttons.length]
+            next.focus()
+            next.click()
+          }}
+        >
           {Object.entries(highlightColors).map(([name, hex]) => (
             <button
               key={name}
@@ -174,12 +200,18 @@ export default function StudyAnnotation({
               style={{ background: hex }}
               aria-label={`${name} highlight`}
               aria-pressed={color === name}
+              tabIndex={color === name ? 0 : -1}
               onClick={() => setColor(name as Annotation['color'])}
             >
               {color === name ? '✓' : ''}
             </button>
           ))}
-          <button type="button" aria-pressed={!color} onClick={() => setColor('')}>
+          <button
+            type="button"
+            aria-pressed={!color}
+            tabIndex={!color ? 0 : -1}
+            onClick={() => setColor('')}
+          >
             None
           </button>
         </div>
@@ -195,6 +227,7 @@ export default function StudyAnnotation({
       <label>
         Verse note
         <textarea
+          ref={noteField}
           aria-label="Verse note"
           value={note}
           maxLength={100000}

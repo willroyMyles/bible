@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import db from '@adonisjs/lucid/services/db'
+import { findHebrewNames } from '#services/hebrew_names'
 import { findNameMeaning } from '#services/name_meanings'
 
 export const NAMES_ENDPOINT = 'https://bibleask.org/wp-json/bibleask-labs/v1/names'
@@ -7,6 +8,59 @@ type SourceRecord = Record<string, unknown>
 
 function isRecord(value: unknown): value is SourceRecord {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+export function searchNames(search: string, exact = false) {
+  const query = db.connection('names').from('bible_names')
+  if (!search) return query
+
+  const term = search.toLowerCase()
+  const marks = /[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]/g
+  if (exact) {
+    return query.where((names) => {
+      names.whereRaw('lower(name) = ?', [term]).orWhereRaw(
+        `EXISTS (
+          SELECT 1 FROM jsonb_array_elements(hebrew_data) AS form
+          WHERE regexp_replace(form->>'spelling', ?, '', 'g') = ?
+            OR lower(form->>'transliteration') = ?
+            OR lower(replace(form->>'transliteration', '.', '')) = ?
+        )`,
+        [marks.source, term.replace(marks, ''), term, term]
+      )
+    })
+  }
+
+  // Keep literal matches such as Issachar alongside the spelling correction.
+  const preferredName = term === 'issac' ? 'isaac' : term
+  query.orderByRaw('lower(name) = ? DESC', [preferredName])
+
+  const pattern = `%${search.replace(/[!%_]/g, '!$&')}%`
+  const unpointed = pattern.replace(marks, '')
+  return query.where((details) => {
+    details
+      .whereRaw('lower(name) = ?', [preferredName])
+      .orWhereRaw("source_data::text ILIKE ? ESCAPE '!'", [pattern])
+      .orWhereRaw("meaning_data->>'text' ILIKE ? ESCAPE '!'", [pattern])
+      .orWhereRaw(
+        `EXISTS (
+          SELECT 1 FROM jsonb_array_elements(hebrew_data) AS form
+          WHERE form->>'meaning' ILIKE ? ESCAPE '!'
+            OR form->>'transliteration' ILIKE ? ESCAPE '!'
+            OR replace(form->>'transliteration', '.', '') ILIKE ? ESCAPE '!'
+            OR regexp_replace(form->>'spelling', ?, '', 'g') LIKE ? ESCAPE '!'
+        )`,
+        [pattern, pattern, pattern, marks.source, unpointed === '%%' ? pattern : unpointed]
+      )
+  })
+}
+
+export function nameEnrichment(name: string, record: SourceRecord) {
+  const meaning = findNameMeaning(name, record)
+  const hebrew = findHebrewNames(name, record)
+  return {
+    meaning_data: meaning ? JSON.stringify(meaning) : null,
+    hebrew_data: hebrew.length ? JSON.stringify(hebrew) : null,
+  }
 }
 
 export function parseNames(payload: unknown) {
@@ -37,12 +91,11 @@ export function parseNames(payload: unknown) {
     if (keys.has(sourceKey))
       throw new Error(`Duplicate source identity for ${name}. Sync cancelled.`)
     keys.add(sourceKey)
-    const meaning = findNameMeaning(name, record)
     return {
       source_key: sourceKey,
       name: name.trim(),
       source_data: JSON.stringify(record),
-      meaning_data: meaning ? JSON.stringify(meaning) : null,
+      ...nameEnrichment(name, record),
     }
   })
 }
@@ -70,7 +123,15 @@ export async function saveNames(payload: unknown) {
           }))
         )
         .onConflict('source_key')
-        .merge(['name', 'source_data', 'source_meta', 'source_url', 'imported_at', 'meaning_data'])
+        .merge([
+          'name',
+          'source_data',
+          'source_meta',
+          'source_url',
+          'imported_at',
+          'meaning_data',
+          'hebrew_data',
+        ])
     }
   })
   return names.length

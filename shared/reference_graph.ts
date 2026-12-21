@@ -1,7 +1,13 @@
 import type { graphBooks } from '../app/services/bible_cross_references.js'
 
 export type GraphBook = (typeof graphBooks)[number]
-export type GraphEdge = readonly [source: number, start: number, end: number]
+export type GraphEdge = readonly [
+  source: number,
+  start: number,
+  end: number,
+  votes?: number,
+  incoming?: true,
+]
 export type GraphNode = { number: number; total: number; targets: Map<number, number> }
 
 export function bookColor(index: number) {

@@ -62,6 +62,7 @@ test('continuous chapters analyze their own passage, not the initial chapter', a
   await page.getByRole('button', { name: 'Reading settings', exact: true }).click()
   await page.getByLabel('Continue reading into the next chapter').check()
   await page.getByRole('button', { name: 'Close reading settings', exact: true }).click()
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
   await page.getByRole('button', { name: 'Continue to Genesis 2', exact: true }).click()
   await page
     .locator('.study-continued')
@@ -79,7 +80,7 @@ test('selected verses, retry, chapter changes, and translation changes keep the 
 }) => {
   const page = await browserContext.visit('/bible?book=john&chapter=3')
   await page.setViewportSize({ width: 1440, height: 1000 })
-  await page.getByText('Saved in this browser', { exact: true }).first().waitFor()
+  await page.getByText('Study saved in this browser', { exact: true }).first().waitFor()
   await page.locator('#verse-16').scrollIntoViewIfNeeded()
   await page.evaluate(scriptureSelection(16, 4, 17, 20))
   await page.route('**/bible/analysis?**', (route) =>

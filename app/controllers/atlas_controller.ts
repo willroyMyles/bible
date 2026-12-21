@@ -27,7 +27,7 @@ export default class AtlasController {
   }
   async index({ request, response, inertia }: HttpContext) {
     const rawContext = request.input('passage')
-    const context = atlasContext(rawContext)
+    const context = atlasContext(rawContext, request.input('translation'))
     if (rawContext !== undefined && !context)
       return response.badRequest({
         message: 'Use a valid KJV chapter or verse range for the study passage.',
@@ -116,7 +116,7 @@ export default class AtlasController {
   async show({ params, request, response, inertia }: HttpContext) {
     const entry = atlasEntities.find((item) => item.id === params.id)
     if (!entry) return response.notFound({ message: 'That study entry could not be found.' })
-    const context = atlasContext(request.input('passage'))
+    const context = atlasContext(request.input('passage'), request.input('translation'))
     if (request.input('passage') !== undefined && !context)
       return response.badRequest({
         message: 'Use a valid KJV chapter or verse range for the study passage.',

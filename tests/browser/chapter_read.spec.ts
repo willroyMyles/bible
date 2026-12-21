@@ -12,7 +12,7 @@ test('marking a chapter read persists and shades its chapter selector', async ({
   assert.isNull(await chapter.getAttribute('data-read'))
   await markRead.click()
   await navigation.getByRole('button', { name: 'Read', exact: true }).waitFor()
-  await page.getByText('Saved in this browser', { exact: true }).waitFor()
+  await page.getByText('Study saved in this browser', { exact: true }).waitFor()
   assert.equal(await chapter.getAttribute('data-read'), 'true')
   assert.equal(
     await page.evaluate<string>(

@@ -96,12 +96,12 @@ export function guide(journey, stops, go, distance) {
     const body = node('div', '', 'Loading Scripture…')
     story.replaceChildren(caption, body)
     try {
-      references ??= await json('data/stops.json')
-      const ref = references[journey.id][i]
+      if (!journey.stops) references ??= await json('data/stops.json')
+      const ref = journey.stops?.[i].ref ?? references[journey.id][i]
       const { verses } = await json('/bible/reference?reference=' + encodeURIComponent(ref))
       if (request !== version) return
       const text = verses[Number(ref.split(':')[1]) - 1]
-      spoken = p.name + '. ' + ref + '. ' + text
+      spoken = (journey.stops?.[i].label ?? p.name) + '. ' + ref + '. ' + text
       voice.disabled = false
       body.replaceChildren(
         link(ref + ' · KJV', reader(ref)),

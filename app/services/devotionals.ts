@@ -320,6 +320,8 @@ export async function listDevotionals(input: Record<string, unknown>) {
     terms: terms as { id: number; name: string; kind: string }[],
     total,
     libraryTotal: settings.total,
+    lastSyncedAt: settings.lastSyncedAt,
+    syncing: settings.syncing,
     page,
     lastPage,
     pageSize: settings.pageSize,

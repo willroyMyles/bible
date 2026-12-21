@@ -1,4 +1,6 @@
 import { recordActivity, useLocalSearchActivity } from '~/hooks/use_activity'
+import { useOffline } from '~/hooks/use_offline'
+import { router } from '@inertiajs/react'
 import { useMemo, useState } from 'react'
 import { Link } from '@adonisjs/inertia/react'
 import { GitFork, Network, ArrowUp, RotateCcw } from 'lucide-react'
@@ -17,15 +19,20 @@ export default function FamilyTree({
   people,
   view,
   person: initialPerson,
+  root: initialRoot,
+  search: initialSearch,
 }: {
   people: FamilyPersonDetails[]
   view: string
   person: string
+  root: string | null
+  search: string
 }) {
-  const [rootId, setRootId] = useState(initialPerson)
+  const [rootId, setRootId] = useState(initialRoot ?? initialPerson)
   const [selectedId, setSelectedId] = useState(initialPerson)
   const [generations, setGenerations] = useState(4)
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(initialSearch)
+  const offline = useOffline()
   const [resetVersion, setResetVersion] = useState(0)
   const byId = useMemo(() => new Map(people.map((person) => [person.id, person])), [people])
   const { root, visible } = useMemo(
@@ -47,12 +54,24 @@ export default function FamilyTree({
     ancestors.unshift(ancestor)
     ancestor = ancestor.parentId ? byId.get(ancestor.parentId) : undefined
   }
+  const treeHref = (mode: string, person = selectedId, branch = rootId) =>
+    '/family-tree?' + new URLSearchParams({ view: mode, person, root: branch })
+  function remember(person: string, branch: string) {
+    router.replace({
+      url: treeHref(view, person, branch),
+      props: (props) => ({ ...props, person, root: branch, search: '' }),
+      preserveState: true,
+      preserveScroll: true,
+    })
+  }
   function select(id: string) {
+    remember(id, rootId)
     setSelectedId(id)
     void recordActivity({ event: 'familySelections', unique: { kind: 'family', id } })
   }
   function explore(id: string) {
     void recordActivity({ event: 'familyBranches', unique: { kind: 'family', id } })
+    remember(id, id)
     setRootId(id)
     setSelectedId(id)
     setSearch('')
@@ -67,7 +86,7 @@ export default function FamilyTree({
       <div className="family-page">
         <nav className="reference-tabs" aria-label="Family tree views">
           <Link
-            href="/family-tree?view=fan"
+            href={treeHref('fan')}
             preserveState
             preserveScroll
             aria-current={view === 'fan' ? 'page' : undefined}
@@ -75,7 +94,7 @@ export default function FamilyTree({
             <GitFork size={16} aria-hidden="true" /> Fan-out tree
           </Link>
           <Link
-            href="/family-tree?view=graph"
+            href={treeHref('graph')}
             preserveState
             preserveScroll
             aria-current={view === 'graph' ? 'page' : undefined}
@@ -107,7 +126,7 @@ export default function FamilyTree({
               <option value="all">All generations</option>
               {Array.from({ length: totalGenerations }, (_, index) => index + 1).map((count) => (
                 <option key={count} value={count}>
-                  {count} generations
+                  {count} {count === 1 ? 'generation' : 'generations'}
                 </option>
               ))}
             </select>
@@ -130,9 +149,28 @@ export default function FamilyTree({
             aria-label="Search results"
           >
             <p role="status">
-              {matches.length
-                ? `${matches.length} matching entries${matches.length > 40 ? ' · showing the first 40; refine your search for more' : ''}`
-                : 'No names found. Try another spelling or clear your search.'}
+              {matches.length ? (
+                <>
+                  {matches.length} matching {matches.length === 1 ? 'entry' : 'entries'}
+                  {matches.length > 40 && ' · showing the first 40, refine your search for more'}
+                </>
+              ) : (
+                <>
+                  No names found. This tree covers only some people in the Bible. Try another
+                  spelling or{' '}
+                  {offline ? (
+                    'reconnect to search the study atlas.'
+                  ) : (
+                    <Link
+                      className="il"
+                      href={'/atlas?search=' + encodeURIComponent(search.trim())}
+                    >
+                      search the study atlas for “
+                      <bdi style={{ overflowWrap: 'anywhere' }}>{search.trim()}</bdi>”
+                    </Link>
+                  )}
+                </>
+              )}
             </p>
             <ul>
               {matches.slice(0, 40).map((person) => (
@@ -274,6 +312,22 @@ export default function FamilyTree({
           <aside className="family-details" aria-label="Person details" aria-live="polite">
             <p className="family-muted">Generation {selected.generation + 1} from Adam</p>
             <h2>{selected.name}</h2>
+            <p className="family-muted">
+              Search by name ·{' '}
+              <Link
+                className="il"
+                href={'/atlas?search=' + encodeURIComponent(selected.name.split('/').at(-1)!)}
+              >
+                Study atlas
+              </Link>{' '}
+              ·{' '}
+              <Link
+                className="il"
+                href={'/names?search=' + encodeURIComponent(selected.name.split('/').at(-1)!)}
+              >
+                Names
+              </Link>
+            </p>
             {selected.sourceClass.includes('messianicLine') && (
               <p className="family-lineage-label">Messianic lineage in source</p>
             )}

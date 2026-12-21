@@ -1,0 +1,14 @@
+{
+  "repository": "https://github.com/bobuk/holybooks",
+  "commit": "0dab245f361980d2af3f4075cba3fbe8c4fa31b2",
+  "translation": "Catholic Public Domain Version",
+  "translator": "Ronald L. Conte Jr.",
+  "rights": "https://sacredbible.org/catholic/version.htm",
+  "sourceSha256": "894f1a398240234026a6022256f5326ef4ad7661c7fff5223a63b67607f3c731",
+  "digestOrder": "All EN/*/*/CPDV.json files and LICENSE, sorted by path, concatenated as bytes.",
+  "outputSha256": "3631feb4c087c75533371eb5cc53e1fdf70ed34a6a79a23da8d3fb02c8596008",
+  "normalization": "Verified consecutive source IDs, retained verse strings and CPDV numbering, mapped book names and IDs for navigation. All seven EN/AP books appear in the Old Testament.",
+  "books": 73,
+  "chapters": 1333,
+  "verses": 35827
+}

@@ -74,6 +74,7 @@ for (const view of ['cross', 'graph']) {
     await tooltip.getByRole('link', { name: 'Deuteronomy 8:3', exact: true }).click()
     await chapter.getByRole('heading', { name: 'Deuteronomy 8', exact: true }).waitFor()
     await page.keyboard.press('Escape')
+    await chapter.waitFor({ state: 'hidden' })
     await page.keyboard.press('Escape')
     await page.setViewportSize({ width: 1440, height: 1000 })
     if (view === 'graph') {
@@ -94,6 +95,7 @@ for (const view of ['cross', 'graph']) {
     await page.keyboard.press('Enter')
     await chapter.getByRole('heading', { name: 'Deuteronomy 8', exact: true }).waitFor()
     await page.keyboard.press('Escape')
+    await chapter.waitFor({ state: 'hidden' })
     await page.keyboard.press('Escape')
     await page.getByRole('searchbox', { name: 'Bible verse' }).hover()
     if (view === 'graph') await target.click()

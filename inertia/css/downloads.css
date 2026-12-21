@@ -1,0 +1,79 @@
+.app-workspace .page:has(.downloads-grid) {
+  max-width: 1120px;
+}
+.downloads-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+.downloads-aside {
+  display: grid;
+  gap: 24px;
+}
+.downloads-status,
+.downloads-grid h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.downloads-status svg {
+  color: var(--ok);
+  flex: none;
+}
+.downloads-panel {
+  padding: 18px 20px 8px;
+}
+.downloads-panel ul {
+  list-style: none;
+  margin-top: 10px;
+}
+.downloads-panel li {
+  border-top: 1px solid var(--line);
+}
+.downloads-panel li a {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 6px;
+  margin-inline: -6px;
+  border-radius: var(--r);
+  font-size: 14px;
+  font-weight: 500;
+}
+.downloads-panel li a:hover {
+  background: color-mix(in srgb, var(--ink) 5%, var(--card));
+}
+.downloads-panel li svg,
+.downloads-panel .mono,
+.downloads-panel small {
+  flex: none;
+  color: var(--muted);
+}
+.downloads-panel .mono {
+  width: 5ch;
+  font-size: 12px;
+}
+.downloads-panel li span:nth-child(2) {
+  flex: 1;
+}
+.downloads-panel small {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.downloads-aside .btn {
+  margin-top: 12px;
+}
+@media (max-width: 800px) {
+  .downloads-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .downloads-panel {
+    padding-inline: 14px;
+  }
+  .downloads-panel li a {
+    gap: 8px;
+  }
+}

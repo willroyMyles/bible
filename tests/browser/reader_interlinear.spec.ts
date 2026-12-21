@@ -42,7 +42,7 @@ test.group('Reader interlinear', (group) => {
     assert.equal(page.url(), url)
     await page.screenshot({ path: 'tmp/interlinear-word-popup-desktop.png', fullPage: false })
     await page.keyboard.press('Escape')
-    assert.equal(await modal.count(), 0)
+    await modal.waitFor({ state: 'detached' })
     assert.isTrue(await page.evaluate<boolean>("document.activeElement?.textContent === 'G0025'"))
     assert.equal(await pane.getByLabel('Interlinear verse').inputValue(), '16')
     await page.getByRole('button', { name: 'Interlinear for John 3:1', exact: true }).click()
@@ -69,6 +69,7 @@ test.group('Reader interlinear', (group) => {
   }) => {
     const page = await browserContext.visit('/bible?book=genesis&chapter=1')
     await page.setViewportSize({ width: 390, height: 844 })
+    await page.getByRole('button', { name: 'Expand study pane' }).click()
     await page.getByRole('tab', { name: 'Interlinear', exact: true }).click()
     const pane = page.getByRole('tabpanel', { name: 'Interlinear', exact: true })
     const words = pane.getByRole('list', { name: 'Original words for Genesis 1:1' })
@@ -85,7 +86,7 @@ test.group('Reader interlinear', (group) => {
     assert.equal(page.url(), url)
     await page.screenshot({ path: 'tmp/interlinear-word-popup-mobile.png', fullPage: false })
     await modal.getByRole('button', { name: 'Close word study' }).click()
-    assert.equal(await modal.count(), 0)
+    await modal.waitFor({ state: 'detached' })
     assert.isTrue(await page.evaluate<boolean>("document.activeElement?.textContent === 'H0430'"))
     assert.include(
       (await pane.getByRole('link', { name: 'Chapter source', exact: true }).getAttribute('href'))!,

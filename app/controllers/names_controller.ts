@@ -1,12 +1,14 @@
 import type { JSONDataTypes } from '@adonisjs/core/types/transformers'
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
-import { syncNames } from '#services/bible_names'
+import { searchNames, syncNames } from '#services/bible_names'
+import type { HebrewName } from '../../shared/hebrew_names.js'
 import type { NameMeaning } from '#services/name_meanings'
 
 export default class NamesController {
   async index({ inertia, request, logger }: HttpContext) {
     const search = String(request.input('search', '')).trim().slice(0, 200)
+    const exact = request.input('match') === 'exact'
     const pageInput = Number(request.input('page', 1))
     const requestedPage = Number.isSafeInteger(pageInput) && pageInput > 0 ? pageInput : 1
     try {
@@ -16,7 +18,7 @@ export default class NamesController {
         .count('* as total')
         .max('imported_at as importedAt')
         .first()
-      const query = connection.from('bible_names')
+      const query = searchNames(search, exact)
       const latest = await connection
         .from('bible_names')
         .select('source_meta')
@@ -26,15 +28,7 @@ export default class NamesController {
         typeof latest?.source_meta?.translation === 'string'
           ? (latest.source_meta.translation as string)
           : null
-      if (search) {
-        const pattern = `%${search.replace(/[!%_]/g, '!$&')}%`
-        query.where((details) => {
-          details
-            .whereRaw("source_data::text ILIKE ? ESCAPE '!'", [pattern])
-            .orWhereRaw("meaning_data->>'text' ILIKE ? ESCAPE '!'", [pattern])
-        })
-      }
-      const count = await query.clone().count('* as total').first()
+      const count = await query.clone().clearOrder().count('* as total').first()
       const filteredTotal = Number(count.total)
       const lastPage = Math.max(1, Math.ceil(filteredTotal / 50))
       const page = Math.min(requestedPage, lastPage)
@@ -48,6 +42,7 @@ export default class NamesController {
           id: Number(record.id),
           name: String(record.name),
           data: record.source_data as Record<string, JSONDataTypes>,
+          hebrew: (record.hebrew_data as HebrewName[] | null) ?? [],
           meaning: (record.meaning_data as NameMeaning | null) ?? null,
         })),
         total: Number(summary.total),
@@ -55,6 +50,7 @@ export default class NamesController {
         page,
         lastPage,
         search,
+        exact,
         importedAt: summary.importedAt ? new Date(summary.importedAt).toISOString() : null,
         databaseError: false,
         translation,
@@ -68,6 +64,7 @@ export default class NamesController {
         page: 1,
         lastPage: 1,
         search,
+        exact,
         importedAt: null,
         databaseError: true,
         translation: null,
@@ -87,6 +84,7 @@ export default class NamesController {
           id: Number(record.id),
           name: String(record.name),
           data: record.source_data as Record<string, JSONDataTypes>,
+          hebrew: (record.hebrew_data as HebrewName[] | null) ?? [],
           meaning: (record.meaning_data as NameMeaning | null) ?? null,
           sourceKey: String(record.source_key),
         },

@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useOffline } from '~/hooks/use_offline'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { router, usePage } from '@inertiajs/react'
 import { Search, ArrowUpRight, X } from 'lucide-react'
 import { useStudy } from '~/hooks/use_study'
@@ -8,17 +9,22 @@ import {
   type SearchResponse,
   type SearchResult,
 } from '../../shared/global_search.js'
-import { passageLabel, passageUrl } from '../../shared/reader_study.js'
+import { noteHref } from '~/lib/notebook'
+import { passageLabel } from '../../shared/reader_study.js'
 
 export default function GlobalSearch({ onNotebook }: { onNotebook: (id: string) => void }) {
+  const offline = useOffline()
   const { url } = usePage()
   const { data } = useStudy()
   const id = useId()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const restoreFocus = useRef(false)
   const input = useRef<HTMLInputElement>(null)
   const menu = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
+  const [showFallback, setShowFallback] = useState(false)
   const [completed, setCompleted] = useState<{
     key: string
     response: SearchResponse
@@ -35,11 +41,24 @@ export default function GlobalSearch({ onNotebook }: { onNotebook: (id: string) 
     completed?.key === requestKey ? completed.response : { groups: [], unavailable: [] }
   const error = completed?.key === requestKey ? completed.error : ''
   const loading = text.length >= 2 && completed?.key !== requestKey
+  const dismiss = () => {
+    restoreFocus.current = true
+    setOpen(false)
+    setShowFallback(false)
+  }
+  useLayoutEffect(() => {
+    if (open) input.current?.focus({ preventScroll: true })
+    else if (restoreFocus.current) {
+      restoreFocus.current = false
+      trigger.current?.focus({ preventScroll: true })
+    }
+  }, [open])
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        if (document.querySelector('dialog[open]')) return
         event.preventDefault()
-        input.current?.focus()
+        input.current?.focus({ preventScroll: true })
         setOpen(true)
       }
     }
@@ -48,7 +67,7 @@ export default function GlobalSearch({ onNotebook }: { onNotebook: (id: string) 
   }, [])
   useEffect(() => {
     const controller = new AbortController()
-    if (text.length < 2) return
+    if (!open || text.length < 2) return
     const timeout = setTimeout(async () => {
       try {
         const result = await fetch(`/search?${new URLSearchParams({ q: text, translation })}`, {
@@ -72,7 +91,7 @@ export default function GlobalSearch({ onNotebook }: { onNotebook: (id: string) 
       clearTimeout(timeout)
       controller.abort()
     }
-  }, [text, translation, requestKey])
+  }, [open, text, translation, requestKey])
   const local: SearchGroup[] =
     text.length >= 2
       ? [
@@ -106,7 +125,7 @@ export default function GlobalSearch({ onNotebook }: { onNotebook: (id: string) 
                   id: n.id,
                   title: passageLabel(n.book, n.chapter, n.start, n.end),
                   detail: n.note || n.quote,
-                  href: passageUrl(n.book, n.chapter, n.translation, n.start, n.end),
+                  href: noteHref('annotations', n.id),
                 })),
               ...data.sermons
                 .filter((n) =>
@@ -137,29 +156,51 @@ export default function GlobalSearch({ onNotebook }: { onNotebook: (id: string) 
           },
         ].filter((g) => g.results.length)
       : []
-  const groups = [
-    ...response.groups.filter((g) => g.label === 'Jump to passage'),
+  const priority = (g: SearchGroup) =>
+    g.label === 'Jump to passage' ||
+    g.label === 'Matching topic' ||
+    g.label === 'Bible · ' + translation.toUpperCase()
+  const fallbackAction = {
+    id: 'show-kjv',
+    title: 'Show KJV matches',
+    detail:
+      translation === 'esv'
+        ? 'ESV text search is unavailable.'
+        : 'No matching verses in ' + translation.toUpperCase() + '.',
+    href: '',
+  }
+  const groups: SearchGroup[] = [
+    ...response.groups.filter(priority),
     ...local,
-    ...response.groups.filter((g) => g.label !== 'Jump to passage'),
+    ...response.groups.filter((g) => !priority(g)),
   ].map((group) => ({
     ...group,
-    results: group.more
-      ? [
-          ...group.results,
-          {
-            id: `more-${group.label}`,
-            title: `See all matches in ${group.label}`,
-            detail: 'Continue searching this tab',
-            href: group.more,
-          },
-        ]
-      : group.results,
+    results:
+      group.fallback && !showFallback
+        ? [fallbackAction]
+        : group.more
+          ? [
+              ...group.results,
+              {
+                id: `more-${group.label}`,
+                title: `See all matches in ${group.label}`,
+                detail: 'Continue searching this tab',
+                href: group.more,
+              },
+            ]
+          : group.results,
   }))
   const results = groups.flatMap((group) => group.results)
   useEffect(() => {
     menu.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [active])
   const navigate = (result: SearchResult) => {
+    if (result === fallbackAction) {
+      setShowFallback(true)
+      input.current?.focus()
+      return
+    }
+    setShowFallback(false)
     setOpen(false)
     setQuery('')
     if (result.notebookId) onNotebook(result.notebookId)
@@ -167,73 +208,94 @@ export default function GlobalSearch({ onNotebook }: { onNotebook: (id: string) 
   }
   let index = 0
   return (
-    <div
-      className="global-search"
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
-      }}
-    >
-      <div className="global-search__field">
-        <Search size={17} aria-hidden="true" />
-        <input
-          ref={input}
-          id={id}
-          aria-label="Search all tabs or jump to a verse"
-          role="combobox"
-          aria-autocomplete="list"
-          aria-expanded={open}
-          aria-controls={open ? `${id}-results` : undefined}
-          aria-activedescendant={open && results[active] ? `${id}-result-${active}` : undefined}
-          autoComplete="off"
-          maxLength={200}
-          placeholder="Search everything, or jump to John 3:16…"
-          value={query}
-          onFocus={() => setOpen(true)}
-          onClick={() => setOpen(true)}
-          onChange={(event) => {
-            setQuery(event.target.value)
-            setActive(0)
-            setOpen(true)
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') {
-              setOpen(false)
-              event.stopPropagation()
-            } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-              event.preventDefault()
-              setOpen(true)
-              if (results.length)
-                setActive(
-                  (current) =>
-                    (current + (event.key === 'ArrowDown' ? 1 : -1) + results.length) %
-                    results.length
+    <div className="global-search" data-open={open}>
+      <button
+        ref={trigger}
+        type="button"
+        className="app-icon-button global-search__trigger"
+        aria-label="Global search"
+        title="Search everything (⌘ K / Ctrl K)"
+        aria-keyshortcuts="Meta+k Control+k"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(true)}
+      >
+        <Search size={19} aria-hidden="true" />
+      </button>
+      <div
+        className="global-search__panel"
+        inert={!open}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.stopPropagation()
+            dismiss()
+          }
+        }}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+        }}
+      >
+        <div className="global-search__field">
+          <Search size={19} aria-hidden="true" />
+          <input
+            ref={input}
+            id={id}
+            aria-label="Search all tabs or jump to a verse"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={open}
+            aria-controls={open ? `${id}-results` : undefined}
+            aria-activedescendant={open && results[active] ? `${id}-result-${active}` : undefined}
+            autoComplete="off"
+            maxLength={200}
+            placeholder={offline ? 'Search offline…' : 'Search or jump to a verse…'}
+            value={query}
+            onChange={(event) => {
+              setShowFallback(false)
+              setQuery(event.target.value)
+              setActive(0)
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault()
+                if (results.length)
+                  setActive(
+                    (current) =>
+                      (current + (event.key === 'ArrowDown' ? 1 : -1) + results.length) %
+                      results.length
+                  )
+              } else if (event.key === 'Enter' && open && results[active]) {
+                event.preventDefault()
+                const selected = results[active]
+                navigate(
+                  event.altKey && selected.crossHref
+                    ? { ...selected, href: selected.crossHref }
+                    : selected
                 )
-            } else if (event.key === 'Enter' && open && results[active]) {
-              event.preventDefault()
-              navigate(results[active])
-            }
-          }}
-        />
-        {query ? (
+              }
+            }}
+          />
           <button
             type="button"
-            aria-label="Clear global search"
+            aria-label={query ? 'Clear global search' : 'Close global search'}
+            onMouseDown={(event) => event.preventDefault()}
             onClick={() => {
+              if (!query) return dismiss()
               setQuery('')
               input.current?.focus()
             }}
           >
-            <X size={15} />
+            <X size={17} />
           </button>
-        ) : (
-          <kbd>⌘ K</kbd>
-        )}
-      </div>
-      {open && (
+        </div>
         <div className="global-search__menu" ref={menu}>
           <div className="global-search__intro">
-            <strong>Search your whole library</strong>
-            <span>Top matches from passages, people, places, words & your notes</span>
+            <strong>{offline ? 'Search offline' : 'Search your whole library'}</strong>
+            <span>
+              {offline
+                ? translation.toUpperCase() + ' passages and your notes'
+                : 'Top matches from passages, people, places, words & your notes'}
+            </span>
           </div>
           {text.length < 2 && (
             <p className="global-search__message">
@@ -271,7 +333,22 @@ export default function GlobalSearch({ onNotebook }: { onNotebook: (id: string) 
                         <strong>{result.title}</strong>
                         <span>{result.detail}</span>
                       </div>
-                      <ArrowUpRight size={15} aria-hidden="true" />
+                      {result.crossHref ? (
+                        <button
+                          type="button"
+                          className="il"
+                          tabIndex={-1}
+                          title="Open cross-references (Alt + Enter)"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            navigate({ ...result, href: result.crossHref! })
+                          }}
+                        >
+                          Cross-references
+                        </button>
+                      ) : (
+                        <ArrowUpRight size={15} aria-hidden="true" />
+                      )}
                     </div>
                   )
                 })}
@@ -290,11 +367,12 @@ export default function GlobalSearch({ onNotebook }: { onNotebook: (id: string) 
           )}
           {!!results.length && (
             <div className="global-search__footer">
-              ↑ ↓ to explore · Enter to open · Esc to close
+              ↑ ↓ to explore · Enter to open{' '}
+              {results[active]?.crossHref && '· Alt + Enter for references '}· Esc to close
             </div>
           )}
         </div>
-      )}
+      </div>
     </div>
   )
 }

@@ -1,15 +1,21 @@
+import ScriptureLinks from '~/components/scripture_links'
 import { Link } from '@adonisjs/inertia/react'
-import { router } from '@inertiajs/react'
+import { useStudy, updateStudy } from '~/hooks/use_study'
+import { noteHref } from '~/lib/notebook'
+import { router, usePage } from '@inertiajs/react'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Circle, ListChecks, Play } from 'lucide-react'
 import AppLayout from '~/layouts/app'
 import Page from '~/components/page'
 import { usePlanProgress } from '~/hooks/use_plan_progress'
-import type { PlanSummary, StudyPlan, StudyLesson } from '../../shared/study_plans'
+import type { PlanScope, PlanSummary, StudyPlan, StudyLesson } from '../../shared/study_plans'
+import { useLessonPosition } from '~/hooks/use_lesson_position'
 import '~/css/study_plans.css'
 
 type Props = {
+  references: string[]
   plans: PlanSummary[]
+  scopes?: Record<string, PlanScope>
   plan: StudyPlan | null
   lesson: StudyLesson | null
   error: string | null
@@ -17,6 +23,7 @@ type Props = {
 const planHref = (slug: string) => `/study-plans/${encodeURIComponent(slug)}`
 const lessonHref = (plan: string, lesson: string) =>
   `${planHref(plan)}/${encodeURIComponent(lesson)}`
+const lessonCount = (count: number) => `${count} ${count === 1 ? 'lesson' : 'lessons'}`
 const descriptions: Record<string, string> = {
   'basic': 'Begin with the foundations of faith and build your understanding of the Bible.',
   'intermediate': 'Continue your study with a closer look at Scripture and Christian living.',
@@ -26,8 +33,40 @@ const descriptions: Record<string, string> = {
   'master': 'Explore the most extensive level of the BibleTalk study pathway.',
 }
 
-function LessonContent({ lesson }: { lesson: StudyLesson }) {
-  const [mode, setMode] = useState<'watch' | 'read' | 'listen'>('watch')
+function LessonContent({ lesson, references }: { lesson: StudyLesson; references: string[] }) {
+  const { url } = usePage()
+  const { data, ready, saving, error } = useStudy()
+  async function answer(question: string, index: number) {
+    const source = {
+      title: lesson.title.slice(0, 300),
+      href: url.split('#')[0] + '#question-' + index,
+    }
+    const existing = data.notebook.find((n) => n.source.href === source.href)
+    if (existing) {
+      router.visit(noteHref('pages', existing.id))
+      return
+    }
+    const id = crypto.randomUUID()
+    if (
+      await updateStudy((d) => ({
+        ...d,
+        notebook: [
+          {
+            id,
+            title: (lesson.title + ' · Question ' + (index + 1)).slice(0, 300),
+            source,
+            text: question.slice(0, 99000) + '\n\n',
+            tags: ['Study plan'],
+            color: '',
+            updatedAt: new Date().toISOString(),
+          },
+          ...d.notebook,
+        ],
+      }))
+    )
+      router.visit(noteHref('pages', id))
+  }
+  const { mode, setMode, transcript } = useLessonPosition(lesson.slug)
   const [videoFailed, setVideoFailed] = useState(false)
   return (
     <>
@@ -87,9 +126,13 @@ function LessonContent({ lesson }: { lesson: StudyLesson }) {
           </p>
         ))}
       {mode === 'read' && (
-        <div className="plan-transcript">
+        <div className="plan-transcript" ref={transcript}>
           {lesson.paragraphs.length ? (
-            lesson.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)
+            lesson.paragraphs.map((paragraph, index) => (
+              <p key={index}>
+                <ScriptureLinks text={paragraph} valid={references} />
+              </p>
+            ))
           ) : (
             <div className="plan-notice">
               <p>
@@ -109,9 +152,19 @@ function LessonContent({ lesson }: { lesson: StudyLesson }) {
       {lesson.questions.length > 0 && (
         <section className="plan-questions" aria-label="Discussion questions">
           <h3>Reflect & discuss</h3>
+          {error && <p role="alert">{error}</p>}
           <ol>
             {lesson.questions.map((question, index) => (
-              <li key={index}>{question}</li>
+              <li key={index} id={'question-' + index}>
+                <ScriptureLinks text={question} valid={references} />{' '}
+                <button
+                  className="il"
+                  disabled={!ready || saving}
+                  onClick={() => void answer(question, index)}
+                >
+                  Answer in notebook
+                </button>
+              </li>
             ))}
           </ol>
         </section>
@@ -120,7 +173,7 @@ function LessonContent({ lesson }: { lesson: StudyLesson }) {
   )
 }
 
-export default function StudyPlans({ plans, plan, lesson, error }: Props) {
+export default function StudyPlans({ plans, scopes, plan, lesson, error, references }: Props) {
   const progress = usePlanProgress()
   const { visit, ready } = progress
   const lessons = plan?.series.flatMap((series) => series.lessons) ?? []
@@ -129,16 +182,20 @@ export default function StudyPlans({ plans, plan, lesson, error }: Props) {
   const currentIndex = lessons.findIndex((item) => item.slug === lesson?.slug)
   const lastLesson = progress.data[plan?.slug ?? '']?.lastLesson
   const resume =
-    lessons.find((item) => item.slug === lastLesson && !completed.includes(item.slug)) ??
+    lessons.find(
+      (item) => item.slug === (lesson?.slug ?? lastLesson) && !completed.includes(item.slug)
+    ) ??
     lessons.find((item) => !completed.includes(item.slug)) ??
     lessons[0]
   const allComplete = lessons.length > 0 && completedCount === lessons.length
+  const resumeSlug = allComplete ? undefined : resume?.slug
+  const resumeTitle = allComplete ? undefined : resume?.title
   const planSlug = plan?.slug
   const lessonSlug = lesson?.slug
   // Visiting a lesson remembers a place; only the explicit completion button marks it done.
   useEffect(() => {
-    if (ready && planSlug && lessonSlug) visit(planSlug, lessonSlug)
-  }, [planSlug, lessonSlug, ready, visit])
+    if (ready && planSlug && lessonSlug) visit(planSlug, lessonSlug, resumeSlug, resumeTitle)
+  }, [planSlug, lessonSlug, ready, visit, resumeSlug, resumeTitle])
 
   return (
     <Page
@@ -172,6 +229,7 @@ export default function StudyPlans({ plans, plan, lesson, error }: Props) {
           <div className="plan-catalog">
             {plans.map((item) => {
               const saved = progress.data[item.slug]
+              const scope = scopes?.[item.slug]
               return (
                 <article className="plan-card" key={item.slug}>
                   <span className="plan-level">{String(item.level).padStart(2, '0')}</span>
@@ -183,6 +241,25 @@ export default function StudyPlans({ plans, plan, lesson, error }: Props) {
                       {descriptions[item.slug] ??
                         'Follow an ordered collection of Bible studies from BibleTalk.tv.'}
                     </p>
+                    <div className="plan-scope">
+                      {scope ? (
+                        <>
+                          <strong>
+                            {scope.seriesCount} series · {lessonCount(scope.lessonCount)}
+                          </strong>
+                          {scope.firstSeries && (
+                            <span>
+                              Start with {scope.firstSeries.title} (
+                              {lessonCount(scope.firstSeries.lessonCount)})
+                            </span>
+                          )}
+                        </>
+                      ) : scopes ? (
+                        'Lesson count unavailable'
+                      ) : (
+                        'Loading lesson counts…'
+                      )}
+                    </div>
                     <Link className="btn btn--secondary" href={planHref(item.slug)}>
                       {saved?.lastLesson ? 'Continue plan' : 'Explore plan'}
                       <ArrowRight size={15} />
@@ -292,13 +369,16 @@ export default function StudyPlans({ plans, plan, lesson, error }: Props) {
                   </span>
                   <h2>{lesson.title}</h2>
                   <p className="plan-byline">
-                    {[lesson.teacher, lesson.duration, lesson.scripture]
-                      .filter(Boolean)
-                      .join(' · ')}
+                    <ScriptureLinks
+                      valid={references}
+                      text={[lesson.teacher, lesson.duration, lesson.scripture]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    />
                   </p>
                   <p>{lesson.excerpt}</p>
                 </header>
-                <LessonContent lesson={lesson} />
+                <LessonContent lesson={lesson} references={references} />
                 <div className="plan-lesson-actions">
                   <button
                     disabled={!progress.ready}
@@ -376,8 +456,9 @@ export default function StudyPlans({ plans, plan, lesson, error }: Props) {
           copyrights.
         </p>
         <p>
-          Progress is stored on this browser, shared by anyone using it, and is not synced to your
-          account. Completion here does not award BibleTalk certificates.
+          Progress is stored on this browser, shared by anyone using it, and is included in manual
+          study backups and optional account sync. Completion here does not award BibleTalk
+          certificates.
         </p>
       </footer>
     </Page>

@@ -1,0 +1,351 @@
+{
+  "locations": [
+    {
+      "id": "road_to_judah",
+      "name": "Road to Judah",
+      "aliases": [],
+      "category": "Region",
+      "description": "Ruth and Naomi travel toward Bethlehem. This point illustrates a possible approach by the Jordan valley. Ruth 1 does not specify their road.",
+      "lat": 31.82,
+      "lng": 35.48,
+      "scripture_books": ["Ruth"],
+      "uncertain": true,
+      "references": []
+    },
+    {
+      "id": "jonah_at_sea",
+      "name": "Mediterranean Sea",
+      "aliases": ["Great Sea"],
+      "category": "Geographic",
+      "description": "Jonah sails from Joppa. The storm is shown offshore for illustration. Its location is unknown.",
+      "lat": 32.6,
+      "lng": 32.5,
+      "scripture_books": ["Jonah"],
+      "uncertain": true,
+      "references": []
+    },
+    {
+      "id": "east_of_nineveh",
+      "name": "East of Nineveh",
+      "aliases": [],
+      "category": "Region",
+      "description": "Jonah watches the city from a shelter to its east. The exact spot is unknown.",
+      "lat": 36.36,
+      "lng": 43.24,
+      "scripture_books": ["Jonah"],
+      "uncertain": true,
+      "references": []
+    },
+    {
+      "id": "ahava",
+      "name": "Ahava Canal",
+      "aliases": ["Ahava", "River of Ahava"],
+      "category": "Geographic",
+      "description": "Ezra gathered the returning families by the river of Ahava. The marker shows one proposed site in Babylonia.",
+      "lat": 33.775182,
+      "lng": 44.289872,
+      "scripture_books": ["Ezra"],
+      "uncertain": true,
+      "references": ["Ezra 8:31"]
+    }
+  ],
+  "journeys": [
+    {
+      "id": "abraham_moriah",
+      "figure": "abraham",
+      "name": "Abraham from Ur to Mount Moriah",
+      "era": "Genesis 11–22",
+      "year": -2091,
+      "stops": [
+        { "place": "ur", "ref": "Genesis 11:31", "label": "Ur of the Chaldeans" },
+        { "place": "haran", "ref": "Genesis 12:4" },
+        { "place": "shechem", "ref": "Genesis 12:6" },
+        { "place": "bethel", "ref": "Genesis 12:8" },
+        { "place": "egypt_memphis", "ref": "Genesis 12:10" },
+        { "place": "hebron", "ref": "Genesis 13:18" },
+        { "place": "beersheba", "ref": "Genesis 21:33" },
+        { "place": "mount_moriah", "ref": "Genesis 22:2" }
+      ]
+    },
+    {
+      "id": "jacob_haran",
+      "figure": "jacob",
+      "name": "Jacob flees to Haran",
+      "era": "Genesis 28–29",
+      "year": -1930,
+      "stops": [
+        { "place": "beersheba", "ref": "Genesis 28:10" },
+        { "place": "bethel", "ref": "Genesis 28:19" },
+        { "place": "haran", "ref": "Genesis 29:4" }
+      ]
+    },
+    {
+      "id": "jacob_return",
+      "figure": "jacob",
+      "name": "Jacob returns to Canaan",
+      "era": "Genesis 31–46",
+      "year": -1910,
+      "stops": [
+        { "place": "haran", "ref": "Genesis 31:18" },
+        { "place": "gilead", "ref": "Genesis 31:23" },
+        { "place": "peniel", "ref": "Genesis 32:30" },
+        { "place": "shechem", "ref": "Genesis 33:18" },
+        { "place": "bethel", "ref": "Genesis 35:6" },
+        { "place": "hebron", "ref": "Genesis 35:27" },
+        { "place": "egypt_memphis", "ref": "Genesis 46:6" }
+      ]
+    },
+    {
+      "id": "joseph_egypt",
+      "figure": "joseph",
+      "name": "Joseph in Canaan and Egypt",
+      "era": "Genesis 37–50",
+      "year": -1880,
+      "stops": [
+        { "place": "hebron", "ref": "Genesis 37:14" },
+        { "place": "dothan", "ref": "Genesis 37:17" },
+        { "place": "egypt_memphis", "ref": "Genesis 39:1", "label": "Potiphar’s house" },
+        { "place": "egypt_memphis", "ref": "Genesis 39:20", "label": "Prison in Egypt" },
+        { "place": "egypt_memphis", "ref": "Genesis 41:41", "label": "Pharaoh’s court" },
+        { "place": "egypt_memphis", "ref": "Genesis 45:4", "label": "Joseph and his brothers" },
+        { "place": "goshen", "ref": "Genesis 46:29" }
+      ]
+    },
+    {
+      "id": "moses_moab",
+      "figure": "moses",
+      "name": "Moses from Egypt to Moab",
+      "era": "Exodus–Deuteronomy",
+      "year": -1446,
+      "stops": [
+        { "place": "goshen", "ref": "Exodus 2:3" },
+        { "place": "midian", "ref": "Exodus 2:15" },
+        { "place": "mount_sinai", "ref": "Exodus 3:1", "label": "Mount Horeb" },
+        { "place": "memphis", "ref": "Exodus 7:10", "label": "Egypt · Memphis" },
+        { "place": "pi_hahiroth", "ref": "Exodus 14:21", "label": "Red Sea crossing" },
+        { "place": "marah", "ref": "Exodus 15:23" },
+        { "place": "elim", "ref": "Exodus 15:27" },
+        { "place": "mount_sinai", "ref": "Exodus 19:2" },
+        { "place": "kadesh_barnea", "ref": "Numbers 13:26" },
+        { "place": "shittim", "ref": "Deuteronomy 34:1", "label": "Plains of Moab" }
+      ]
+    },
+    {
+      "id": "ruth_bethlehem",
+      "figure": "ruth",
+      "name": "Ruth and Naomi go to Bethlehem",
+      "era": "Ruth 1–4",
+      "year": -1150,
+      "stops": [
+        { "place": "bethlehem", "ref": "Ruth 1:1" },
+        { "place": "moab", "ref": "Ruth 1:4" },
+        { "place": "road_to_judah", "ref": "Ruth 1:16" },
+        { "place": "bethlehem", "ref": "Ruth 1:22", "label": "Return to Bethlehem" }
+      ]
+    },
+    {
+      "id": "david_king",
+      "figure": "david",
+      "name": "David becomes king",
+      "era": "1 Samuel 16 – 2 Samuel 5",
+      "year": -1010,
+      "stops": [
+        { "place": "bethlehem", "ref": "1 Samuel 16:1" },
+        { "place": "gibeah", "ref": "1 Samuel 16:21" },
+        { "place": "valley_of_elah", "ref": "1 Samuel 17:2" },
+        { "place": "en_gedi", "ref": "1 Samuel 24:1" },
+        { "place": "ziklag", "ref": "1 Samuel 27:6" },
+        { "place": "hebron", "ref": "2 Samuel 2:4" },
+        { "place": "jerusalem", "ref": "2 Samuel 5:7" }
+      ]
+    },
+    {
+      "id": "david_exile",
+      "figure": "david",
+      "name": "David flees Jerusalem",
+      "era": "2 Samuel 15–19",
+      "year": -980,
+      "stops": [
+        { "place": "jerusalem", "ref": "2 Samuel 15:14" },
+        { "place": "mount_of_olives", "ref": "2 Samuel 15:30" },
+        { "place": "mahanaim", "ref": "2 Samuel 17:24" },
+        { "place": "jerusalem", "ref": "2 Samuel 19:15", "label": "Return to Jerusalem" }
+      ]
+    },
+    {
+      "id": "elijah_jordan",
+      "figure": "elijah",
+      "name": "Elijah from Gilead to the Jordan",
+      "era": "1 Kings 17–19 · 2 Kings 2",
+      "year": -860,
+      "stops": [
+        { "place": "gilead", "ref": "1 Kings 17:1" },
+        { "place": "brook_cherith", "ref": "1 Kings 17:5" },
+        { "place": "zarephath", "ref": "1 Kings 17:10" },
+        { "place": "mount_carmel", "ref": "1 Kings 18:20" },
+        { "place": "jezreel", "ref": "1 Kings 18:46" },
+        { "place": "beersheba", "ref": "1 Kings 19:3" },
+        { "place": "mount_sinai", "ref": "1 Kings 19:8", "label": "Mount Horeb" },
+        { "place": "abel_meholah", "ref": "1 Kings 19:19" },
+        { "place": "jordan_river", "ref": "2 Kings 2:8" }
+      ]
+    },
+    {
+      "id": "jonah_nineveh",
+      "figure": "jonah",
+      "name": "Jonah at sea and in Nineveh",
+      "era": "Jonah 1–4",
+      "year": -770,
+      "stops": [
+        { "place": "joppa", "ref": "Jonah 1:3" },
+        { "place": "jonah_at_sea", "ref": "Jonah 1:4" },
+        { "place": "nineveh", "ref": "Jonah 3:3" },
+        { "place": "east_of_nineveh", "ref": "Jonah 4:5" }
+      ]
+    },
+    {
+      "id": "ezra_return",
+      "figure": "ezra",
+      "name": "Ezra leads the return from Babylon",
+      "era": "Ezra 7–8",
+      "year": -458,
+      "stops": [
+        { "place": "babylon", "ref": "Ezra 7:6" },
+        { "place": "ahava", "ref": "Ezra 8:15" },
+        { "place": "euphrates", "ref": "Ezra 8:31", "label": "Along the Euphrates" },
+        { "place": "jerusalem", "ref": "Ezra 8:32" }
+      ]
+    },
+    {
+      "id": "nehemiah_walls",
+      "figure": "nehemiah",
+      "name": "Nehemiah rebuilds Jerusalem’s walls",
+      "era": "Nehemiah 1–6",
+      "year": -445,
+      "stops": [
+        { "place": "susa", "ref": "Nehemiah 1:1" },
+        { "place": "euphrates", "ref": "Nehemiah 2:9", "label": "Beyond the River" },
+        { "place": "jerusalem", "ref": "Nehemiah 2:13", "label": "Night inspection" },
+        { "place": "jerusalem", "ref": "Nehemiah 6:15", "label": "The completed wall" }
+      ]
+    },
+    {
+      "id": "mary_joseph",
+      "figure": "mary-joseph",
+      "name": "Mary & Joseph’s nativity journey",
+      "era": "Luke 1–2 · Matthew 1–2",
+      "year": -5,
+      "stops": [
+        { "place": "nazareth", "ref": "Luke 1:26" },
+        { "place": "bethlehem", "ref": "Luke 2:4" },
+        { "place": "jerusalem", "ref": "Luke 2:22", "label": "Temple in Jerusalem" },
+        { "place": "egypt_memphis", "ref": "Matthew 2:14" },
+        { "place": "nazareth", "ref": "Matthew 2:23", "label": "Return to Nazareth" }
+      ]
+    },
+    {
+      "id": "john_baptist",
+      "figure": "john-baptist",
+      "name": "John the Baptist at the Jordan",
+      "era": "Matthew 3, 14 · John 1, 3",
+      "year": 28,
+      "stops": [
+        { "place": "wilderness_of_judea", "ref": "Matthew 3:1" },
+        { "place": "jordan_river", "ref": "John 1:28", "label": "Bethany beyond Jordan" },
+        { "place": "aenon", "ref": "John 3:23", "label": "Aenon near Salim" },
+        { "place": "machaerus", "ref": "Mark 6:17" }
+      ]
+    },
+    {
+      "id": "jesus_ministry",
+      "figure": "jesus",
+      "name": "The life and ministry of Jesus",
+      "era": "Matthew · Mark · Luke · John",
+      "year": 28,
+      "stops": [
+        { "place": "bethlehem", "ref": "Luke 2:4" },
+        { "place": "egypt_memphis", "ref": "Matthew 2:14" },
+        { "place": "nazareth", "ref": "Matthew 2:23" },
+        { "place": "jordan_river", "ref": "Matthew 3:13" },
+        { "place": "wilderness_of_judea", "ref": "Matthew 4:1" },
+        { "place": "cana", "ref": "John 2:1" },
+        { "place": "capernaum", "ref": "Matthew 4:13" },
+        { "place": "caesarea_philippi", "ref": "Matthew 16:13" },
+        { "place": "jerusalem", "ref": "Matthew 21:10" }
+      ]
+    },
+    {
+      "id": "peter_nations",
+      "figure": "peter",
+      "name": "Peter from Galilee to Antioch",
+      "era": "Mark 1 · Acts 2–15 · Galatians 2",
+      "year": 40,
+      "stops": [
+        { "place": "capernaum", "ref": "Mark 1:29" },
+        { "place": "jerusalem", "ref": "Acts 2:14", "label": "Pentecost in Jerusalem" },
+        { "place": "samaria_region", "ref": "Acts 8:14" },
+        { "place": "lydda", "ref": "Acts 9:32" },
+        { "place": "joppa", "ref": "Acts 9:36" },
+        { "place": "caesarea_maritima", "ref": "Acts 10:24" },
+        { "place": "antioch_syria", "ref": "Galatians 2:11" },
+        { "place": "jerusalem", "ref": "Acts 15:7", "label": "Jerusalem council" }
+      ]
+    },
+    {
+      "id": "paul_mission_1",
+      "figure": "paul",
+      "name": "Paul’s first missionary journey",
+      "era": "Acts 13–14",
+      "year": 47,
+      "stops": [
+        { "place": "antioch_syria", "ref": "Acts 13:1" },
+        { "place": "seleucia_pieria", "ref": "Acts 13:4" },
+        { "place": "salamis_cyprus", "ref": "Acts 13:5" },
+        { "place": "paphos", "ref": "Acts 13:6" },
+        { "place": "perga", "ref": "Acts 13:13" },
+        { "place": "pisidian_antioch", "ref": "Acts 13:14" },
+        { "place": "iconium", "ref": "Acts 14:1" },
+        { "place": "lystra", "ref": "Acts 14:8" },
+        { "place": "derbe", "ref": "Acts 14:20" },
+        { "place": "antioch_syria", "ref": "Acts 14:26", "label": "Return to Antioch" }
+      ]
+    },
+    {
+      "id": "paul_mission_2",
+      "figure": "paul",
+      "name": "Paul’s second missionary journey",
+      "era": "Acts 15–18",
+      "year": 50,
+      "stops": [
+        { "place": "antioch_syria", "ref": "Acts 15:40" },
+        { "place": "lystra", "ref": "Acts 16:1" },
+        { "place": "troy_troas", "ref": "Acts 16:8" },
+        { "place": "philippi", "ref": "Acts 16:12" },
+        { "place": "thessalonica", "ref": "Acts 17:1" },
+        { "place": "berea", "ref": "Acts 17:10" },
+        { "place": "athens", "ref": "Acts 17:15" },
+        { "place": "corinth", "ref": "Acts 18:1" },
+        { "place": "ephesus", "ref": "Acts 18:19" },
+        { "place": "jerusalem", "ref": "Acts 18:22" }
+      ]
+    },
+    {
+      "id": "paul_mission_3",
+      "figure": "paul",
+      "name": "Paul’s third missionary journey",
+      "era": "Acts 18–21",
+      "year": 54,
+      "stops": [
+        { "place": "antioch_syria", "ref": "Acts 18:23" },
+        { "place": "ephesus", "ref": "Acts 19:1" },
+        { "place": "philippi", "ref": "Acts 20:1" },
+        { "place": "corinth", "ref": "Acts 20:3" },
+        { "place": "troy_troas", "ref": "Acts 20:6" },
+        { "place": "miletus", "ref": "Acts 20:17" },
+        { "place": "tyre", "ref": "Acts 21:3" },
+        { "place": "caesarea_maritima", "ref": "Acts 21:8" },
+        { "place": "jerusalem", "ref": "Acts 21:17" }
+      ]
+    }
+  ]
+}

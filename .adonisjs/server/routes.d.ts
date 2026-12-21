@@ -5,6 +5,7 @@ type ParamValue = string | number | bigint | boolean
 export type ScannedRoutes = {
   ALL: {
     'home': { paramsTuple?: []; params?: {} }
+    'downloads': { paramsTuple?: []; params?: {} }
     'dashboard': { paramsTuple?: []; params?: {} }
     'bible.index': { paramsTuple?: []; params?: {} }
     'bible.reference': { paramsTuple?: []; params?: {} }
@@ -15,6 +16,7 @@ export type ScannedRoutes = {
     'bible.resources.chapter': { paramsTuple?: []; params?: {} }
     'concordance.index': { paramsTuple?: []; params?: {} }
     'concordance.lookup': { paramsTuple?: []; params?: {} }
+    'concordance.verse': { paramsTuple?: []; params?: {} }
     'studyNotes.index': { paramsTuple?: []; params?: {} }
     'studyPlans.index': { paramsTuple?: []; params?: {} }
     'studyPlans.show': { paramsTuple: [ParamValue]; params: {'plan': ParamValue} }
@@ -43,6 +45,9 @@ export type ScannedRoutes = {
     'accounts.login': { paramsTuple?: []; params?: {} }
     'accounts.reset': { paramsTuple?: []; params?: {} }
     'accounts.logout': { paramsTuple?: []; params?: {} }
+    'study_copies.show': { paramsTuple?: []; params?: {} }
+    'study_copies.update': { paramsTuple?: []; params?: {} }
+    'study_copies.remove': { paramsTuple?: []; params?: {} }
     'settings.account': { paramsTuple?: []; params?: {} }
     'accounts.recovery': { paramsTuple?: []; params?: {} }
     'accounts.profile': { paramsTuple?: []; params?: {} }
@@ -52,6 +57,7 @@ export type ScannedRoutes = {
   }
   GET: {
     'home': { paramsTuple?: []; params?: {} }
+    'downloads': { paramsTuple?: []; params?: {} }
     'dashboard': { paramsTuple?: []; params?: {} }
     'bible.index': { paramsTuple?: []; params?: {} }
     'bible.reference': { paramsTuple?: []; params?: {} }
@@ -62,6 +68,7 @@ export type ScannedRoutes = {
     'bible.resources.chapter': { paramsTuple?: []; params?: {} }
     'concordance.index': { paramsTuple?: []; params?: {} }
     'concordance.lookup': { paramsTuple?: []; params?: {} }
+    'concordance.verse': { paramsTuple?: []; params?: {} }
     'studyNotes.index': { paramsTuple?: []; params?: {} }
     'studyPlans.index': { paramsTuple?: []; params?: {} }
     'studyPlans.show': { paramsTuple: [ParamValue]; params: {'plan': ParamValue} }
@@ -83,11 +90,13 @@ export type ScannedRoutes = {
     'accounts.login.form': { paramsTuple?: []; params?: {} }
     'accounts.signup.form': { paramsTuple?: []; params?: {} }
     'accounts.forgot-password.form': { paramsTuple?: []; params?: {} }
+    'study_copies.show': { paramsTuple?: []; params?: {} }
     'settings.account': { paramsTuple?: []; params?: {} }
     'accounts.recovery': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'home': { paramsTuple?: []; params?: {} }
+    'downloads': { paramsTuple?: []; params?: {} }
     'dashboard': { paramsTuple?: []; params?: {} }
     'bible.index': { paramsTuple?: []; params?: {} }
     'bible.reference': { paramsTuple?: []; params?: {} }
@@ -98,6 +107,7 @@ export type ScannedRoutes = {
     'bible.resources.chapter': { paramsTuple?: []; params?: {} }
     'concordance.index': { paramsTuple?: []; params?: {} }
     'concordance.lookup': { paramsTuple?: []; params?: {} }
+    'concordance.verse': { paramsTuple?: []; params?: {} }
     'studyNotes.index': { paramsTuple?: []; params?: {} }
     'studyPlans.index': { paramsTuple?: []; params?: {} }
     'studyPlans.show': { paramsTuple: [ParamValue]; params: {'plan': ParamValue} }
@@ -119,6 +129,7 @@ export type ScannedRoutes = {
     'accounts.login.form': { paramsTuple?: []; params?: {} }
     'accounts.signup.form': { paramsTuple?: []; params?: {} }
     'accounts.forgot-password.form': { paramsTuple?: []; params?: {} }
+    'study_copies.show': { paramsTuple?: []; params?: {} }
     'settings.account': { paramsTuple?: []; params?: {} }
     'accounts.recovery': { paramsTuple?: []; params?: {} }
   }
@@ -130,11 +141,13 @@ export type ScannedRoutes = {
     'accounts.login': { paramsTuple?: []; params?: {} }
     'accounts.reset': { paramsTuple?: []; params?: {} }
     'accounts.logout': { paramsTuple?: []; params?: {} }
+    'study_copies.update': { paramsTuple?: []; params?: {} }
     'accounts.profile': { paramsTuple?: []; params?: {} }
     'accounts.password': { paramsTuple?: []; params?: {} }
     'accounts.new_recovery_code': { paramsTuple?: []; params?: {} }
   }
   DELETE: {
+    'study_copies.remove': { paramsTuple?: []; params?: {} }
     'accounts.revoke': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }

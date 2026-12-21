@@ -1,9 +1,15 @@
+import type { ThreadFilters } from '../../shared/reader_threads.js'
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { browseBookReferences } from '../../app/services/bible_cross_references.js'
 import { referenceHref } from './reference_modal'
 
-export type ReferenceScope = { query: string; selectedBook: string; selectedChapter: number | null }
+export type ReferenceScope = {
+  query: string
+  selectedBook: string
+  selectedChapter: number | null
+  filters?: ThreadFilters
+}
 
 export default function ReferenceBookPreview({
   book,
@@ -101,7 +107,7 @@ export default function ReferenceBookPreview({
   useEffect(() => {
     if (!open) return
     const controller = new AbortController()
-    const params = new URLSearchParams({ target: book.id, page: String(page) })
+    const params = new URLSearchParams({ ...scope.filters, target: book.id, page: String(page) })
     if (scope.query) params.set('verse', scope.query)
     else {
       params.set('book', scope.selectedBook)
@@ -120,7 +126,16 @@ export default function ReferenceBookPreview({
         if (!controller.signal.aborted) setError(true)
       })
     return () => controller.abort()
-  }, [open, book.id, scope.query, scope.selectedBook, scope.selectedChapter, page, attempt])
+  }, [
+    open,
+    book.id,
+    scope.query,
+    scope.selectedBook,
+    scope.selectedChapter,
+    scope.filters,
+    page,
+    attempt,
+  ])
 
   return (
     <>
@@ -218,7 +233,9 @@ export default function ReferenceBookPreview({
                 <ul>
                   {result.references.map((reference, index) => (
                     <li key={`${page}-${index}`}>
-                      <span className="names-meta">{reference.source} →</span>
+                      <span className="names-meta">
+                        {reference.source} {reference.incoming ? '←' : '→'}
+                      </span>
                       {reference.chapters.map((chapter) => (
                         <a
                           key={chapter.reference}

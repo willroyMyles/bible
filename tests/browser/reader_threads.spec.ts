@@ -11,6 +11,8 @@ test('Reader threads follow passages, retain translation, restore history and wo
   await pane.getByRole('heading', { name: 'Matthew 4:4', exact: true }).waitFor()
   const follow = pane.getByRole('link', { name: 'Read Deuteronomy 8:3', exact: true })
   await follow.waitFor()
+  assert.include(await pane.getByRole('listitem').first().innerText(), 'Yahweh’s mouth')
+  assert.isNull(await pane.locator('details').getAttribute('open'))
   assert.include((await follow.getAttribute('href'))!, 'translation=web')
   await pane.getByLabel('Thread direction').selectOption('incoming')
   await pane.getByText(/connections · Pointed to by/).waitFor()
@@ -30,6 +32,7 @@ test('Reader threads follow passages, retain translation, restore history and wo
   await pane.getByLabel('Thread verse').selectOption('5')
   await pane.getByRole('heading', { name: 'Matthew 4:5', exact: true }).waitFor()
   await pane.getByLabel('Community votes').selectOption('all')
+  await pane.locator('summary').click()
   await pane.getByRole('button', { name: /Threads for verse 6:/ }).click()
   await pane.getByRole('heading', { name: 'Matthew 4:6', exact: true }).waitFor()
   assert.equal(await pane.getByLabel('Community votes').inputValue(), 'all')
@@ -83,4 +86,30 @@ test('Threads handle verses omitted or numbered differently in a translation', a
   assert.isFalse(await pane.getByRole('button', { name: 'Retry threads' }).isVisible())
   await page.reload()
   await page.getByRole('heading', { name: 'Romans 14', exact: true }).waitFor()
+})
+
+test('Threads keep incoming matches, votes, and reading position through Graph', async ({
+  browserContext,
+  assert,
+}) => {
+  const page = await browserContext.visit(
+    '/bible?book=matthew&chapter=4&verse=4&translation=web&threads=incoming'
+  )
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  const pane = page.getByRole('tabpanel', { name: 'Threads' })
+  await pane.getByText('16 connections · Pointed to by').waitFor()
+  await pane.getByRole('link', { name: 'Show in Graph' }).click()
+  await page.getByText('16 verse connections shown').waitFor()
+  await page.getByRole('article', { name: 'Matthew 6:11' }).waitFor()
+  await page.getByText('Return to Matthew 4:4 · WEB').click()
+  await pane.getByText('16 connections · Pointed to by').waitFor()
+  await pane.getByLabel('Community votes').selectOption('all')
+  await pane.getByText('23 connections · Pointed to by').waitFor()
+  await pane.getByRole('link', { name: 'Show in Graph' }).click()
+  await page.getByText('23 verse connections shown').waitFor()
+  await page.getByRole('navigation', { name: 'Connection pages' }).getByText('Next').click()
+  await page.getByText('Page 2 of 2').waitFor()
+  assert.equal(await page.getByRole('article').count(), 3)
+  await page.getByText('Return to Matthew 4:4 · WEB').click()
+  await pane.getByText('23 connections · Pointed to by').waitFor()
 })

@@ -1,3 +1,5 @@
+import type { ThreadFilters } from '../../shared/reader_threads.js'
+import { useOriginParams } from '~/hooks/use_reading_origin'
 import { useMemo, useState } from 'react'
 import { Link } from '@adonisjs/inertia/react'
 import {
@@ -20,6 +22,7 @@ const position = (index: number, top: number) => ({
 type ActiveNode = { kind: 'chapter' | 'verse'; index: number }
 
 export default function ReferenceGraphExpansion({
+  filters,
   books,
   book,
   edges,
@@ -27,6 +30,7 @@ export default function ReferenceGraphExpansion({
   sourceId,
   onVerse,
 }: {
+  filters?: ThreadFilters
   books: GraphBook[]
   book: GraphBook
   edges: readonly GraphEdge[]
@@ -54,8 +58,9 @@ export default function ReferenceGraphExpansion({
   const activeNode = emphasis
     ? (emphasis.kind === 'chapter' ? chapters : verses)[emphasis.index]
     : null
+  const origin = useOriginParams()
   const href = (chapter?: number, verse?: number) => {
-    const params = new URLSearchParams({ view: 'graph', book: book.id })
+    const params = new URLSearchParams({ ...origin, ...filters, view: 'graph', book: book.id })
     if (chapter) params.set('chapter', String(chapter))
     if (verse) params.set('verse', `${book.name} ${chapter}:${verse}`)
     return `/cross-references?${params}`

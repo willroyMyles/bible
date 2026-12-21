@@ -1,5 +1,33 @@
+import { threadDirection } from '../../shared/reader_threads.js'
+import { useReadingOrigin } from '~/hooks/use_reading_origin'
 import { type ReactNode } from 'react'
-import { Head } from '@inertiajs/react'
+import { Head, usePage } from '@inertiajs/react'
+import { Link } from '@adonisjs/inertia/react'
+import { useStudy } from '~/hooks/use_study'
+import { passageUrl, passageLabel } from '../../shared/reader_study.js'
+
+function ReturnToReading() {
+  const { data } = useStudy()
+  const origin = useReadingOrigin()
+  const last = origin ?? data.history[0]
+  const { component, url } = usePage()
+  if (!last) return null
+  const target = new URL(
+    passageUrl(last.book, last.chapter, last.translation, last.verse, last.endVerse),
+    'https://bible.local'
+  )
+  const direction = new URL(url, 'https://bible.local').searchParams.get('direction')
+  if (origin && component === 'reference_graph' && direction) {
+    target.searchParams.set('threads', threadDirection(direction))
+    target.searchParams.set('threadVerse', String(origin.verse))
+  }
+  return (
+    <Link className="il back-to-reading" href={target.pathname + target.search + target.hash}>
+      Return to {passageLabel(last.book, last.chapter, last.verse, last.endVerse)} ·{' '}
+      {last.translation.toUpperCase()}
+    </Link>
+  )
+}
 
 /**
  * The frame for an app page: sets the document title and renders the page
@@ -19,6 +47,16 @@ export default function Page({
   actions?: ReactNode
   children?: ReactNode
 }) {
+  const { component, props } = usePage()
+  const showReturn =
+    [
+      'reference',
+      'cross_references',
+      'reference_graph',
+      'family_tree',
+      'name_entry',
+      'concordance',
+    ].includes(component) && !(component === 'concordance' && 'passage' in props && props.passage)
   const hasHeader = !hideTitle || description || actions
 
   return (
@@ -29,6 +67,7 @@ export default function Page({
           <div>
             {!hideTitle && <h1 className="page__title">{title}</h1>}
             {description && <p className="page__description">{description}</p>}
+            {showReturn && <ReturnToReading />}
           </div>
           {actions && <div className="page__actions">{actions}</div>}
         </header>

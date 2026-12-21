@@ -1,39 +1,52 @@
 import { useLocalSearchActivity } from '~/hooks/use_activity'
 import { useState } from 'react'
-import { usePage } from '@inertiajs/react'
+import { PageEditor } from '~/components/global_notebook'
+import { notebookItems } from '~/lib/notebook'
+import { matchesSearch } from '../../shared/global_search.js'
+import { router, usePage } from '@inertiajs/react'
 import { Link } from '@adonisjs/inertia/react'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 import SermonEditor, { newSermon } from '~/components/sermon_editor'
+import StudyAnnotation from '~/components/study_annotation'
 import StudyQuestions from '~/components/study_questions'
 import { useStudy, updateStudy } from '~/hooks/use_study'
-import { downloadStudy, studyMarkdown } from '~/lib/study_export'
-import {
-  mergeStudyBackup,
-  parseStudyBackup,
-  passageLabel,
-  passageUrl,
-  type StudyData,
-} from '../../shared/reader_study.js'
+import BackupPanel from '~/components/study_backup'
+import { passageLabel, passageUrl } from '../../shared/reader_study.js'
 import '../css/study.css'
 
-const libraryTabs = ['annotations', 'qa', 'sermons', 'history', 'organize', 'backup']
+const libraryTabs = [
+  'all',
+  'pages',
+  'annotations',
+  'qa',
+  'sermons',
+  'history',
+  'organize',
+  'backup',
+]
 
 export default function StudyNotes() {
   const { data, ready, saving, error } = useStudy()
   const { url } = usePage()
   const params = new URL(url, 'https://bible.local').searchParams
   const initialTab = params.get('tab') ?? ''
-  const [tab, setTab] = useState(libraryTabs.includes(initialTab) ? initialTab : 'annotations')
+  const tab = libraryTabs.includes(initialTab) ? initialTab : 'all'
+  const id = params.get('note')
+  const page = data.notebook.find((n) => n.id === id)
+  const setTab = (next: string) => {
+    setSearch('')
+    router.replace({ url: '/study-notes?tab=' + next, preserveScroll: true, preserveState: true })
+  }
+  const [editing, setEditing] = useState('')
+  const book = params.get('book')
+  const chapter = Number(params.get('chapter'))
   const [search, setSearch] = useState('')
   const [setFilter, setSetFilter] = useState('')
   const [tagFilter, setTagFilter] = useState('')
   const [sermonId, setSermonId] = useState(params.get('note') ?? '')
   const [questionId, setQuestionId] = useState(params.get('note') ?? '')
   const [newSet, setNewSet] = useState('')
-  const [message, setMessage] = useState('')
-  const [backup, setBackup] = useState<StudyData | null>(null)
-  const [restorePreferences, setRestorePreferences] = useState(false)
   const sermons = data.sermons.filter((s) =>
     `${s.title} ${s.speaker} ${s.html.replace(/<[^>]*>/g, ' ')}`
       .toLowerCase()
@@ -41,6 +54,7 @@ export default function StudyNotes() {
   )
   const annotations = data.annotations.filter(
     (a) =>
+      (!book || !chapter || (a.book === book && a.chapter === chapter)) &&
       (!setFilter || a.set === setFilter) &&
       (!tagFilter || a.tags.includes(tagFilter)) &&
       `${a.note} ${a.quote} ${passageLabel(a.book, a.chapter)} ${a.tags.join(' ')}`
@@ -61,7 +75,7 @@ export default function StudyNotes() {
   return (
     <Page
       title="Study notes"
-      description="Your passages, reflections, and sermon notebook."
+      description="Your notebook pages, passages, questions and sermons."
       actions={
         <Link className="btn" href="/bible">
           Open Bible
@@ -113,16 +127,77 @@ export default function StudyNotes() {
                 }
               }}
             >
-              {name === 'qa'
-                ? 'Q&A'
-                : name === 'organize'
-                  ? 'Sets & tags'
-                  : name[0].toUpperCase() + name.slice(1)}
+              {name === 'all'
+                ? 'All notes'
+                : name === 'qa'
+                  ? 'Q&A'
+                  : name === 'organize'
+                    ? 'Sets & tags'
+                    : name[0].toUpperCase() + name.slice(1)}
             </button>
           ))}
         </div>
         <fieldset disabled={!ready} className="study-fieldset">
           <div role="tabpanel" id={`study-${tab}`} aria-labelledby={`tab-${tab}`}>
+            {(tab === 'all' || tab === 'pages') &&
+              (tab === 'pages' && page ? (
+                <PageEditor key={page.id} page={page} onBack={() => setTab('pages')} />
+              ) : (
+                <div className="study-note-list unified-notes">
+                  <label>
+                    Search {tab === 'all' ? 'all notes' : 'pages'}
+                    <input
+                      type="search"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Title, passage, or text"
+                    />
+                  </label>
+                  {(() => {
+                    const items = notebookItems(data).filter(
+                      (n) =>
+                        (tab === 'all' || n.type === 'Pages') &&
+                        matchesSearch(
+                          [
+                            n.title,
+                            n.text,
+                            n.source?.title,
+                            'quote' in n ? [n.quote, ...n.tags].join(' ') : '',
+                          ].join(' '),
+                          search
+                        )
+                    )
+                    if (!items.length)
+                      return (
+                        <p className="study-empty">
+                          {search
+                            ? 'No matching notes.'
+                            : 'Use Notebook in the header to save a page, or select Scripture to begin a passage note.'}
+                        </p>
+                      )
+                    return items.map((n) => (
+                      <article key={n.href}>
+                        <p className="study-meta">
+                          {n.type} · {new Date(n.updated).toLocaleDateString()}
+                        </p>
+                        <Link href={n.href} className="il">
+                          {n.title}
+                        </Link>
+                        <p>
+                          {n.text.slice(0, 160)}
+                          {n.text.length > 160 ? '…' : ''}
+                        </p>
+                        {'quote' in n && <blockquote>{n.quote}</blockquote>}
+                        {n.source && (
+                          <Link className="il study-meta" href={n.source.href}>
+                            {n.source.title}
+                          </Link>
+                        )}
+                      </article>
+                    ))
+                  })()}
+                </div>
+              ))}
             {tab === 'qa' && (
               <StudyQuestions
                 questions={data.questions}
@@ -181,47 +256,77 @@ export default function StudyNotes() {
                     highlight or note.
                   </p>
                 )}
-                {annotations.map((a) => (
-                  <article key={a.id}>
-                    <div className="study-panel-heading">
-                      <Link
-                        className="il"
-                        href={passageUrl(a.book, a.chapter, a.translation, a.start, a.end)}
-                      >
-                        {passageLabel(a.book, a.chapter, a.start, a.end)} ·{' '}
-                        {a.translation.toUpperCase()}
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (window.confirm('Delete this annotation?'))
-                            void updateStudy((d) => ({
-                              ...d,
-                              annotations: d.annotations.filter((item) => item.id !== a.id),
-                            }))
-                        }}
-                      >
-                        Delete annotation
-                      </button>
-                    </div>
-                    <p className="study-meta">
-                      {a.set} ·{' '}
-                      {a.color ? `${a.color} ${a.underline ? 'underline' : 'highlight'}` : 'Note'}
-                    </p>
-                    <blockquote>{a.quote}</blockquote>
-                    <p className="study-note-text">{a.note}</p>
-                    <div className="study-tags">
-                      {a.tags.map((t) => (
-                        <button key={t} onClick={() => setTagFilter(t)}>
-                          <span
-                            style={{ background: data.tags.find((tag) => tag.name === t)?.color }}
-                          />
-                          {t}
-                        </button>
-                      ))}
-                    </div>
-                  </article>
-                ))}
+                {book && chapter > 0 && <h2>{passageLabel(book, chapter)}</h2>}
+                {(id || (book && chapter > 0)) && (
+                  <button onClick={() => setTab('annotations')}>Show all annotations</button>
+                )}
+                {annotations
+                  .filter((a) => !id || a.id === id)
+                  .map((a) =>
+                    editing === a.id ? (
+                      <StudyAnnotation
+                        key={a.id}
+                        data={data}
+                        annotation={a}
+                        book={a.book}
+                        chapter={a.chapter}
+                        translation={a.translation}
+                        numbers={[]}
+                        verses={[]}
+                        selected={a.start}
+                        selectedEnd={a.end}
+                        selectedQuote={a.quote}
+                        onClose={() => setEditing('')}
+                      />
+                    ) : (
+                      <article key={a.id}>
+                        <div className="study-panel-heading">
+                          <Link
+                            className="il"
+                            href={passageUrl(a.book, a.chapter, a.translation, a.start, a.end)}
+                          >
+                            {passageLabel(a.book, a.chapter, a.start, a.end)} ·{' '}
+                            {a.translation.toUpperCase()}
+                          </Link>
+                          <button className="il" type="button" onClick={() => setEditing(a.id)}>
+                            Edit annotation
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (window.confirm('Delete this annotation?'))
+                                void updateStudy((d) => ({
+                                  ...d,
+                                  annotations: d.annotations.filter((item) => item.id !== a.id),
+                                }))
+                            }}
+                          >
+                            Delete annotation
+                          </button>
+                        </div>
+                        <p className="study-meta">
+                          {a.set} ·{' '}
+                          {a.color
+                            ? `${a.color} ${a.underline ? 'underline' : 'highlight'}`
+                            : 'Note'}
+                        </p>
+                        <blockquote>{a.quote}</blockquote>
+                        <p className="study-note-text">{a.note}</p>
+                        <div className="study-tags">
+                          {a.tags.map((t) => (
+                            <button key={t} onClick={() => setTagFilter(t)}>
+                              <span
+                                style={{
+                                  background: data.tags.find((tag) => tag.name === t)?.color,
+                                }}
+                              />
+                              {t}
+                            </button>
+                          ))}
+                        </div>
+                      </article>
+                    )
+                  )}
               </div>
             )}
             {tab === 'sermons' && (
@@ -277,9 +382,9 @@ export default function StudyNotes() {
                     <article key={`${h.translation}:${h.book}:${h.chapter}`}>
                       <Link
                         className="il"
-                        href={passageUrl(h.book, h.chapter, h.translation, h.verse)}
+                        href={passageUrl(h.book, h.chapter, h.translation, h.verse, h.endVerse)}
                       >
-                        Resume {passageLabel(h.book, h.chapter, h.verse)} ·{' '}
+                        Resume {passageLabel(h.book, h.chapter, h.verse, h.endVerse)} ·{' '}
                         {h.translation.toUpperCase()}
                       </Link>
                       <p>
@@ -445,102 +550,7 @@ export default function StudyNotes() {
                 </section>
               </div>
             )}
-            {tab === 'backup' && (
-              <section className="study-backup">
-                <h2>Keep a copy of your study</h2>
-                <p>
-                  Notes stay on this device in this browser. Export JSON for a complete backup, or
-                  Markdown for Obsidian and other writing apps. Clearing browser data removes local
-                  notes.
-                </p>
-                <div className="study-actions">
-                  <button
-                    onClick={() =>
-                      downloadStudy(
-                        JSON.stringify(data, null, 2),
-                        'bible-study-backup.json',
-                        'application/json'
-                      )
-                    }
-                  >
-                    Export JSON backup
-                  </button>
-                  <button
-                    onClick={() =>
-                      downloadStudy(studyMarkdown(data), 'bible-study-notes.md', 'text/markdown')
-                    }
-                  >
-                    Export Markdown
-                  </button>
-                </div>
-                <h3>Restore a backup</h3>
-                <p>
-                  Import a Bible study JSON backup. Notes merge by identity and latest edit;
-                  existing notes are retained.
-                </p>
-                <label>
-                  Choose JSON backup
-                  <input
-                    type="file"
-                    accept=".json,application/json"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0]
-                      setBackup(null)
-                      setMessage('')
-                      if (!file) return
-                      try {
-                        if (file.size > 20 * 1024 * 1024)
-                          throw new Error('Choose a backup smaller than 20 MB.')
-                        setBackup(parseStudyBackup(JSON.parse(await file.text())))
-                      } catch (err) {
-                        setMessage(err instanceof Error ? err.message : 'Unable to read backup.')
-                      }
-                      e.target.value = ''
-                    }}
-                  />
-                </label>
-                {backup && (
-                  <div>
-                    <p>
-                      Ready to merge {backup.notebook.length} notebook pages,{' '}
-                      {backup.annotations.length} annotations, {backup.sermons.length} sermons,{' '}
-                      {backup.questions.length} questions with{' '}
-                      {backup.questions.reduce((total, q) => total + q.answers.length, 0)} answers,
-                      and {backup.history.length} reading entries.
-                    </p>
-                    <label className="study-check">
-                      <input
-                        type="checkbox"
-                        checked={restorePreferences}
-                        onChange={(e) => setRestorePreferences(e.target.checked)}
-                      />
-                      Also restore reading preferences
-                    </label>
-                    <button
-                      className="study-primary"
-                      onClick={async () => {
-                        if (
-                          await updateStudy(
-                            (d) => ({
-                              ...mergeStudyBackup(d, backup),
-                              ...(restorePreferences ? { preferences: backup.preferences } : {}),
-                            }),
-                            'import'
-                          )
-                        ) {
-                          setMessage('Backup merged successfully.')
-                          setBackup(null)
-                        }
-                      }}
-                    >
-                      Merge backup
-                    </button>
-                    <button onClick={() => setBackup(null)}>Cancel import</button>
-                  </div>
-                )}
-                <p role="status">{message}</p>
-              </section>
-            )}
+            {tab === 'backup' && <BackupPanel />}
           </div>
         </fieldset>
         <p className="study-credit">

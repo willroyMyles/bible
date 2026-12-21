@@ -8,7 +8,13 @@ export type EntitySelection = {
   entries: ReaderAtlasEntry[]
 }
 
-export default function ReaderExplainer({ selection }: { selection: EntitySelection | null }) {
+export default function ReaderExplainer({
+  selection,
+  translation,
+}: {
+  selection: EntitySelection | null
+  translation: string
+}) {
   if (!selection)
     return (
       <div className="study-tools-empty">
@@ -62,7 +68,7 @@ export default function ReaderExplainer({ selection }: { selection: EntitySelect
           </section>
           <Link
             className="il"
-            href={`/atlas/${entry.id}?passage=${encodeURIComponent(selection.reference)}`}
+            href={`/atlas/${entry.id}?passage=${encodeURIComponent(selection.reference)}&translation=${translation}`}
           >
             Open full study entry
           </Link>

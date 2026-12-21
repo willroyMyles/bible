@@ -147,6 +147,7 @@ export type ReadingVisit = {
   chapter: number
   translation: Translation
   verse: number
+  endVerse?: number
   completed: number[]
   updatedAt: string
 }
@@ -189,7 +190,7 @@ export const isTranslation = (value: unknown): value is Translation =>
 export const passageUrl = (
   book: string,
   chapter: number,
-  translation: Translation,
+  translation: Translation | 'esv',
   verse?: number,
   end?: number
 ) =>
@@ -358,6 +359,7 @@ export function parseStudyBackup(value: unknown): StudyData {
         obj(h) &&
         validPassage(h) &&
         integer(h.verse, 1, 200) &&
+        (h.endVerse === undefined || integer(h.endVerse, Number(h.verse), 200)) &&
         date(h.updatedAt) &&
         list(h.completed, 200) &&
         h.completed.every((n) => integer(n, 1, 200))
@@ -436,7 +438,7 @@ export function mergeStudyBackup(current: StudyData, incoming: StudyData): Study
         incomingQuestions.get(question.id)?.answers ?? []
       ),
     })),
-    history: [...history.values()],
+    history: [...history.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
   }
 }
 

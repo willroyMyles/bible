@@ -13,6 +13,7 @@ import type {
 export function atlasHref(id = '', context: AtlasContext = null, view = '') {
   const params = new URLSearchParams()
   if (context) params.set('passage', context.reference)
+  if (context?.translation) params.set('translation', context.translation)
   if (view) params.set('view', view)
   return `/atlas${id ? `/${id}` : ''}${params.size ? `?${params}` : ''}`
 }

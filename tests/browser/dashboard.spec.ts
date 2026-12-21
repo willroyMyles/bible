@@ -24,7 +24,7 @@ test('dashboard follows real reading and annotation saves, persists counters, ex
     .getByRole('navigation', { name: 'Chapter navigation', exact: true })
     .getByRole('button', { name: 'Mark as read', exact: true })
     .click()
-  await page.getByText('Saved in this browser', { exact: true }).waitFor()
+  await page.getByText('Study saved in this browser', { exact: true }).waitFor()
   await page.getByRole('button', { name: 'Annotate John 3:16', exact: true }).click()
   await page.getByLabel('Verse note', { exact: true }).fill('A reflection on love and giving.')
   await page.getByRole('button', { name: 'Save annotation', exact: true }).click()

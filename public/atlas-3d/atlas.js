@@ -1104,6 +1104,54 @@ import { createScenery } from './scenery.js'
     return result
   }
 
+  // Keep the path on the terrain. Where several stops project onto one spot,
+  // move just the numbered badges and connect them to their actual locations.
+  const pinOffsets = [
+    [0, 0],
+    [0, -32],
+    [0, 32],
+    [-34, 0],
+    [34, 0],
+    [-32, -32],
+    [32, -32],
+    [-32, 32],
+    [32, 32],
+  ]
+  function journeyPins(stops, current, reach, ex, boxes) {
+    const pins = new Map()
+    if (!stops) return pins
+    const sheet = $('sheet').getBoundingClientRect()
+    boxes.push([sheet.left, sheet.top, sheet.right, sheet.bottom])
+    const occupied = []
+    const reached = stops.slice(0, reach + 1)
+    if (current) reached.unshift(current)
+    for (const p of new Set(reached)) {
+      const anchor = toScreen(p.x, (p.hk * ex) / KM, p.z)
+      const [x, y] = anchor
+      if (x < 0 || x > W || y < 0 || y > Hh) continue
+      const numbers = journey.nums[p.id].filter((n) => n <= reach + 1).join(' · ')
+      const half = Math.max(13, numbers.length * 3.65 + 8)
+      let point = anchor
+      for (const [dx, dy] of pinOffsets) {
+        const a = x + dx,
+          b = y + dy
+        if (a < half || a > W - half || b < 14 || b > Hh - 14) continue
+        if (
+          boxes.some(
+            ([l, t, r, bottom]) => a + half > l && a - half < r && b + 14 > t && b - 14 < bottom
+          )
+        )
+          continue
+        if (occupied.some(([u, v, w]) => Math.abs(a - u) < half + w && Math.abs(b - v) < 28))
+          continue
+        if (dx || dy) point = [a, b]
+        break
+      }
+      occupied.push([...point, half])
+      pins.set(p, { anchor, point, numbers })
+    }
+    return pins
+  }
   function place() {
     var ex = exag(),
       boxes = controlBounds(),
@@ -1132,6 +1180,8 @@ import { createScenery } from './scenery.js'
     }
     /* where every dot stands now, so that no name is laid across another place's dot */
     var dots = []
+    const pins = journeyPins(jst, cur, reach, ex, boxes)
+    const pinPoints = Array.from(pins.values(), (pin) => pin.point)
     const grid = new Set()
     const spacing =
       $('allDots').checked || cam.s < 0.48 ? 0 : Math.min(36, Math.round(9 + cam.s * 6))
@@ -1139,7 +1189,16 @@ import { createScenery } from './scenery.js'
       p.sn = focusPlaces ? focusPlaces.includes(p) : p === chosen || onWay(p) || seen(p)
       p.el.classList.toggle('match', !!focusPlaces && p.sn)
       if (!p.sn || away(p)) return
-      var q = toScreen(p.x, (p.hk * ex) / KM, p.z)
+      var q = pins.get(p)?.point ?? toScreen(p.x, (p.hk * ex) / KM, p.z)
+      if (
+        spacing &&
+        jst &&
+        !onWay(p) &&
+        pinPoints.some(([x, y]) => Math.abs(q[0] - x) < 44 && Math.abs(q[1] - y) < 30)
+      ) {
+        p.sn = false
+        return
+      }
       if (spacing && !focusPlaces && !p.star && p !== chosen && !onWay(p)) {
         const cell = Math.round(q[0] / spacing) + ',' + Math.round(q[1] / spacing)
         if (grid.has(cell)) {
@@ -1176,7 +1235,7 @@ import { createScenery } from './scenery.js'
       : order
     ).forEach(function (p) {
       var y = (p.hk * ex) / KM,
-        s = toScreen(p.x, y, p.z)
+        s = pins.get(p)?.point ?? toScreen(p.x, y, p.z)
       p.sx = s[0]
       p.sy = s[1]
       var vis = s[0] > -40 && s[0] < W + 40 && s[1] > -20 && s[1] < Hh + 20
@@ -1185,12 +1244,7 @@ import { createScenery } from './scenery.js'
       if (meas) {
         var ri = route.indexOf(p)
         if (ri >= 0) n = String(ri + 1)
-      } else if (jst && journey.nums[p.id])
-        n = journey.nums[p.id]
-          .filter(function (k) {
-            return k <= reach + 1
-          })
-          .join(' \u00b7 ')
+      } else if (pins.has(p)) n = pins.get(p).numbers
       if (p.n !== n) {
         p.n = n
         p.el.classList.toggle('num', !!n)
@@ -1328,8 +1382,9 @@ import { createScenery } from './scenery.js'
           boxes.push(bx)
           lab = true
           shown++
-          if (p.category === 'Region' || p.category === 'Geographic') areas.push([bx, p])
+          if (!n && (p.category === 'Region' || p.category === 'Geographic')) areas.push([bx, p])
         }
+        if (n && !lab) boxes.push([s[0] - 14, s[1] - 14, s[0] + 14, s[1] + 14])
       }
       if (!lab && !n && (p.category === 'Region' || p.category === 'Geographic'))
         p.el.classList.add('hid')
@@ -1345,10 +1400,10 @@ import { createScenery } from './scenery.js'
         boxes.push([x - 6, y - 6, x + 6, y + 6])
       }
     }
-    drawPaths(ex, boxes)
+    drawPaths(ex, boxes, pins)
   }
   /* a journey: a line laid over the hills from place to place */
-  function drawPaths(ex, boxes) {
+  function drawPaths(ex, boxes, pins) {
     var pc = $('paths'),
       c = pc.getContext('2d')
     c.setTransform(DPR, 0, 0, DPR, 0, 0)
@@ -1485,6 +1540,11 @@ import { createScenery } from './scenery.js'
     }
     stroke(done, 7, 'rgba(255,250,242,.85)')
     stroke(done, 3, '#9c3b1c', dash)
+    for (const { anchor, point } of pins.values()) {
+      if (anchor === point) continue
+      stroke([anchor, point], 4, '#fffaf2')
+      stroke([anchor, point], 1.5, '#9c3b1c')
+    }
   }
 
   /* ---------- the sheet ---------- */
@@ -1693,19 +1753,8 @@ import { createScenery } from './scenery.js'
     ])
 
     const journeys = JOURNEYS.filter((j) => j.ids.includes(p.id))
-    journeys.forEach(function (j, i) {
-      if (!i) list.appendChild(el('h4', '', 'Journeys through here'))
-      var b = el('button', 'lrow')
-      b.type = 'button'
-      var s = el('span', '', j.name)
-      s.appendChild(el('small', '', j.era))
-      b.appendChild(s)
-      b.appendChild(el('em', '', '→'))
-      b.addEventListener('click', function () {
-        walk(j.id)
-      })
-      list.appendChild(b)
-    })
+    if (journeys.length)
+      list.append(el('h4', '', 'Journeys through here'), ...journeys.map(journeyRow))
 
     showReferences(p, list)
   }
@@ -1772,6 +1821,7 @@ import { createScenery } from './scenery.js'
     dirty = true
   }
   function endJourney() {
+    if (journey?.figure) syncFigureLink(null)
     jui?.guide?.dispose()
     journey = null
     fol = -1
@@ -1780,17 +1830,55 @@ import { createScenery } from './scenery.js'
     line.tw = null
     dirty = true
   }
-  function walk(id) {
-    var j = JOURNEYS.filter(function (x) {
-      return x.id === id
-    })[0]
-    if (!j) return
+  function syncFigureLink(trip) {
+    if (params.has('ref') || params.has('place') || params.has('book')) return
+    const url = new URL(location.href)
+    url.searchParams.delete('figure')
+    url.searchParams.delete('journey')
+    if (trip) {
+      const routes = JOURNEYS.filter((j) => j.figure === trip.figure)
+      url.searchParams.set('figure', trip.figure)
+      if (routes.length > 1) url.searchParams.set('journey', routes.indexOf(trip))
+    }
+    history.replaceState(history.state, '', url)
+  }
+  function journeyRow(j) {
+    const button = action('', () => walk(j), 'lrow')
+    const title = el('span', '', j.name)
+    title.append(el('small', '', j.era + ' · ' + j.ids.length + ' stops'))
+    button.append(title, el('em', '', '→'))
+    return button
+  }
+  function journeyList(dir) {
+    const input = el('input', 'find')
+    input.type = 'search'
+    input.placeholder = 'Find a person or journey'
+    input.setAttribute('aria-label', input.placeholder)
+    const results = el('div')
+    function filter() {
+      const q = input.value.trim().toLowerCase()
+      const matches = JOURNEYS.filter((j) => (j.name + ' ' + j.era).toLowerCase().includes(q))
+      results.replaceChildren()
+      if (!matches.length) results.append(el('p', 'none', 'No journeys found.'))
+      for (const [heading, routes] of [
+        ['Biblical figures', matches.filter((j) => j.figure)],
+        ['Atlas routes', matches.filter((j) => !j.figure)],
+      ]) {
+        if (routes.length) results.append(el('h4', '', heading), ...routes.map(journeyRow))
+      }
+    }
+    input.addEventListener('input', filter)
+    filter()
+    page([input, results], dir)
+  }
+  function walk(j) {
     if (chosen) {
       chosen.el.classList.remove('on')
       chosen = null
     }
     endJourney()
     journey = j
+    if (j.figure) syncFigureLink(j)
     var st = jStops(j)
     setOpen('journeys')
     journeyPage(j)
@@ -1799,7 +1887,10 @@ import { createScenery } from './scenery.js'
     line.p = 0
     lineTo(st.length - 1, Math.min(4200, 900 + 240 * (st.length - 1)), 0)
     dirty = true
-    var y = JYEAR[j.id]
+    showJourneyYear(j)
+  }
+  function showJourneyYear(j) {
+    var y = j.year
     if (ERAS && y != null && show.mode !== 'book') {
       setMode('era')
       era.flown = ERAS.periods[periodAt(y)].id
@@ -1836,7 +1927,7 @@ import { createScenery } from './scenery.js'
     jui?.guide?.dispose()
     var st = jStops(j),
       u = (jui = { j: j }),
-      y = JYEAR[j.id]
+      y = j.year
     var bk = el('button', 'back', 'Journeys')
     bk.type = 'button'
     bk.addEventListener('click', function () {
@@ -1883,7 +1974,10 @@ import { createScenery } from './scenery.js'
       var r = el('button', 'stop')
       r.type = 'button'
       r.appendChild(el('u', '', String(i + 1)))
-      r.appendChild(el('span', '', p.name))
+      const stop = j.stops?.[i]
+      const title = el('span', '', stop?.label ?? p.name)
+      if (stop) title.append(el('small', '', stop.ref))
+      r.appendChild(title)
       r.addEventListener('click', function () {
         follow(i)
       })
@@ -1918,7 +2012,7 @@ import { createScenery } from './scenery.js'
       u.next.disabled = fol === st.length - 1
       u.at.innerHTML = ''
       u.at.appendChild(el('small', '', fol + 1 + ' of ' + st.length))
-      u.at.appendChild(document.createTextNode(st[fol].name))
+      u.at.appendChild(document.createTextNode(journey.stops?.[fol].label ?? st[fol].name))
     }
     u.rows.forEach(function (r, i) {
       r.classList.toggle('on', i === fol)
@@ -1990,21 +2084,7 @@ import { createScenery } from './scenery.js'
         journeyPage(journey, dir)
         return
       }
-      page(
-        JOURNEYS.map(function (j) {
-          var b = el('button', 'lrow' + (journey === j ? ' on' : ''))
-          b.type = 'button'
-          var s = el('span', '', j.name)
-          s.appendChild(el('small', '', j.era))
-          b.appendChild(s)
-          b.appendChild(el('em', '', '→'))
-          b.addEventListener('click', function () {
-            walk(j.id)
-          })
-          return b
-        }),
-        dir
-      )
+      journeyList(dir)
     } else if (name === 'measure') {
       sharpen()
       endJourney()
@@ -2301,6 +2381,7 @@ import { createScenery } from './scenery.js'
     setupComparison()
     setYear(era.year)
     askedDay()
+    if (journey) showJourneyYear(journey)
     if (open === 'eras' || open === 'books') tab(open)
   }
   /* each frame: the colour comes and goes softly, and one set of lands gives way to the next */
@@ -4048,10 +4129,13 @@ import { createScenery } from './scenery.js'
     .catch(function (e) {
       console.error(e)
     })
-  Promise.all([landed, load('locations'), document.fonts.ready])
-    .then(function ([, data]) {
-      JOURNEYS = data.journeys || []
-      PLACES = (data.locations || []).filter(function (p) {
+  Promise.all([landed, load('locations'), load('figure-journeys'), document.fonts.ready])
+    .then(function ([, data, figures]) {
+      JOURNEYS = [
+        ...figures.journeys.map((j) => ({ ...j, ids: j.stops.map((stop) => stop.place) })),
+        ...data.journeys.map((j) => ({ ...j, year: JYEAR[j.id] })),
+      ]
+      PLACES = [...data.locations, ...figures.locations].filter(function (p) {
         return typeof p.lat === 'number' && typeof p.lng === 'number'
       })
       PLACES.sort(function (a, b) {
@@ -4087,8 +4171,14 @@ import { createScenery } from './scenery.js'
       dirty = true
 
       const want = byId[params.get('place')]
+      const figure = params.get('figure')
+      const trip = JOURNEYS.filter((j) => j.figure === figure)[Number(params.get('journey') ?? 0)]
       if (want && PLACES.includes(want)) pick(want)
-      else startPassage()
+      else if (trip && !params.has('ref')) walk(trip)
+      else if (params.get('view') === 'journeys') {
+        setOpen('journeys')
+        tab('journeys')
+      } else startPassage()
     })
     .catch(function (e) {
       console.error(e)

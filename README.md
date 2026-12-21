@@ -1,6 +1,6 @@
 # Bible
 
-AdonisJS + React/Inertia application with optional user accounts. Browsing and syncing names remain available directly. The **Names** item in the left navigation opens the Bible names library on the right.
+AdonisJS + React/Inertia application with optional user accounts. Start reading from the homepage or open Dashboard to resume a passage, plan or recent note. The sidebar groups tools under Read, Study and Explore.
 
 ## Local development
 
@@ -27,17 +27,37 @@ Use **Sign in** at the bottom of the left sidebar (or in the home header). **Set
 - Authentication uses random 256-bit opaque tokens, with only SHA-256 digests stored in `account_sessions`. **Tokens have no expiry timestamp and never expire automatically.** Sign-out, password reset/change, and session revocation explicitly invalidate them. Cookies are signed, HTTP-only, SameSite=Lax, and Secure in production. Browsers impose cookie retention limits: the 400-day cookie is renewed on use; clearing cookies or browser-imposed deletion requires signing in again without expiring the underlying token. The ordinary two-hour Adonis session is only for CSRF and flash messages, not account authentication.
 - Passwords use the existing scrypt hasher. CSRF protects mutations, and database-backed attempt limits persist across restarts. Recovery codes have 160 bits of randomness, are stored only as hashes, never expire with time, and can be used only once. A replacement invalidates the previous code.
 
-Notebook content, reading history, and activity still belong to the browser, are accessible to anyone using that browser, and remain after sign-out. Accounts do not upload, isolate, or sync this local study data. Use **Study notes → Backup** to export it. Shared library imports and display preferences retain their existing public access.
+Notebook content, reading history, and activity still belong to the browser, are accessible to anyone using that browser, and remain after sign-out. Signing in alone does not transfer any study data. **Study notes → Backup** offers file export and opt-in manual account sync. Preview the local and account totals before choosing **Merge and sync**. Sync stores a private server copy in SQLite, scoped to the signed-in account, and merges it into this browser. Server copies are limited to 768 KiB of JSON and checked against the last previewed revision. Use a file for larger studies. Deletions do not propagate, so a merge can bring deleted items back. You can remove the account copy without deleting local work. Avoid syncing on shared devices. Activity statistics remain local. Shared library imports and display preferences retain their existing public access.
 
 Run `node ace migration:run` after updating. The account migration extends the existing users table without removing accounts or study data. Focused validation: `PORT=3341 node ace test functional browser --files=accounts --files=public_access`.
 
 ## Reading the Bible
 
-Open **Bible** in the navigation to read the King James Version. Expand a book on the left and select a numbered chapter to load its verses on the right. Previous/next links continue across book boundaries. Chapter selections are saved in the URL, so refresh, shared links, and browser history work. On small screens, the book list appears above the reading pane.
+Use **Jump to passage** on Home to open a reference or range directly, or open **Bible** in the navigation to resume reading. Expand a book on the left and select a numbered chapter to load its verses on the right. Previous/next links continue across book boundaries. Chapter selections are saved in the URL, so refresh, shared links, and browser history work. Select the chapter and translation above the translation picker to reveal the active chapter in the books list. On phones the picker closes after a selection. Keyboard readers can use **Skip to Scripture** at the start of the page. Use Focus reading to hide side panels and reading controls, then press Escape or use the same button to return. Both passage searches accept ranges. Switching translations keeps the active reference and offers a KJV alternative if a verse is missing.
 
-The complete text (66 books, 1,189 chapters, 31,102 verses) is bundled in `resources/bible/kjv.json` and copied into production builds. Only the selected chapter is sent to the browser; no third-party API or database is needed for reading. Text was imported from [Arul John's Bible KJV dataset](https://github.com/aruljohn/Bible-kjv) on November 5, 2026; its MIT license is retained in `resources/bible/LICENSE`.
+The complete text (66 books, 1,189 chapters, 31,102 verses) is bundled in `resources/bible/kjv.json` and copied into production builds. Normal online reading loads one chapter at a time. Reading does not require a third-party API or database. Text was imported from [Arul John's Bible KJV dataset](https://github.com/aruljohn/Bible-kjv) on November 5, 2026; its MIT license is retained in `resources/bible/LICENSE`.
 
 On **Names**, expand a name’s references and select a verse to open its full KJV chapter in a modal. The selected verse is highlighted and scrolled into view. Close with Escape or the Close button to return to the names list, or choose **Open in Bible reader** to continue reading.
+
+### English Standard Version (ESV)
+
+While online, use **ESV ↗** above the translation menu to open the current passage on ESV.org in a new tab. This works without an API key.
+
+For eligible noncommercial sites, review [Crossway’s API terms](https://api.esv.org/) and [register an application](https://api.esv.org/docs/). Set `ESV_API_KEY` in the server’s private `.env` and restart the server. The link becomes an **ESV · English Standard Version (online)** option in **Translation**. Keep the key out of client settings and source control.
+
+The read-only ESV view supports passage links, book navigation and verse ranges. The server fetches a single reading on demand. Short books are divided into smaller readings to respect display limits. Scripture text stays out of the offline download, saved study data and search indexes. Do not send ESV text to AI tools. See the [ESV copyright notice](public/licenses/esv.txt).
+
+## Offline reading
+
+While connected, choose **Download Bible** in the sidebar or under **Reading settings → Offline reading**. Keep the app open until it says **Ready offline**. The one-time download is about 22 MB per browser and requires HTTPS or localhost. Reopen the same site on the same device, including from a bookmark or a Bible passage link. The home URL resumes reading when offline.
+
+The download includes all 13 bundled translations, chapter navigation, Scripture search in the active translation, both reader fonts, study notes, the local dashboard, passage analysis and commentary, Threads, Cross References and its graph, Topics and the family tree. Notes, annotations and progress continue to use local storage. Account access and sync, imported names, word studies, atlas data and maps, study plans, devotionals and online resources require a connection. Select **Offline · Retry** in the header to retry the connection.
+
+Select **Ready offline** in the sidebar, Reading settings or Settings to open **Offline downloads** (`/downloads`), even without a connection. The page shows the total file size, save date when available, and each saved translation with its size. Choose a translation to open it in the reader, or use the study tool links.
+
+Use **Remove download** on Offline downloads or in Reading settings while connected to free up space and keep your study data. Clearing site data removes both the download and your notebook. Export a backup from **Study notes → Backup** before clearing storage. If a download fails, check the connection and free space, then use **Retry download**.
+
+`pnpm dev` prepares the offline files before starting Vite. `pnpm build` generates the production files. The service worker caches only public build assets, fonts, licenses and compressed data. It creates fresh offline pages without storing signed-in HTML or API responses. Updates reuse unchanged files and activate after the replacement finishes. Run `pnpm build` followed by `PORT=3397 node ace test browser --files=offline` to test the current build.
 
 ## Passage analysis
 
@@ -79,7 +99,7 @@ In **Bible**, select **Interlinear** (the languages icon) for original-language 
 - **Commentary** offers the API’s available commentaries, including Tyndale Open Study Notes. Chapter introductions and source/license notices are retained. Coverage differs by source, and notes may discuss a verse range; choose the whole chapter when a verse has no entry.
 - **Interlinear** shows the selected translation alongside the Berean interlinear’s Hebrew, Aramaic, or Greek words, with transliteration, English glosses, grammatical parsing, and Strong’s numbers that open a word-study popup without leaving the reader. Word cards follow original-text order in a left-to-right layout; individual Hebrew and Aramaic words retain their native text direction. These glosses belong to the Berean dataset, regardless of the selected bundled translation. Choose **Interlinear verse**, use a verse’s interlinear icon while the tab is active, or select scripture and choose **Interlinear** in the selection toolbar. Verse actions also follow chapters loaded in continuous reading. The same data remains available under **Online resources → Original words**.
 
-Choose **Resource verse** to focus on a verse or read the whole chapter. Resources follow the chapter opened in the reader; in continuous mode they refer to the chapter named at the top of the resources pane. Online translations are comparison resources; the main reader, annotations, backup format, and reading history continue to use the 13 bundled translations.
+Choose **Resource verse** to focus on a verse or read the whole chapter. Resources follow the chapter opened in the reader; in continuous mode they refer to the chapter named at the top of the resources pane. The Free Use Bible API supplies comparison resources. Annotations, backups and reading history use the 13 bundled translations. The separate ESV reader is online only.
 
 No API key or migration is required. The server calls the fixed `https://bible.helloao.org/` endpoint only after the panel is opened. JSON requests have an eight-second timeout, coalesce concurrent requests, and use a one-hour cache capped at 100 entries per process. Failed requests are evicted and can retry. Input validation maps the app’s 66 book IDs to USFM IDs and validates sources against the live catalog. Audio streams directly from the HTTPS URL supplied by the API when playback begins. The bundled reader remains independent of API availability.
 
@@ -103,7 +123,11 @@ Open **Concordance** to search 18,085 Hebrew, Aramaic, and Greek entries by Engl
 
 The snapshot contains **21,232 senses** across 18,085 entries. The **Original words** interlinear popup also preserves the selected word’s Berean gloss, transliteration, and grammar alongside these dictionary senses. Interlinear chapter loading still uses the online API. Import/rebuild the lexicon with `node scripts/import-stepbible.mjs --download`; cached sources support resumable downloads and offline rebuilds. See [snapshot provenance](resources/bible/stepbible/NOTICE.md) and [STEPBible attribution](public/licenses/stepbible.txt).
 
-In the KJV reader, enable **Strong’s word study** and select an underlined word or phrase. A keyboard-accessible dialog shows all linked entries, with links to their occurrence lists and a return link to the original passage. Word study is off by default so normal reading and text selection retain their behavior. It works in verse, flowing, passage, and continuous reading modes. Other translations do not display KJV word links.
+In **Bible**, turn on **Word study**. The setting is saved in this browser. Try **Psalm 23:1** in BSB and select **want**. The dialog highlights the phrase and shows the Hebrew form used in this verse, its transliteration and grammar, the dictionary form, the English meaning “to lack,” and the root information recorded by Strong’s. In **John 3:16**, choose **loved** and expand the comparison with **John 3:19**. Single-entry lookups show the nearest other verse in the chapter with a verified KJV tag when available. Dictionary links and the concordance preserve the return passage and translation.
+
+KJV and BSB support underlined phrases. If a name has an original-language link, **Word study** opens the dictionary first. Select **Explore background** for people and places. Linked verbs split by “not” show the whole phrase in the popup with a separate explanation of the negation. In all thirteen translations, use the languages button after a verse or choose **Strong’s** from the selection toolbar. The dialog keeps your English text visible and lets you choose a phrase from the Berean interlinear in English order. Untranslated words retain their original spelling. KJV matches use the same Strong’s number in the same verse and may include several forms. Only aligned BSB links identify an exact Berean position.
+
+The [local Berean snapshot](resources/bible/berean/NOTICE.md) includes 443,625 words. The reader verifies the complete ordered English word sequence before linking BSB text (30,172 matching verses). Elsewhere it offers the interlinear wording separately. Empty verses and missing tags are labeled. The app serves one verse at a time through `GET /concordance/verse?reference=John%203%3A16`. Rebuild with `node scripts/import-berean.mjs --download`.
 
 The tagged CrossWire KJV matches our ordered verse words in 30,247 of 31,102 verses. The remaining 855 display a **Word study** action that opens explicitly labeled CrossWire source wording; no inline mapping is guessed. The existing Bible text is unchanged. Dictionary data comes from Open Scriptures; full attribution, retained license notices, pinned revisions, source hashes, and transformation details are in `resources/bible/strongs/` and `/licenses/strongs-sources.txt`. No local PDF was imported. See [the data notice](resources/bible/strongs/NOTICE.md).
 
@@ -119,16 +143,16 @@ The importer requires only Python 3’s standard library, verifies pinned source
 
 The Bible reader now includes the working reading and notebook features from [Scripture Scribbles](https://github.com/DaveWyborn/scripture-scribbles), adapted to this app’s React/Inertia architecture and browser-local notebook model.
 
-- **Translations:** Thirteen editions are bundled: KJV (the default), WEB, ASV, BSB, WEB British, BBE, LSV, YLT, Darby, Revised Version (1885), WEB Updated, World Messianic Bible, and World Messianic Bible British. The selector and chapter links retain the translation in the URL. Each request sends only one chapter, including original verse numbers, available headings, and footnotes. Existing Names, Topics, Cross References, and atlas citations continue to use KJV.
+- **Translations:** Thirteen editions are bundled: KJV (the default), WEB, ASV, BSB, WEB British, BBE, LSV, YLT, Darby, Revised Version (1885), WEB Updated, World Messianic Bible, and World Messianic Bible British. The selector and chapter links retain the translation in the URL. Online chapter requests return one chapter, including original verse numbers, available headings, and footnotes. Existing Names, Topics, Cross References, and atlas citations continue to use KJV.
 - **Reading settings:** verse-by-verse, flowing paragraphs, or one passage at a time; paragraph outline; superscript, margin, or hidden verse numbers; font size from 14–42px; line, letter, and word spacing; nine upstream themes plus the app theme and custom colors. Atkinson Hyperlegible and OpenDyslexic fonts are served locally. A movable reading guide offers highlight, underline ruler, and focus styles, with keyboard movement, height, color, and opacity controls.
 - **Progress:** passages and chapters can be marked read or unread. Optional automatic marking records a chapter when its end becomes visible. Reading position and completed verses are stored per translation and chapter. Passage mode restores the saved section; explicit verse links take precedence. Optional continuous reading loads the next chapter across book boundaries, with an error/retry action.
-- **Annotations:** select a verse number or **Annotate passage**, choose a range, add one of six highlight colors or an underline, write a note, and attach colored tags. Study, Church, Home Group, and Personal sets keep annotations separate. Full, grayscale, and hidden display modes affect presentation without deleting notes. Annotations belong to their original translation.
-- **Q&A:** highlight scripture to open a compact Annotate / Strong’s / Q&A popup. Q&A opens a question composer in the right pane with the exact selected text and verse range. Save questions and add multiple answers; the Q&A tab searches questions, answers, and passages across the notebook. Question markers beside scripture reopen the saved question. Strong’s selection lookup uses tagged KJV words; other translations keep annotation and Q&A available. Questions and answers persist locally and are included in JSON backup/merge and Markdown export. Older notebooks and backups remain supported.
+- **Annotations:** select a verse number or **Annotate passage**, choose a range, add one of six highlight colors or an underline, write a note, and attach colored tags. Study, Church, Home Group, and Personal sets keep annotations separate. Full, grayscale, and hidden display modes affect presentation without deleting notes. Annotations belong to their original translation. The editor opens with the note field focused. Use the arrow keys to change highlight colors. **Notebook** links to annotations in the current chapter. Choose **Edit annotation** to revise a note in the library.
+- **Q&A:** highlight scripture to open a compact Annotate / Strong’s / Q&A popup. Q&A opens a question composer in the right pane with the exact selected text and verse range. Save questions and add multiple answers; the Q&A tab searches questions, answers, and passages across the notebook. Question markers beside scripture reopen the saved question. Strong’s selection lookup uses verified KJV or BSB links when available and offers the Berean phrases by verse otherwise. Questions and answers persist locally and are included in JSON backup/merge and Markdown export. Older notebooks and backups remain supported.
 - **Sermons:** open **Sermon notes** beside the reader, or use **Study notes → Sermons**. Notes have a title, speaker, date, formatting toolbar, and automatic local saving. Insert a current-chapter verse range as text with a link or as a reference only. Desktop uses a split view; small screens offer Bible/Notes tabs and horizontal swipe switching. Rich text is limited to a sanitized subset; images, scripts, remote links, and arbitrary pasted HTML are not retained.
 - **Study library:** `/study-notes` searches annotations and sermons, filters annotations by set or tag, resumes reading history, manages sets, and renames, merges, recolors, or removes tags. Removing a tag keeps its notes.
-- **Backup:** export all local study data as JSON, or notes as Markdown for Obsidian. JSON import validates the complete file before writing and previews counts. Merging retains existing notes, deduplicates IDs, and keeps newer edits; restoring preferences is optional. This importer accepts this app’s schema-1 backups, not the upstream Supabase export format.
+- **Backup:** export all local study data as JSON, or notes as Markdown for Obsidian. JSON import validates the complete file before writing and previews counts. Merging retains existing notes, deduplicates IDs, and keeps newer edits; restoring preferences is optional. Version 2 includes the notebook, study plan progress and 3D Atlas place notes and bookmarks. Older schema-1 notebooks still import. The JSON file limit is 20 MiB.
 
-Personal data uses IndexedDB (`bible-study`, workspace store) in the current browser. Transactions preserve independent writes from multiple tabs; a BroadcastChannel refreshes other open tabs. Storage failures show an explicit error and do not overwrite existing data. Local editing does not depend on a remote service once the page is loaded. Initial page loads and fetching additional chapters still require this application server: this is not a service-worker/offline-download implementation. Clearing site data removes the notebook, so use the JSON backup. No accounts, Supabase credentials, or cross-device cloud synchronization have been introduced.
+Personal data uses IndexedDB (`bible-study`, workspace store) in the current browser. Transactions preserve independent writes from multiple tabs; a BroadcastChannel refreshes other open tabs. Storage failures show an explicit error and do not overwrite existing data. After the [offline download](#offline-reading), reopening the app and reading additional chapters work without the server. Clearing site data removes the notebook, so use the JSON backup.
 
 The integration is pinned to upstream commit `dcc4210632400615985382745130cd7b04259d6e`. Its current code provides nine themes and nine public translations; its older README lists 24 themes and three translations. Private, access-controlled translations are not imported. Source hashes, normalized output hashes, and transformation details live in `resources/bible/scribbles/source.json`. The converter retains text, numbered verses, headings, footnotes, and WEB-derived paragraph boundaries, removes source presentation markup and word alignments, and fixes the ASV metadata label. Existing KJV text and its license are unchanged.
 
@@ -174,9 +198,9 @@ Rebuild the data with `node scripts/import-cross-references.mjs`, or pass a down
 
 Open **Threads** in the reader toolbar or study pane. The chapter diagram draws each verse’s connections to a spine of all 66 Bible books; selecting a verse highlights its threads. Verse markers in the reading text and the verse selector open that verse’s connections. Choose outgoing, incoming, or both directions, and either the default four-or-more community votes or all connections. Incoming links include every verse within a target range. Self-links appear once in Both; distinct directed links remain distinct.
 
-Connected passages show KJV previews, votes, and chapter links that retain your reading translation and keep Threads open. A verse missing from that translation has an explicit notice; the chapter still opens. Threads direction and selected verse are stored in the URL for refresh and back navigation. **Show in Graph** opens the larger cross-reference visualization. On phones, use the Threads button or study tab to open the pane, and Bible to return to reading.
+Passage previews follow your translation. A labeled KJV fallback appears when the selected version omits verses. Expand **Chapter threads** to see the diagram. **Show in Graph** beside the verse carries over direction and vote filters, and the return link reopens Threads. On phones, use the Threads button or study tab to open the pane, and Bible to return to reading.
 
-`/bible/threads` returns only chapter-level book counts and 20 selected-verse previews at a time. The full graph stays on the server. Loading, empty, failure/retry, and pagination states are provided. Threads is adapted to this app’s reader from the linked project’s interaction model; its MIT notice is retained at `/licenses/trekhleb-bible-cross-references.txt`. OpenBible data remains attributed under CC BY 4.0.
+`/bible/threads` returns only chapter-level book counts and 20 selected-verse previews at a time. The full graph stays on the server during ordinary online reading. An offline download includes the compressed index. Loading, empty, failure/retry, and pagination states are provided. Threads is adapted to this app’s reader from the linked project’s interaction model; its MIT notice is retained at `/licenses/trekhleb-bible-cross-references.txt`. OpenBible data remains attributed under CC BY 4.0.
 
 ## 3D Bible atlas
 
@@ -191,7 +215,7 @@ Atlas menu to resume the passage. On phones, tap or drag the panel handle to res
   Hollow markers show proposed locations. **Map layers** adjusts terrain height,
   switches to top-down view, shows optional modern cities and boundaries, and
   compares two historical periods without moving the camera. Use **Places** to find
-  locally saved places. Notes and bookmarks live only in this browser's local storage.
+  locally saved places. Notes and bookmarks use local storage and are included in manual backups and optional sync.
 - Use the sun or moon beside **Map layers** to switch between light and dark themes.
   The atlas shares this setting with the app. Enable **Larger map labels** in
   **Map layers** to enlarge place names. This setting is saved in your browser.
@@ -199,8 +223,11 @@ Atlas menu to resume the passage. On phones, tap or drag the panel handle to res
   camel caravans and a giant fish that occasionally surfaces off Joppa. These are
   illustrations. Turn off **Trees, wildlife and waves** in **Map layers** to hide
   them. The scenery stays still when your device requests reduced motion.
-- **Journeys** offers 12 illustrative routes and 149 guided stops. Follow a route,
-  play it automatically, or listen to a stop using browser speech synthesis when available.
+- **Journeys** offers 19 routes for 15 biblical figures alongside the original
+  12 atlas routes, with 275 guided stops in total. Search by person or journey,
+  follow a route, play it automatically, or listen to a stop using browser speech
+  synthesis when available. Open `/atlas-3d/?figure=abraham` for Abraham's eight
+  stops or `/atlas-3d/?figure=paul&journey=2` for Paul's third missionary journey.
   **Measure** samples terrain along straight segments. Walking hours assume 4 km/h,
   without allowing for slopes, detours, water or rest.
 - Open Jerusalem and expand **Jerusalem through time** to rotate six schematic models.
@@ -212,11 +239,14 @@ Atlas menu to resume the passage. On phones, tap or drag the panel handle to res
   [Natural Earth](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/).
   Rebuild them with `node scripts/import-atlas-modern.mjs`.
 - Run `PORT=3379 node ace test functional browser --files=atlas_3d`. After refreshing
-  the place registry, review the journey order against `public/atlas-3d/data/stops.json`.
+  the place registry, review the original journey order against `public/atlas-3d/data/stops.json`.
+  Figure routes, readings and additional sites live in `public/atlas-3d/data/figure-journeys.json`.
   See [source and distribution notes](public/licenses/atlas-3d.txt) before publishing.
   Redistribution permission for the underlying Anselm adaptation remains unconfirmed.
 
 ## Study atlas: dictionary, people, maps, and timelines
+
+In **Maps & journeys**, numbered stops match the itinerary. Use the 3D link to find more journeys. Returning from a place or passage restores the map and journey.
 
 Open **Study atlas** to browse **4,371 entries**: the original 28 editorial entries enriched with Theographic’s 3,067 people and 1,296 places. Twenty individually reviewed source IDs connect to existing editorial pages; names alone never merge identities. Search names, aliases, groups, and source-linked Easton’s dictionary text, filter by type, and browse 40 results per page. Search and pagination retain the active KJV passage.
 
@@ -254,11 +284,15 @@ Open **Names**, and choose **Sync names** to fetch the endpoint in `endpoints/na
 
 The sync service accepts an array of name records, or arrays under `names`, `data`, `items`, or `results`. Each record must contain a `name` field (case insensitive); string arrays are also supported. A source ID is used for updates when present; otherwise the name is the identity. Duplicate identities and malformed records reject the entire sync. Syncing again updates records instead of duplicating them. Existing records absent from a later response are retained.
 
-Each record is stored in PostgreSQL's `bible_names` table with an indexed name, stable source key, full JSONB source record and metadata, endpoint URL, and import timestamp. The table shows name, category, testament, description, verse count, and expandable references; gender, subtype, and aliases appear under the name. All additional source fields are retained in PostgreSQL. Search covers all source fields and results are sorted alphabetically, 50 per page.
+Each record is stored in PostgreSQL's `bible_names` table with an indexed name, stable source key, full JSONB source record and metadata, endpoint URL, and import timestamp. The table shows name, category, testament, description, verse count, and expandable references; gender, subtype, and aliases appear under the name. All additional source fields are retained in PostgreSQL. Search covers all source fields and shows exact names first, followed by other matches in alphabetical order, 50 per page. Searching for “Issac” brings up Isaac first and still includes Issachar.
 
 The supplied response contains `meta: { source: "database", translation: "KJV", total: 3435 }` and 3,435 records in `names`. All records were imported. The source ID, `verseCount`, `testament`/`testaments`, `category`/`categories`, `description`, `gender`, `subtype`, `letter`, `refs`, `seoSlug`, `aliasOf`, and `indexable` fields are preserved. Syncs validate `meta.total` when present so incomplete responses cannot be mistaken for the full dataset. Sync also supports WordPress `X-WP-TotalPages` and `total_pages`/`totalPages` metadata.
 
 ## Bible name meanings
+
+The **Hebrew name & meaning** column and name details show the pointed Hebrew spelling, transliteration, and suggested meaning in English. Follow the Strong’s number to read the full dictionary entry. Where a Greek form has a sourced Hebrew counterpart, both entries are linked. A Hebrew spelling alone does not establish the language of origin. The library shows alternatives for ambiguous names and leaves unmatched names unfilled.
+
+The lookup uses the bundled [STEPBible lexicon](https://github.com/STEPBible/STEPBible-Data) and [Open Scriptures Strong’s dictionaries](https://github.com/openscriptures/strongs). It matches name headings and KJV renderings by category, using gender to resolve alternatives. Explicit exceptions and short glosses are in `app/services/hebrew_names.ts`. The initial Hebrew enrichment found spellings for 2,789 of 3,435 records and meanings for 2,788. Names and global search accept Hebrew with or without vowel points, transliterations with or without syllable dots, and words from the meanings.
 
 The Meaning column uses factual etymological glosses from [Behind the Name's biblical list](https://www.behindthename.com/names/usage/biblical), reviewed on November 5, 2026. The checked-in catalog contains all 658 entries from its three pages, with linked root entries for spelling variants. It stores short meanings or explicit uncertainty notes, not the site's historical articles. Each displayed meaning links to its source entries.
 
@@ -269,11 +303,13 @@ node ace names:meanings
 
 The initial enrichment matched 575 of the 3,435 saved records; the remaining 2,860 have no verified personal-name match in this catalog.
 
-The command enriches existing records. Future syncs automatically apply the same catalog. Meanings are stored separately in `meaning_data`, preserving the original BibleAsk response and import metadata. Search includes the meaning text.
+The command enriches existing records. Future syncs automatically apply both catalogs. Hebrew entries are stored in `hebrew_data` and Behind the Name meanings in `meaning_data`, preserving the original BibleAsk response and import metadata. Search includes the meaning text.
 
-Matching ignores case and hyphens/apostrophes, but does not guess similar spellings. Known place, nation, object, and title records are excluded because a matching personal name does not establish their etymology. Unmatched records show “Not verified in this source.” Unknown origins remain explicitly unknown. Distinct Hebrew names sharing an English spelling show alternatives; Noah uses the record's gender when available. To update the reviewed catalog, edit `app/data/biblical_name_meanings.ts`, retaining uncertainty and source URLs, then rerun `names:meanings`.
+Behind the Name matching ignores case and hyphens/apostrophes, but does not guess similar spellings. Known place, nation, object, and title records are excluded because a matching personal name does not establish their etymology. Unmatched records show “No Behind the Name entry.” Unknown origins remain explicitly unknown. Distinct Hebrew names sharing an English spelling show alternatives; Noah uses the record's gender when available. To update the reviewed catalog, edit `app/data/biblical_name_meanings.ts`, retaining uncertainty and source URLs, then rerun `names:meanings`.
 
 ## Devotional previews and source settings
+
+The Devotionals page shows the last successful import. **Refresh latest 30** updates the shared library and keeps the current filters.
 
 Open **Settings → Devotional sources** to import Impactus daily devotionals. Choose the latest 30 posts for a quick refresh, or the full archive to backfill and refresh all available posts. The same page saves the shared preview length (160, 240, or 360 characters), results per page (12, 24, or 48), and whether source images appear. These settings and imports apply to the shared library, not an individual account or browser.
 
@@ -336,9 +372,9 @@ The implementation lives in `shared/dashboard.ts`, `shared/study_activity.ts`, `
 
 ### Global workspace tools
 
-The app header stays visible while scrolling. Use the master search (or Cmd/Ctrl+K) from any tab to jump to a book, chapter, verse or verse range, or search KJV text, Strong’s entries, topics, cross references, atlas entries, family members, names, imported devotional previews, and local study notes. Results are grouped by source; library tabs with their own search offer a link to all matches. Passage jumps respect the translation selected in the Bible reader. Local notes never leave the browser during search.
+The app header stays visible while scrolling. Use the master search (or Cmd/Ctrl+K) from any tab to jump to a book, chapter, verse or verse range, or search the selected bundled translation, Strong’s entries, topics, cross references, atlas entries, family members, names, imported devotional previews, and local study notes. Results are grouped by source; library tabs with their own search offer a link to all matches. Passage jumps respect the translation selected in the Bible reader. Exact phrases rank above scattered words, and exact topic names appear near the top. Choose **Show KJV matches** to see fallback results when available. Select **Cross-references** on a verse result or press Alt+Enter to explore its connections. Local notes never leave the browser during search.
 
-The **Notebook** button opens a shared right-hand drawer. Create notebook pages from any app page, add a title, notes, comma-separated tags and a color, and return to the original source using its link. Pages save automatically to the existing IndexedDB study store and can be searched or filtered by tag, color or current page. JSON backup/merge and Markdown exports in **Study notes → Backup** include these pages; older backups remain compatible. Notes stay in this browser, not in a server account.
+The **Notebook** button opens a shared right-hand drawer. Create notebook pages from any app page, add a title, notes, comma-separated tags and a color, and return to the original source using its link. Pages save automatically to the existing IndexedDB study store and can be searched or filtered by tag, color or current page. JSON backup/merge and Markdown exports in **Study notes → Backup** include these pages; older backups remain compatible. The All notes view also lists notebook pages, annotations, Q&A and sermons.
 
 Collapse the main navigation with the top-left button to give the reader and notebook more room. This preference survives reloads. On narrow screens, the notebook overlays the content and can be closed with its close button or Escape.
 
@@ -348,7 +384,7 @@ Focused validation: `PORT=3337 node ace test unit functional browser --files=glo
 
 Open **Study Plan** in the main navigation to browse BibleTalk.tv's guided plans. Each plan preserves the source's series and lesson order. Start a plan, watch video or listen to audio in the app, read the lesson text, and use the discussion questions for reflection. Previous/next lesson links stay inside the application; the video player offers an embedded YouTube fallback when the direct video cannot play. Source and license links are provided separately for attribution.
 
-**Mark lesson complete** explicitly records completion and can be undone. Opening a lesson only remembers the last visited lesson. Plan summaries offer **Continue studying**, resuming the last unfinished lesson or the next incomplete lesson. Progress is saved under `bible-study-plans-v1` in this browser's local storage, is shared by anyone using the browser, and is not synced to accounts or included in notebook backups. This app does not issue BibleTalk certificates or submit source quizzes.
+**Mark lesson complete** explicitly records completion and can be undone. Cards show the total lessons and the length of the first series when the source is available. Each lesson remembers its format and reading paragraph on this browser. These display preferences are separate from backed-up progress. Plan summaries offer **Continue studying**, resuming the last unfinished lesson or the next incomplete lesson. Progress is saved under `bible-study-plans-v1` in this browser's local storage, is shared by anyone using the browser, and is included in JSON backups and optional manual account sync. This app does not issue BibleTalk certificates or submit source quizzes.
 
 The server consumes `https://bibletalk.tv/plans.json`, `/plans/{slug}.json`, `/{lesson}.json`, and the lesson's `.body.html` transcript endpoint. Plan and lesson membership are checked before fetching details. Responses have a 12-second timeout, a 4 MB limit, and a bounded 15-minute in-memory cache with concurrent request deduplication. Source failures display a retry action; a transcript failure does not prevent video or audio access. Upstream text is parsed to plain text and rendered by React, never injected as HTML. Direct media URLs are restricted to HTTPS BibleTalk.tv URLs; source iframe HTML is never trusted.
 

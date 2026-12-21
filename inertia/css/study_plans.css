@@ -47,7 +47,19 @@
   font-size: 28px;
 }
 .plan-card p {
-  margin-block: 12px 22px;
+  margin-block: 12px;
+}
+.plan-scope {
+  display: grid;
+  align-content: start;
+  min-height: 3.3em;
+  margin-bottom: 18px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.plan-scope strong {
+  font-weight: 500;
+  color: var(--ink);
 }
 .plan-card h2 a:hover {
   text-decoration: underline;

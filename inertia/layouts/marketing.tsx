@@ -23,8 +23,8 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
             >
               {account ? 'Account' : 'Sign in'}
             </Link>
-            <Link route="names.index" className="btn btn--primary btn--sm">
-              Open library
+            <Link route="dashboard" className="btn btn--primary btn--sm">
+              Dashboard
             </Link>
           </nav>
         </div>

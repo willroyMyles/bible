@@ -82,7 +82,8 @@ export function studyMetrics(data: StudyData, library: DashboardLibrary) {
   const answerWords = sum(answers.map((a) => wordCount(a.text)))
   const chapters = sum(coverage.map((b) => b.chapters))
   const verses = sum(coverage.map((b) => b.total))
-  const totalWords = noteWords + sermonWords + questionWords + answerWords
+  const pageWords = sum(data.notebook.map((n) => wordCount(n.text)))
+  const totalWords = pageWords + noteWords + sermonWords + questionWords + answerWords
   const metrics = (values: [string, number, Metric['unit']?][]): Metric[] =>
     values.map(([label, value, unit]) => ({ label, value, ...(unit ? { unit } : {}) }))
   const groups: MetricGroup[] = [
@@ -176,6 +177,8 @@ export function studyMetrics(data: StudyData, library: DashboardLibrary) {
       description:
         'Word counts exclude HTML markup and quoted Scripture in annotations. Blank drafts are counted separately.',
       metrics: metrics([
+        ['Notebook pages', data.notebook.length],
+        ['Page words', pageWords],
         ['Sermon notes', data.sermons.length],
         ['Sermons with content', data.sermons.filter((s) => wordCount(plainText(s.html))).length],
         ['Blank sermon drafts', data.sermons.filter((s) => !wordCount(plainText(s.html))).length],
@@ -189,7 +192,11 @@ export function studyMetrics(data: StudyData, library: DashboardLibrary) {
         ['Total written words', totalWords],
         [
           'Saved study records',
-          annotations.length + data.questions.length + answers.length + data.sermons.length,
+          data.notebook.length +
+            annotations.length +
+            data.questions.length +
+            answers.length +
+            data.sermons.length,
         ],
         ['Notebook JSON size', new TextEncoder().encode(JSON.stringify(data)).length, 'bytes'],
       ]),

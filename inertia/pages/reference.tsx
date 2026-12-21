@@ -1,3 +1,4 @@
+import { useOriginParams } from '~/hooks/use_reading_origin'
 import { useRef, useState } from 'react'
 import { Link } from '@adonisjs/inertia/react'
 import { router } from '@inertiajs/react'
@@ -19,8 +20,9 @@ export default function Reference({
 }: Props) {
   const [reference, setReference] = useState<string | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
+  const origin = useOriginParams()
   const href = (category: string, filter = testament, query = search) =>
-    `/reference?${new URLSearchParams({ category, testament: filter, ...(query ? { search: query } : {}) })}`
+    `/reference?${new URLSearchParams({ ...origin, category, testament: filter, ...(query ? { search: query } : {}) })}`
   const showCategory = () => {
     heading.current?.focus({ preventScroll: true })
     if (window.matchMedia('(max-width: 720px)').matches) {
@@ -44,7 +46,11 @@ export default function Reference({
               onSubmit={(event) => {
                 event.preventDefault()
                 const data = new FormData(event.currentTarget)
-                router.get('/reference', { search: String(data.get('search') ?? ''), testament })
+                router.get('/reference', {
+                  ...origin,
+                  search: String(data.get('search') ?? ''),
+                  testament,
+                })
               }}
             >
               <label className="names-search__field">
@@ -63,7 +69,10 @@ export default function Reference({
                 Search
               </button>
               {search && (
-                <Link href="/reference" className="btn btn--ghost btn--sm">
+                <Link
+                  href={origin.from ? '/reference?from=' + origin.from : '/reference'}
+                  className="btn btn--ghost btn--sm"
+                >
                   Clear
                 </Link>
               )}
@@ -193,7 +202,10 @@ export default function Reference({
             <div className="empty names-empty">
               <h2 id="category-title">No matching categories</h2>
               <p>No categories match “{search}”. Try a topic such as love, prayer, or faith.</p>
-              <Link href="/reference" className="btn btn--secondary">
+              <Link
+                href={origin.from ? '/reference?from=' + origin.from : '/reference'}
+                className="btn btn--secondary"
+              >
                 Browse all categories
               </Link>
             </div>

@@ -57,6 +57,18 @@ export default function AtlasEntry({
       <article className="atlas atlas-article">
         <PassageContext context={context} />
         <p className="atlas-lead">{entry.summary}</p>
+        {entry.kind === 'person' && (
+          <p>
+            Search by name ·{' '}
+            <Link className="il" href={'/family-tree?search=' + encodeURIComponent(entry.name)}>
+              Family tree
+            </Link>{' '}
+            ·{' '}
+            <Link className="il" href={'/names?search=' + encodeURIComponent(entry.name)}>
+              Names
+            </Link>
+          </p>
+        )}
         {entry.article.map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>
         ))}

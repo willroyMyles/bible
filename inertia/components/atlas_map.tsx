@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { useRemember } from '@inertiajs/react'
 import AtlasBasemap, { type AtlasMarker } from '~/components/atlas_basemap'
 import {
   candidateLabel,
@@ -30,14 +31,21 @@ export default function AtlasMap({
   entities: AtlasSummary[]
   context: AtlasContext
 }) {
-  const [showBible, setShowBible] = useState(true)
-  const [showStudy, setShowStudy] = useState(false)
-  const [alternatives, setAlternatives] = useState(false)
+  const [filters, setFilters] = useRemember(
+    {
+      journeyId: '',
+      eventId: '',
+      region: 'all',
+      showBible: true,
+      showStudy: false,
+      alternatives: false,
+    },
+    'atlas.filters'
+  )
+  const { journeyId, eventId, region, showBible, showStudy, alternatives } = filters
+  const focusStop = useRef<(id: string) => void>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [visibleBible, setVisibleBible] = useState(30)
-  const [journeyId, setJourneyId] = useState('')
-  const [eventId, setEventId] = useState('')
-  const [region, setRegion] = useState('all')
   const [visiblePlaces, setVisiblePlaces] = useState(30)
   const [visibleUnlocated, setVisibleUnlocated] = useState(20)
   const journey = journeys.find((item) => item.id === journeyId)
@@ -91,9 +99,10 @@ export default function AtlasMap({
         coordinates: place.location!.coordinates!,
         kind: 'study' as const,
         href: atlasHref(place.id, context),
+        numbers: journey?.stops.flatMap((id, index) => (id === place.id ? [index + 1] : [])),
       })),
     ],
-    [bibleLocations, plotted, context]
+    [bibleLocations, plotted, context, journey]
   )
   const stops = useMemo(
     () =>
@@ -112,7 +121,7 @@ export default function AtlasMap({
             aria-label="Region"
             value={region}
             onChange={(e) => {
-              setRegion(e.target.value)
+              setFilters({ ...filters, region: e.target.value })
               setVisiblePlaces(30)
               setVisibleBible(30)
             }}
@@ -122,16 +131,19 @@ export default function AtlasMap({
             <option value="judea">Judea area</option>
           </select>
         </label>
-        <label className="field">
-          Journey
+        <div className="field">
+          <div className="atlas-journey-label">
+            <label htmlFor="atlas-journey">Journey</label>
+            <a className="il" href="/atlas-3d/?view=journeys">
+              Explore more journeys in 3D
+            </a>
+          </div>
           <select
-            aria-label="Journey"
+            id="atlas-journey"
             value={journeyId}
             onChange={(e) => {
-              setJourneyId(e.target.value)
+              setFilters({ ...filters, journeyId: e.target.value, region: 'all', eventId: '' })
               setVisiblePlaces(30)
-              setRegion('all')
-              setEventId('')
             }}
           >
             <option value="">No journey selected</option>
@@ -141,17 +153,15 @@ export default function AtlasMap({
               </option>
             ))}
           </select>
-        </label>
+        </div>
         <label className="field">
           Event
           <select
             aria-label="Event"
             value={eventId}
             onChange={(e) => {
-              setEventId(e.target.value)
+              setFilters({ ...filters, eventId: e.target.value, region: 'all', journeyId: '' })
               setVisiblePlaces(30)
-              setJourneyId('')
-              setRegion('all')
             }}
           >
             <option value="">No event selected</option>
@@ -169,7 +179,7 @@ export default function AtlasMap({
           <input
             type="checkbox"
             checked={showBible}
-            onChange={(e) => setShowBible(e.target.checked)}
+            onChange={(e) => setFilters({ ...filters, showBible: e.target.checked })}
           />{' '}
           Bible places · OpenBible.info
         </label>
@@ -178,7 +188,7 @@ export default function AtlasMap({
             type="checkbox"
             checked={alternatives}
             onChange={(e) => {
-              setAlternatives(e.target.checked)
+              setFilters({ ...filters, alternatives: e.target.checked })
               setVisibleBible(30)
             }}
           />{' '}
@@ -188,7 +198,7 @@ export default function AtlasMap({
           <input
             type="checkbox"
             checked={showStudy}
-            onChange={(e) => setShowStudy(e.target.checked)}
+            onChange={(e) => setFilters({ ...filters, showStudy: e.target.checked })}
           />{' '}
           Study entry locations
         </label>
@@ -201,21 +211,29 @@ export default function AtlasMap({
       )}
       <figure className="atlas-map">
         <AtlasBasemap
+          ref={focusStop}
+          viewKey={JSON.stringify(filters)}
           markers={markers}
           stops={stops}
           selectedId={selected?.id ?? null}
           onSelect={setSelectedId}
         />
         <div className="atlas-map-legend" aria-label="Map legend">
-          <span>
-            <i className="atlas-key atlas-key--confident" /> High confidence
-          </span>
-          <span>
-            <i className="atlas-key atlas-key--uncertain" /> Uncertain identification
-          </span>
-          <span>
-            <i className="atlas-key atlas-key--study" /> Study entry
-          </span>
+          {journey ? (
+            <span>Numbers follow the stops below. Select a number to zoom in.</span>
+          ) : (
+            <>
+              <span>
+                <i className="atlas-key atlas-key--confident" /> High confidence
+              </span>
+              <span>
+                <i className="atlas-key atlas-key--uncertain" /> Uncertain identification
+              </span>
+              <span>
+                <i className="atlas-key atlas-key--study" /> Study entry
+              </span>
+            </>
+          )}
         </div>
         <figcaption id="atlas-map-caption">
           Biblical places over a modern map. Points are approximate; region and river markers
@@ -282,6 +300,16 @@ export default function AtlasMap({
             {journey.stops.map((id, i) => (
               <li key={`${id}-${i}`}>
                 <EntityLink id={id} entities={entities} context={context} />
+                {plotted.some((place) => place.id === id) && (
+                  <button
+                    type="button"
+                    className="btn btn--secondary"
+                    aria-label={`Show stop ${i + 1} on map`}
+                    onClick={() => focusStop.current?.(id)}
+                  >
+                    Show on map
+                  </button>
+                )}
               </li>
             ))}
           </ol>

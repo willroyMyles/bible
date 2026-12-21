@@ -3,7 +3,7 @@ import { biblicalNameMeanings } from '../data/biblical_name_meanings.js'
 export type NameMeaning = { text: string; sources: string[] }
 
 // Match punctuation variants such as Abed-nego, without fuzzy name matching.
-function nameKey(name: string) {
+export function nameKey(name: string) {
   return name
     .trim()
     .toLowerCase()

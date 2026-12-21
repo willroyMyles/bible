@@ -36,18 +36,7 @@ export class AccountSessionSchema extends BaseModel {
 }
 
 export class DevotionalSettingSchema extends BaseModel {
-  static $columns = [
-    'archiveSyncedAt',
-    'lastError',
-    'lastSyncedAt',
-    'lockToken',
-    'lockUntil',
-    'pageSize',
-    'previewLength',
-    'showImages',
-    'source',
-    'sourceTotal',
-  ] as const
+  static $columns = ['archiveSyncedAt', 'lastError', 'lastSyncedAt', 'lockToken', 'lockUntil', 'pageSize', 'previewLength', 'showImages', 'source', 'sourceTotal'] as const
   $columns = DevotionalSettingSchema.$columns
   @column()
   declare archiveSyncedAt: string | null
@@ -85,30 +74,7 @@ export class DevotionalTermSchema extends BaseModel {
 }
 
 export class DevotionalSchema extends BaseModel {
-  static $columns = [
-    'apiUrl',
-    'author',
-    'authorId',
-    'authorUrl',
-    'excerpt',
-    'id',
-    'imageAlt',
-    'imageUrl',
-    'importedAt',
-    'modifiedAt',
-    'publishedAt',
-    'publishedDate',
-    'scripture',
-    'searchText',
-    'slug',
-    'source',
-    'sourceId',
-    'sourceMetadata',
-    'sourceUrl',
-    'terms',
-    'theme',
-    'title',
-  ] as const
+  static $columns = ['apiUrl', 'author', 'authorId', 'authorUrl', 'excerpt', 'id', 'imageAlt', 'imageUrl', 'importedAt', 'modifiedAt', 'publishedAt', 'publishedDate', 'scripture', 'searchText', 'slug', 'source', 'sourceId', 'sourceMetadata', 'sourceUrl', 'terms', 'theme', 'title'] as const
   $columns = DevotionalSchema.$columns
   @column()
   declare apiUrl: string
@@ -157,15 +123,7 @@ export class DevotionalSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = [
-    'createdAt',
-    'email',
-    'fullName',
-    'id',
-    'password',
-    'recoveryHash',
-    'updatedAt',
-  ] as const
+  static $columns = ['createdAt', 'email', 'fullName', 'id', 'password', 'recoveryHash', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime

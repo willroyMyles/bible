@@ -15,9 +15,13 @@ type Site = {
   lat: number
   lng: number
 }
-const { locations }: { locations: Site[] } = JSON.parse(
-  await readFile(app.publicPath('atlas-3d/data/locations.json'), 'utf8')
+const registries = await Promise.all(
+  ['locations', 'figure-journeys'].map(async (file) => {
+    const data = JSON.parse(await readFile(app.publicPath(`atlas-3d/data/${file}.json`), 'utf8'))
+    return data.locations as Site[]
+  })
 )
+const locations = registries.flat()
 const verseIndex = new Map<string, string[]>()
 for (const site of locations) {
   for (const ref of new Set(site.references)) {

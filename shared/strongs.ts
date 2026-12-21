@@ -28,10 +28,14 @@ export type StrongEntry = {
 }
 export type StrongVerse = {
   words: { text: string; ids: string[] }[]
-  spans: { start: number; end: number; ids: string[] }[] | null
+  spans: WordSpan[] | null
   sourceText: string
 }
-export type StrongSummary = StrongEntry & { verseCount: number }
+export type StrongSummary = StrongEntry & {
+  verseCount: number
+  originIds?: string[]
+  comparison?: { reference: string; text: string; spans: WordSpan[] }
+}
 export type StrongOccurrence = {
   reference: string
   href: string
@@ -50,10 +54,20 @@ export type ConcordanceProps = {
   selected: StrongSummary | null
   occurrences: StrongOccurrence[]
   books: { id: string; name: string; count: number }[]
-  passage: { label: string; href: string } | null
+  passage: { label: string; href: string; translation: string } | null
 }
 
 export function normalizeStrongId(value: string) {
   const match = /^([HG])0*([1-9]\d{0,4})$/i.exec(value.trim())
   return match ? `${match[1].toUpperCase()}${Number(match[2])}` : null
 }
+
+export type VerseWord = {
+  id: string | null
+  language: StrongSense['language']
+  text: string
+  transliteration: string | null
+  gloss: string | null
+  parsing: string | null
+}
+export type WordSpan = { start: number; end: number; ids: string[]; position?: number }

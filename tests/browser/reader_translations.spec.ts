@@ -9,9 +9,12 @@ test('additional translations switch, retain navigation and show their source on
   for (const code of ['rv', 'webu', 'wmb', 'wmbbe'] as const) {
     if (code === 'wmb') await page.setViewportSize({ width: 390, height: 844 })
     await page.getByLabel('Translation', { exact: true }).selectOption(code)
-    await page.waitForURL(`**translation=${code}`)
+    await page.waitForURL((url) => url.searchParams.get('translation') === code)
     assert.lengthOf(
-      await page.getByLabel('Translation', { exact: true }).locator('option').all(),
+      await page
+        .getByLabel('Translation', { exact: true })
+        .locator('option:not([value=esv])')
+        .all(),
       translations.length
     )
     await page.locator('#verse-38').waitFor()

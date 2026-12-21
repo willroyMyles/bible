@@ -1,3 +1,4 @@
+import OfflineDownload from '~/components/offline_download'
 import ReaderPanelSettings from '~/components/reader_panel_settings'
 import Page from '~/components/page'
 import { type ReactNode } from 'react'
@@ -36,6 +37,7 @@ export default function SettingsLayout({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="sidebar-layout__content panel">
+          <OfflineDownload />
           <ReaderPanelSettings />
           {children}
         </div>

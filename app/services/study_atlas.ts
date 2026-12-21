@@ -1,3 +1,4 @@
+import { isTranslation } from '../../shared/reader_study.js'
 import {
   atlasEntities as curatedEntities,
   atlasEvents as curatedEvents,
@@ -53,7 +54,14 @@ export const atlasKinds = [...new Set(atlasEntities.map((entry) => entry.kind))]
 export function atlasSummary({ id, name, qualifier, kind, summary }: AtlasEntity) {
   return { id, name, qualifier, kind, summary }
 }
-export function atlasContext(input: unknown): AtlasContext {
+export function atlasContext(input: unknown, translation?: unknown): AtlasContext {
+  if (isTranslation(translation)) {
+    const context = atlasContext(input)
+    if (!context) return null
+    const url = new URL(context.href, 'http://local')
+    url.searchParams.set('translation', translation)
+    return { ...context, translation, href: url.pathname + url.search + url.hash }
+  }
   if (typeof input !== 'string' || input.length > 100) return null
   const selected = readReference(input)
   if (selected) {
