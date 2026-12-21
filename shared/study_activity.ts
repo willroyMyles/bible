@@ -13,6 +13,7 @@ export const tools = {
   reference_graph: 'Reference graph',
   atlas: 'Study atlas',
   atlas_entry: 'Atlas entries',
+  timeline: 'Bible timeline',
   family_tree: 'Family tree',
   names: 'Names',
   name_entry: 'Name entries',

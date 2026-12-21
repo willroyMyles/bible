@@ -70,6 +70,7 @@ export default function Atlas(props: Props) {
               {label}
             </Link>
           ))}
+          <Link href="/timeline">Lifespans &amp; reigns</Link>
           <a href={`/atlas-3d/${context ? `?ref=${encodeURIComponent(context.reference)}` : ''}`}>
             3D atlas
           </a>

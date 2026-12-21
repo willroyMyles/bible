@@ -64,6 +64,7 @@ router.get('/atlas/map/place/:id', [controllers.Atlas, 'profile']).as('atlas.pro
 router.get('/atlas/:id', [controllers.Atlas, 'show']).as('atlas.show')
 router.get('/names/:id', [controllers.Names, 'show']).as('names.show')
 
+router.on('/timeline').renderInertia('timeline', {}).as('timeline.index')
 router.get('/family-tree', [controllers.FamilyTree, 'index']).as('familyTree.index')
 
 router.get('/devotionals', [controllers.Devotionals, 'index']).as('devotionals.index')

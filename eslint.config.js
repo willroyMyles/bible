@@ -10,6 +10,7 @@ export default configApp(...react, {
         allowed: [
           '../../shared/reference_graph.js',
           '../../shared/family_tree.js',
+          '../../shared/chronology.js',
           '../../shared/reader_study.js',
           '../../shared/esv.js',
           '../../shared/bible_catalog.js',

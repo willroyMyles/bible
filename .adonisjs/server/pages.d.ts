@@ -35,5 +35,6 @@ declare module '@adonisjs/inertia/types' {
     'settings': ExtractProps<(typeof import('../../inertia/pages/settings.tsx'))['default']>
     'study_notes': ExtractProps<(typeof import('../../inertia/pages/study_notes.tsx'))['default']>
     'study_plans': ExtractProps<(typeof import('../../inertia/pages/study_plans.tsx'))['default']>
+    'timeline': ExtractProps<(typeof import('../../inertia/pages/timeline.tsx'))['default']>
   }
 }

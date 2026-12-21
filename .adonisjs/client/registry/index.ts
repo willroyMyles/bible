@@ -176,6 +176,12 @@ const routes = {
     tokens: [[0,"names"],[1,"id"]],
     types: placeholder as Registry['names.show']['types'],
   },
+  'timeline.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/timeline',
+    tokens: [[0,"timeline"]],
+    types: placeholder as Registry['timeline.index']['types'],
+  },
   'familyTree.index': {
     methods: ["GET","HEAD"],
     pattern: '/family-tree',

@@ -32,6 +32,7 @@ export type ScannedRoutes = {
     'atlas.profile': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'atlas.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'names.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'timeline.index': { paramsTuple?: []; params?: {} }
     'familyTree.index': { paramsTuple?: []; params?: {} }
     'devotionals.index': { paramsTuple?: []; params?: {} }
     'settings.index': { paramsTuple?: []; params?: {} }
@@ -83,6 +84,7 @@ export type ScannedRoutes = {
     'atlas.profile': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'atlas.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'names.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'timeline.index': { paramsTuple?: []; params?: {} }
     'familyTree.index': { paramsTuple?: []; params?: {} }
     'devotionals.index': { paramsTuple?: []; params?: {} }
     'settings.index': { paramsTuple?: []; params?: {} }
@@ -122,6 +124,7 @@ export type ScannedRoutes = {
     'atlas.profile': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'atlas.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'names.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'timeline.index': { paramsTuple?: []; params?: {} }
     'familyTree.index': { paramsTuple?: []; params?: {} }
     'devotionals.index': { paramsTuple?: []; params?: {} }
     'settings.index': { paramsTuple?: []; params?: {} }

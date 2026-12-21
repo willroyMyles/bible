@@ -101,6 +101,7 @@ export default function FamilyTree({
           >
             <Network size={16} aria-hidden="true" /> Graphical view
           </Link>
+          {!offline && <Link href="/timeline">Chronological timeline</Link>}
         </nav>
 
         <div className="family-controls atlas-controls">

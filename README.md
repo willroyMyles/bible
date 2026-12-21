@@ -272,6 +272,14 @@ The checkout must be at that revision, with unmodified input JSON. The importer 
 
 The editorial catalog remains in `app/data/study_atlas.ts`; the server loads the imported catalog once through `app/data/theographic_atlas.ts` and combines it in `app/services/study_atlas.ts`. Data is bundled for production by the existing `resources/bible/**` build rule. No external API, database migration, or runtime download is needed for the atlas.
 
+## Chronological timeline
+
+Open **Explore → Bible timeline** at `/timeline`. Choose one of six overlapping eras. Scroll sideways on a trackpad, Shift-scroll, drag, or use the arrow keys to pan. Vertical scrolling moves through rows. Use + and − to zoom. The highlighted era follows the center of the visible years. The list shows the same interval. Search covers all eras. Select a bar or event to see contemporaries, preview a linked KJV passage where available, or focus on that period. A chevron marks a span that continues beyond the visible years.
+
+The 143 entries in `shared/chronology.ts` are an editorial selection inspired by [Blue Letter Bible’s adaptation of the 1885 Parallel Bible](https://www.blueletterbible.org/study/parallel/timeline/index.cfm). The early genealogy uses the traditional 4004 BC starting date. Later dates include estimates for reigns, prophetic activity, classical history and the early church. These dates are approximate and combine several sources. **About the dates** gives the references. The Study atlas retains its separate event models.
+
+Three.js draws the bars with an orthographic camera. HTML buttons provide the labels, keyboard controls and a visual fallback when WebGL 2 is unavailable. The illustration is bundled at `public/timeline-valley.jpg`.
+
 ## Family tree
 
 Open **Family tree** at `/family-tree` to explore the supplied hierarchy in separate **Fan-out tree** and **Graphical view** tabs; the latter uses a radial layout. Search names, choose any available generation depth or **All generations** (all 75 from Adam), and select an entry for its details and family links. Both views have a scrollbar-free canvas: drag to pan, scroll or pinch to zoom, Shift-scroll to pan sideways, and Fit to recover the full branch. Keyboard controls are arrow keys to pan, +/− to zoom, and 0 or Home to fit. No entry-count cap truncates the selected generations. A selected entry can become the starting point for a branch.

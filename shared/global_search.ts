@@ -83,6 +83,12 @@ export const navigation = [
         keywords: 'places people events map timeline journeys',
       },
       {
+        title: 'Bible timeline',
+        route: 'timeline.index',
+        href: '/timeline',
+        keywords: 'chronological chronology genealogy lifespans reigns dates biblical history',
+      },
+      {
         title: 'Family tree',
         route: 'familyTree.index',
         href: '/family-tree',

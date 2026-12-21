@@ -48,6 +48,9 @@ export interface ApiDefinition {
     profile: typeof routes['atlas.profile']
     show: typeof routes['atlas.show']
   }
+  timeline: {
+    index: typeof routes['timeline.index']
+  }
   familyTree: {
     index: typeof routes['familyTree.index']
   }

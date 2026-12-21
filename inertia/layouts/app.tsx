@@ -23,6 +23,7 @@ import {
   Users,
   GitBranch,
   Map,
+  ChartGantt,
   Network,
   NotebookPen,
   ListChecks,
@@ -51,6 +52,7 @@ const icons = {
   'crossReferences.index': GitBranch,
   'reference.index': Library,
   'atlas.index': Map,
+  'timeline.index': ChartGantt,
   'familyTree.index': Network,
   'names.index': Users,
 }

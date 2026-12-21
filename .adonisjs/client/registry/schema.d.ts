@@ -372,6 +372,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/names_controller').default['show']>>>
     }
   }
+  'timeline.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/timeline'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: unknown
+      errorResponse: unknown
+      rawResponse: ExtractRawResponse<unknown>
+    }
+  }
   'familyTree.index': {
     methods: ["GET","HEAD"]
     pattern: '/family-tree'

@@ -176,7 +176,7 @@ export function useActivityTracker() {
     if (tool === 'reference' && query.get('category')) events.push({ event: 'topicViews', tool })
     if (tool === 'reference_graph') events.push({ event: 'graphViews', tool })
     if (tool === 'atlas' && query.get('view') === 'map') events.push({ event: 'mapViews', tool })
-    if (tool === 'atlas' && query.get('view') === 'timeline')
+    if (tool === 'timeline' || (tool === 'atlas' && query.get('view') === 'timeline'))
       events.push({ event: 'timelineViews', tool })
     void recordActivity(events)
     // Count successful navigations, not prop updates or render cycles.
