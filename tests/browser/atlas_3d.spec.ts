@@ -93,14 +93,12 @@ test('compare periods, load modern geography and inspect Jerusalem scenes', asyn
 }) => {
   const page = await browserContext.visit('/atlas-3d/')
   await page.getByRole('button', { name: 'Map layers' }).click()
-  await page.getByRole('button', { name: '3D terrain' }).click()
-  assert.isFalse(await page.locator('#world').isVisible())
-  assert.isFalse(await page.locator('#tileCredit').isVisible())
+  assert.equal(await page.getByRole('button', { name: 'Modern map' }).count(), 0)
+  assert.equal(await page.locator('#world').count(), 0)
+  assert.isFalse(await page.getByLabel('Top-down view').isChecked())
   await page.getByLabel('Top-down view').check()
   await page.getByLabel('Modern cities and boundaries').check()
   await page.locator('#modernStatus').filter({ hasText: 'dashed' }).waitFor()
-  await page.getByRole('button', { name: 'Modern map' }).click()
-  await page.locator('#world').waitFor()
   await page.locator('#compare').click()
   assert.equal(await page.locator('#spanY').textContent(), 'c. 970 BC')
   await page.locator('#secondPeriod').click()
@@ -118,90 +116,101 @@ test('compare periods, load modern geography and inspect Jerusalem scenes', asyn
   assert.equal(await page.locator('#spanY').textContent(), 'AD 70')
 })
 
-test('modern atlas keeps Jerusalem on the right tile through zoom, tile failure and retry', async ({
+test('3D atlas shares the app theme and keeps larger labels clear on phones', async ({
   browserContext,
   assert,
 }) => {
-  // Simulate a device without 3D support and a temporary tile outage.
+  const page = await browserContext.visit('/atlas')
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' })
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click()
+  await page.goto('/atlas-3d/')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: 'Map layers' }).click()
+  await page.getByLabel('Larger map labels').check()
+  await page.keyboard.press('Escape')
+  const selector = '.mk[aria-label="Jerusalem"] b'
+  const name = page.locator(selector)
+  await name.waitFor()
+  const labelStyle = (property: string) =>
+    page.evaluate<string>(`getComputedStyle(document.querySelector('${selector}')).${property}`)
+  assert.equal(await labelStyle('fontSize'), '24px')
+  assert.equal(await labelStyle('backgroundColor'), 'rgb(35, 35, 33)')
+  const bethlehem = await page.locator('.mk[aria-label="Bethlehem"] b').boundingBox()
+  const jerusalem = await name.boundingBox()
+  assert.isAtLeast(bethlehem!.x, 0)
+  assert.isAtMost(bethlehem!.x + bethlehem!.width, jerusalem!.x)
+  assert.isAtMost(jerusalem!.x + jerusalem!.width, 390)
+  await page.getByRole('button', { name: 'Switch to light theme' }).press('Enter')
+  assert.equal(await labelStyle('backgroundColor'), 'rgb(255, 252, 245)')
+  assert.equal(
+    await page.evaluate<string>("getComputedStyle(document.querySelector('#gl')).filter"),
+    'none'
+  )
+  await page.reload()
+  await page.getByRole('button', { name: 'Switch to dark theme' }).waitFor()
+  await page.getByRole('button', { name: 'Map layers' }).click()
+  assert.isTrue(await page.getByLabel('Larger map labels').isChecked())
+  await page.goto('/atlas')
+  await page.getByRole('button', { name: 'Switch to dark theme' }).waitFor()
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'light')
+})
+
+test('terrain scenery can be hidden and restored with reduced motion', async ({
+  browserContext,
+  assert,
+}) => {
+  // Keep the last WebGL frame readable even when the atlas stops animating.
+  await browserContext.addInitScript(`
+    const getContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (type, options) {
+      if (this.id === 'gl') options = { ...options, preserveDrawingBuffer: true }
+      return getContext.call(this, type, options)
+    }
+  `)
+  const page = await browserContext.visit('/atlas-3d/')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1000, height: 800 })
+  await page.getByRole('button', { name: 'Map layers' }).click()
+  const scenery = page.getByLabel('Trees, wildlife and waves')
+  assert.isTrue(await scenery.isChecked())
+  // Look for green foliage and russet saddle blankets on the terrain itself,
+  // independent of labels, marker density and the layer panel above the map.
+  const expectScenery = (visible: boolean) =>
+    page.waitForFunction(`() => {
+      const canvas = document.querySelector('#gl')
+      const gl = canvas.getContext('webgl2')
+      const pixels = new Uint8Array(canvas.width * canvas.height * 4)
+      gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+      let leaves = 0, blankets = 0
+      for (let i = 0; i < pixels.length; i += 4) {
+        const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2]
+        if (g > r + 22 && g > b + 9) leaves++
+        if (r > g + 50 && b < 50) blankets++
+      }
+      return (leaves > 1000) === ${visible} && (blankets > 50) === ${visible}
+    }`)
+  await expectScenery(true)
+  await scenery.uncheck()
+  await expectScenery(false)
+  await scenery.check()
+  await expectScenery(true)
+})
+
+test('3D atlas offers a passage-aware link when WebGL 2 is unavailable', async ({
+  browserContext,
+  assert,
+}) => {
   await browserContext.addInitScript(`
     const getContext = HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext = function (type, ...args) {
       return type === 'webgl2' ? null : getContext.call(this, type, ...args)
     }
   `)
-  let offline = true
-  const tiles = new Set<string>()
-  await browserContext.route('https://tile.openstreetmap.org/**', (route) => {
-    if (offline) return route.abort()
-    tiles.add(new URL(route.request().url()).pathname)
-    return route.fulfill({
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>',
-    })
-  })
-  const page = await browserContext.visit('/atlas-3d/')
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.setViewportSize({ width: 1280, height: 800 })
-  await page.getByRole('button', { name: 'Map layers' }).click()
-  const streets = page.getByLabel('Show streets and modern labels')
-  assert.isFalse(await streets.isChecked())
-  assert.isFalse(await page.locator('#tileCredit').isVisible())
-  await streets.check()
-  await page.keyboard.press('Escape')
-  await page.locator('#tileCredit').waitFor()
-  await page.locator('#tileError').waitFor()
-  const pin = page.locator('.mk[aria-label="Jerusalem"] i')
-  await pin.waitFor()
-  offline = false
-  await page.getByRole('button', { name: 'Retry', exact: true }).click()
-  await page.locator('#tileError').waitFor({ state: 'hidden' })
-  // At this viewport the initial map is z8, centered at 35.3 E, 31.75 N.
-  // Jerusalem (35.2137 E, 31.7683 N) lies slightly northwest of the center.
-  await page.waitForFunction(() =>
-    performance.getEntriesByType('resource').some((entry) => entry.name.endsWith('/8/153/104.png'))
-  )
-  assert.isTrue(tiles.has('/8/153/104.png'))
-  const before = (await pin.boundingBox())!
-  assert.closeTo(before.x + before.width / 2, 621.1, 1)
-  assert.closeTo(before.y + before.height / 2, 395.3, 1)
-  await page.getByRole('button', { name: 'Closer' }).click()
-  await page.waitForFunction(() =>
-    performance.getEntriesByType('resource').some((entry) => entry.name.endsWith('/9/306/208.png'))
-  )
-  const after = (await pin.boundingBox())!
-  assert.closeTo(after.x + after.width / 2, 605.7, 1)
-  assert.closeTo(after.y + after.height / 2, 391.4, 1)
-  await pin.click()
-  await page.locator('#sheetBody').getByText('Bookmark & personal note').waitFor()
-})
-
-test('passage pins stay north-up on the simple map without requesting street tiles', async ({
-  browserContext,
-  assert,
-}) => {
-  let requests = 0
-  await browserContext.route('https://tile.openstreetmap.org/**', (route) => {
-    requests++
-    return route.abort()
-  })
   const page = await browserContext.visit('/atlas-3d/?ref=Luke%202%3A4-7')
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.locator('.mk.match[aria-label="Nazareth"]').waitFor()
-  for (const width of [1360, 390]) {
-    await page.setViewportSize({ width, height: 844 })
-    // Nazareth and Bethlehem are nearly on the same meridian. Their horizontal
-    // separation is about 8% of the vertical separation on Web Mercator.
-    await page.waitForFunction(`() => {
-      const pin = name => document.querySelector('.mk.match[aria-label="' + name + '"] i').getBoundingClientRect()
-      const a = pin('Nazareth'), b = pin('Bethlehem')
-      const map = document.querySelector('#world')
-      const ctx = map.getContext('2d')
-      const w = map.width / innerWidth
-      const sea = ctx.getImageData(5, 5, 1, 1).data
-      const land = ctx.getImageData(a.x * w, a.y * w, 1, 1).data
-      return b.y - a.y > 200 && Math.abs((a.x - b.x)/(b.y - a.y) - 0.081) < 0.003 &&
-        sea[2] > sea[0] && land[0] > land[2]
-    }`)
-  }
-  assert.equal(requests, 0)
+  const alert = page.getByRole('alert')
+  assert.include(await alert.innerText(), 'WebGL 2')
+  assert.equal(
+    await alert.getByRole('link').getAttribute('href'),
+    '/atlas?view=map&passage=Luke+2%3A4-7'
+  )
 })

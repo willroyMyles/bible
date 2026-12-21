@@ -70,13 +70,6 @@ export default function AtlasBasemap({
     if (!runtime) return
     const { map, L } = runtime
     const layer = L.layerGroup().addTo(map)
-    if (stops.length > 1)
-      L.polyline(stops, {
-        color: '#343b48',
-        weight: 3,
-        dashArray: '7 7',
-        interactive: false,
-      }).addTo(layer)
     for (const marker of markers) {
       const color =
         marker.kind === 'confident'
@@ -85,11 +78,11 @@ export default function AtlasBasemap({
             ? '#a96521'
             : '#343b48'
       const point = L.circleMarker(marker.coordinates, {
-        radius: markers.length > 100 ? 4 : 8,
-        color: marker.kind === 'uncertain' ? color : '#fffdf6',
-        fillColor: marker.kind === 'uncertain' ? '#fffdf6' : color,
-        fillOpacity: marker.kind === 'uncertain' ? 0.75 : 1,
-        weight: markers.length > 100 ? 1.5 : 2.5,
+        radius: markers.length > 100 ? 5 : 8,
+        color,
+        fillColor: color,
+        fillOpacity: marker.kind === 'uncertain' ? 0.18 : 0.85,
+        weight: 2,
         className: marker.kind === 'study' ? 'atlas-map__point' : 'atlas-map__bible-point',
       }).addTo(layer)
       const label = document.createElement('span')
@@ -115,6 +108,8 @@ export default function AtlasBasemap({
       // The searchable text list provides the same actions without traversing thousands of markers.
       point.getElement()?.setAttribute('aria-label', label.textContent)
     }
+    if (stops.length > 1)
+      L.polyline(stops, { color: '#343b48', weight: 3, dashArray: '7 7' }).addTo(layer)
     fit.current = () => {
       if (markers.length)
         map.fitBounds(L.latLngBounds(markers.map((marker) => marker.coordinates)), {

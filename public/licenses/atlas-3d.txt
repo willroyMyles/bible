@@ -32,13 +32,6 @@ locally. The SIL Open Font License notices are in /atlas-3d/fonts/*-OFL.txt.
 
 This project's additions
 
-Natural Earth, 1:10m physical vectors (public domain)
-https://www.naturalearthdata.com/downloads/10m-physical-vectors/
-scripts/import-atlas-world.py simplifies the land and lake shapes in Natural
-Earth v5.1.2 and projects them to Web Mercator in data/world.json. Rebuild with
-Python 3 and Shapely 2.0.7. The optional detailed map uses OpenStreetMap tiles.
-© OpenStreetMap contributors https://www.openstreetmap.org/copyright
-
 Natural Earth, 1:10m cultural vectors (public domain)
 https://www.naturalearthdata.com/downloads/10m-cultural-vectors/
 https://github.com/nvkelso/natural-earth-vector

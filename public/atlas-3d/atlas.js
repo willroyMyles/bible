@@ -3,7 +3,7 @@ import { cityStudy } from './jerusalem.js'
 import { action, drag, json, passageCard, profile, savedPlaces } from './study.js'
 import { guide, elevation } from './guide.js'
 import { modernLayer } from './modern.js'
-import { worldMap } from './world.js'
+import { createScenery } from './scenery.js'
 ;(function () {
   'use strict'
   var $ = function (id) {
@@ -27,6 +27,13 @@ import { worldMap } from './world.js'
     box.append(el('p', '', msg), link)
     document.body.appendChild(box)
   }
+  if (!gl) {
+    fail('The 3D atlas requires WebGL 2.')
+    return
+  }
+  cv.addEventListener('webglcontextlost', () =>
+    fail('The map stopped drawing. Reload to try again.')
+  )
   async function load(file) {
     const response = await fetch('data/' + file + '.json')
     if (!response.ok) throw new Error('Could not load ' + file)
@@ -62,10 +69,19 @@ import { worldMap } from './world.js'
   var FS = `#version 300 es
   precision highp float;
   in vec2 vUV; in float vSide; out vec4 o;
+  uniform float uWaves;
   uniform sampler2D uH; uniform vec2 uTexel, uKm; uniform vec4 uB, uCut; uniform float uSh, uT, uFine, uOMix, uOOn; uniform sampler2D uOA, uOB;
   float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
   float H(vec2 uv){ vec3 t = texture(uH, uv).rgb; return mix(t.r, 0., smoothstep(.35, .8, t.g)); }
+  // Long, broken crests travel across both elevation sheets in the same coordinates.
+  float ripples(vec2 p, float time){
+    float bend = noise(p * vec2(1.2, .48) + time * .16);
+    float phase = p.y + .85 * bend - time;
+    float crest = abs(fract(phase) - .5);
+    float glint = smoothstep(.58, .95, noise(p * vec2(2.2, 1.8) - vec2(time * .25, time)));
+    return (1. - smoothstep(.02, .155, crest)) * glint;
+  }
   void main(){
     float lon = uB.x + vUV.x * uB.z, lat = uB.y - vUV.y * uB.w;
     if (lon > uCut.x && lon < uCut.z && lat < uCut.y && lat > uCut.w) discard;
@@ -88,16 +104,20 @@ import { worldMap } from './world.js'
     /* the lands of a period: colour laid into the ground, lit with it */
     vec4 ov = mix(texture(uOA, vUV), texture(uOB, vUV), uOMix); float ok = uOOn * .52;
     c = c * (1. - ov.a * ok) + ov.rgb * ok * mix(.62, 1.1, d) * (.94 + brush * .12);
-    /* the sea: glass over the depths, lighter at the shore, moving a little */
+    if (max(t.g, t.b) < .4) { o = vec4(c, 1.); return; }
+    /* the sea: lighter over the shallows, with two crossing trains of waves */
     float depth = max(0., -h);
     vec3 s = mix(vec3(.52, .72, .74), vec3(.24, .43, .55), smoothstep(0., 1.6, depth));
-    float wv = noise(g * 22. + vec2(uT * .35, uT * .22)) * noise(g * 51. - vec2(uT * .27, 0.));
-    s += vec3(.9, .95, 1.) * smoothstep(.36, .62, wv) * .09;
+    vec2 p = vec2(lon + lat * .4, lat - lon * .4);
+    float swell = noise(p * vec2(4., 13.) - vec2(.08, .29) * uT);
+    float waves = ripples(p * vec2(7., 17.), uT * .42)
+      + .62 * ripples(vec2(lon, lat) * vec2(13., 32.), uT * .6);
     float shore = smoothstep(.45, .5, t.g) * (1. - smoothstep(.5, .9, t.g));
     s = mix(s, vec3(.90, .94, .90), shore * .6);
-    c = mix(c, s, smoothstep(.45, .55, t.g));
-    vec3 lk = mix(vec3(.36, .58, .66), vec3(.42, .64, .70), wv);
-    c = mix(c, lk, smoothstep(.4, .6, t.b));
+    vec3 water = mix(s, vec3(.33, .58, .65), t.b);
+    water += vec3(.07, .12, .13) * (swell - .4);
+    water = mix(water, vec3(.87, .99, .96), waves * .41 * uWaves);
+    c = mix(c, water, smoothstep(.45, .55, max(t.g, t.b)));
     o = vec4(c, 1.);
   }`
   function sh(type, src) {
@@ -129,6 +149,7 @@ import { worldMap } from './world.js'
       'uCut',
       'uSh',
       'uT',
+      'uWaves',
       'uFine',
       'uOMix',
       'uOOn',
@@ -137,6 +158,13 @@ import { worldMap } from './world.js'
     ].forEach(function (n) {
       U[n] = gl.getUniformLocation(prog, n)
     })
+  }
+
+  try {
+    initTerrain()
+  } catch {
+    fail('The land could not be drawn on this device.')
+    return
   }
 
   /* a sheet of land: a grid of points, with a rim that hangs down so the land reads as a slab */
@@ -248,10 +276,6 @@ import { worldMap } from './world.js'
     return x.getImageData(0, 0, w, h).data
   }
   function upload(m, f, w, h, hk) {
-    m.tw = w
-    m.th = h
-    m.hk = hk
-    if (!gl) return
     var tex = gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D, tex)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB16F, w, h, 0, gl.RGB, gl.FLOAT, f)
@@ -261,6 +285,9 @@ import { worldMap } from './world.js'
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
     if (m.tex) gl.deleteTexture(m.tex)
     m.tex = tex
+    m.tw = w
+    m.th = h
+    m.hk = hk
   }
   /* the base: heights in metres, sea depth in metres, shown as it is */
   function first(m) {
@@ -393,77 +420,24 @@ import { worldMap } from './world.js'
     holy: { x: wx(35.3), z: wz(31.75), s: 1.55, yaw: -0.42 },
     wide: { x: wx(26), z: wz(31.5), s: 13.5, yaw: -0.2 },
   }
-  let world = true
-  const base = worldMap($('world'), LON0, LAT0, COS, () => {
-    dirty = true
-  })
-  function mapZ(z) {
-    return world ? base.project(z) : z
-  }
-  function atlasZ(z) {
-    return world ? base.unproject(z) : z
-  }
-  function preset(view) {
-    const target = VIEWS[view]
-    if (!world) return target
-    const wide = view === 'wide'
-    const span = wide ? 22 : 0.85
-    return {
-      ...target,
-      z: mapZ(wide ? wz(33.5) : target.z),
-      yaw: 0,
-      s: Math.max(target.s, (span * Hh) / W),
-    }
-  }
   let focusPlaces = null
   let passage = null
   let passageYear
   let beforeComparison
   const card = $('passage')
   const layerPanel = $('layerPanel')
+  const scenery = $('scenery')
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  let drawScenery, sceneStart
+  function resetScenery() {
+    sceneStart = performance.now()
+    dirty = true
+  }
+  scenery.onchange = resetScenery
+  reducedMotion.addEventListener('change', resetScenery)
   const modern = modernLayer($('modern'), $('modernStatus'), () => {
     dirty = true
   })
-  function switchMap(useWorld) {
-    if (world === useWorld) return
-    goal = null
-    if (!useWorld) sharpen()
-    cam.z = useWorld ? base.project(cam.z) : base.unproject(cam.z)
-    world = useWorld
-    base.invalidate()
-    cam.yaw = world ? 0 : VIEWS.holy.yaw
-    cam.pitch = world || $('overhead').checked ? Math.PI / 2 : 0.68
-    clampCam(cam)
-    $('world').hidden = $('worldOptions').hidden = !world
-    $('tileCredit').hidden = !world || !$('streets').checked
-    $('terrainOptions').hidden = world
-    $('tileError').hidden = true
-    $('mapName').textContent = world ? 'Modern map' : '3D terrain'
-    $('worldMap').setAttribute('aria-pressed', String(world))
-    $('terrainMap').setAttribute('aria-pressed', String(!world))
-    document.body.classList.toggle('world', world)
-    if (focusPlaces) framePassage()
-    else if (journey && fol < 0) fit(jStops(journey), 400)
-    else if (chosen) fit([chosen], 400, cam.s)
-    dirty = true
-  }
-  $('worldMap').onclick = () => switchMap(true)
-  $('terrainMap').onclick = () => switchMap(false)
-  function disableTerrain() {
-    gl = null
-    $('terrainMap').disabled = true
-    $('worldInfo').textContent = 'Modern map · 3D terrain requires WebGL 2.'
-    switchMap(true)
-  }
-  cv.addEventListener('webglcontextlost', disableTerrain)
-  if (gl) {
-    try {
-      initTerrain()
-    } catch {
-      disableTerrain()
-    }
-  } else disableTerrain()
-
   function toggleLayers(on) {
     layerPanel.hidden = !on
     $('layerToggle').setAttribute('aria-expanded', String(on))
@@ -559,8 +533,8 @@ import { worldMap } from './world.js'
     const cy = Math.cos(yaw),
       sy = Math.sin(yaw),
       sp = Math.sin(pitch)
-    const a = focusPlaces.map((p) => p.x * cy + mapZ(p.z) * sy)
-    const b = focusPlaces.map((p) => (p.x * sy - mapZ(p.z) * cy) * sp)
+    const a = focusPlaces.map((p) => p.x * cy + p.z * sy)
+    const b = focusPlaces.map((p) => (p.x * sy - p.z * cy) * sp)
     const middle = (v) => (Math.max(...v) + Math.min(...v)) / 2
     const span = (v) => Math.max(...v) - Math.min(...v)
     // Long east-west passages need more horizontal room than a local city pair.
@@ -593,10 +567,8 @@ import { worldMap } from './world.js'
       setMode('era')
       setYear(passageYear)
     }
-    if (!world) {
-      cam.yaw = -0.2
-      if (!$('overhead').checked) cam.pitch = 0.84
-    }
+    cam.yaw = -0.2
+    if (!$('overhead').checked) cam.pitch = 0.84
     document.body.classList.add('passage-mode')
     focusPlaces = passageCard(
       passage,
@@ -605,13 +577,13 @@ import { worldMap } from './world.js'
       () => {
         leavePassage()
         setMode('all')
-        fly(preset('holy'), 900)
+        fly(VIEWS.holy, 900)
       },
       resumePassage
     )
     if (!focusPlaces.length) {
       focusPlaces = null
-      fly(preset('holy'), 600)
+      fly(VIEWS.holy, 600)
     }
     framePassage()
     dirty = true
@@ -682,7 +654,7 @@ import { worldMap } from './world.js'
   }
   function toScreen(x, y, z) {
     var dx = x - cam.x,
-      dz = mapZ(z) - cam.z,
+      dz = z - cam.z,
       asp = W / Hh
     return [
       (((dx * R[0] + dz * R[2]) / (cam.s * asp)) * 0.5 + 0.5) * W,
@@ -698,7 +670,6 @@ import { worldMap } from './world.js'
     return [cam.x + cy * a + sy * b, cam.z + sy * a - cy * b]
   }
   function clampCam(c) {
-    if (world) return base.clamp(c, W, Hh)
     const limit = focusPlaces ? Math.max(19, (24 * Hh) / W) : 19
     c.s = Math.min(limit, Math.max(0.16, c.s))
     c.x = Math.min(wx(56), Math.max(wx(-8), c.x))
@@ -710,10 +681,6 @@ import { worldMap } from './world.js'
     Hh = innerHeight
     cv.width = Math.round(W * DPR)
     cv.height = Math.round(Hh * DPR)
-    base.invalidate()
-    $('world').width = cv.width
-    $('world').height = cv.height
-    if (world) clampCam(cam)
     var pc = $('paths')
     pc.width = cv.width
     pc.height = cv.height
@@ -742,6 +709,7 @@ import { worldMap } from './world.js'
   var geoW, geoH
   let lastDraw = 0
   function frame(now) {
+    if (gl.isContextLost()) return
     requestAnimationFrame(frame)
 
     if (goal) {
@@ -766,16 +734,12 @@ import { worldMap } from './world.js'
       dirty = true
       if (lk >= 1) line.tw = null
     }
-    if (world) {
-      if (!dirty) return
-      setMat()
-      base.draw(cam, W, Hh)
-      place()
-      dirty = false
-      return
+    // Keep the camera responsive, throttle ambient motion and let still scenes sleep.
+    const moving = scenery.checked && !reducedMotion.matches
+    if (!dirty && !era.fade && era.alpha === Number(era.on)) {
+      if (!moving || now - lastDraw < 50) return
     }
-    // Limit idle water animation while keeping camera and timeline movement smooth.
-    if (!dirty && !era.fade && era.alpha === Number(era.on) && now - lastDraw < 100) return
+    const seconds = moving ? Math.max(0, now - sceneStart) / 1000 : 0
     lastDraw = now
     setMat()
     gl.viewport(0, 0, cv.width, cv.height)
@@ -786,8 +750,10 @@ import { worldMap } from './world.js'
     gl.useProgram(prog)
     gl.uniformMatrix4fv(U.uM, false, mat)
     gl.uniform3f(U.uO, LON0, LAT0, COS)
-    gl.uniform1f(U.uEx, exag())
-    gl.uniform1f(U.uT, now / 1000)
+    const exaggeration = exag()
+    gl.uniform1f(U.uEx, exaggeration)
+    gl.uniform1f(U.uT, seconds)
+    gl.uniform1f(U.uWaves, scenery.checked ? Math.min(1, 2 / cam.s) : 0)
     gl.uniform1i(U.uH, 0)
     gl.uniform1i(U.uOA, 1)
     gl.uniform1i(U.uOB, 2)
@@ -795,6 +761,10 @@ import { worldMap } from './world.js'
     gl.uniform1f(U.uOOn, era.alpha)
     drawLand(WIDE, geoW, HOLY, now)
     drawLand(HOLY, geoH, null, now)
+    if (scenery.checked && cam.s < 6) {
+      drawScenery ??= createScenery(gl, sh, wx, wz, heightKm)
+      drawScenery(mat, cam.s, exaggeration / KM, seconds, HOLY.hk, WIDE.hk)
+    }
     if (dirty) {
       place()
       dirty = false
@@ -821,7 +791,7 @@ import { worldMap } from './world.js'
       from: { x: cam.x, z: cam.z, s: cam.s, yaw: cam.yaw },
       to: b,
       t0: performance.now(),
-      ms: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : ms || 1400,
+      ms: reducedMotion.matches ? 1 : ms || 1400,
       lift: lift || 0,
     }
   }
@@ -845,7 +815,7 @@ import { worldMap } from './world.js'
       dx = e.clientX - p.x,
       dy = e.clientY - p.y
     if (ids.length === 1) {
-      if (p.turn && !world) {
+      if (p.turn) {
         cam.yaw += dx * 0.006
         $('overhead').checked = false
         cam.pitch = Math.min(1.25, Math.max(0.42, cam.pitch + dy * 0.004))
@@ -872,7 +842,7 @@ import { worldMap } from './world.js'
       if (da > Math.PI) da -= 2 * Math.PI
       if (da < -Math.PI) da += 2 * Math.PI
       if (d0 > 8 && d1 > 8) cam.s *= d0 / d1
-      if (!world) cam.yaw += da
+      cam.yaw += da
       var gB = ground((p.x + o.x) / 2, (p.y + o.y) / 2)
       cam.x += gA[0] - gB[0]
       cam.z += gA[1] - gB[1]
@@ -911,14 +881,10 @@ import { worldMap } from './world.js'
     fly({ x: cam.x, z: cam.z, yaw: 0 }, 800)
   })
   /* the measure reads left to right across the screen, where the 3/4 view does not shorten the land */
-  var STEPS = [
-      0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500,
-      1000, 2000,
-    ],
+  var STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000],
     lastMi = 0
   function measure() {
-    const distortion = world ? COS / Math.cos(((LAT0 - atlasZ(cam.z)) * Math.PI) / 180) : 1
-    var pxMile = (Hh * distortion) / (2 * cam.s) / (KM / 1.609344),
+    var pxMile = Hh / (2 * cam.s) / (KM / 1.609344),
       want = narrow.matches ? 90 : 120,
       mi = STEPS[0]
     for (var i = 0; i < STEPS.length; i++) {
@@ -929,10 +895,6 @@ import { worldMap } from './world.js'
       lastMi = mi
       var km = mi * 1.609344,
         t = $('scaleT')
-      if (mi < 1) {
-        t.textContent = Math.round(mi * 5280) + ' ft · ' + Math.round(km * 1000) + ' m'
-        return
-      }
       t.textContent = mi + (mi === 1 ? ' mile ' : ' miles ')
       t.appendChild(el('small', '', '\u00b7 ' + (km < 10 ? km.toFixed(1) : Math.round(km)) + ' km'))
     }
@@ -954,7 +916,7 @@ import { worldMap } from './world.js'
     b.addEventListener('click', function () {
       pick(null)
       leavePassage()
-      fly(preset(b.dataset.view), 2000, 0.12)
+      fly(VIEWS[b.dataset.view], 2000, 0.12)
     })
   })
 
@@ -1055,8 +1017,8 @@ import { worldMap } from './world.js'
       b0 = 1e9,
       b1 = -1e9
     stops.forEach(function (p) {
-      var a = p.x * cy + mapZ(p.z) * sy,
-        b = (p.x * sy - mapZ(p.z) * cy) * sp
+      var a = p.x * cy + p.z * sy,
+        b = (p.x * sy - p.z * cy) * sp
       a0 = Math.min(a0, a)
       a1 = Math.max(a1, a)
       b0 = Math.min(b0, b)
@@ -1064,17 +1026,12 @@ import { worldMap } from './world.js'
     })
     var side = open && !narrow.matches ? $('sheet').offsetWidth : 0,
       low = open && narrow.matches ? $('sheet').offsetHeight : 0
-    // Leave the first and last stops clear of the toolbar, timeline and open sheet.
-    const routeView = world && (journey || measuring())
-    const top = routeView ? 90 : 0
-    if (routeView && !narrow.matches) low = Hh - $('low').getBoundingClientRect().top
     var asp = (W - side) / Hh,
-      room = Math.max(80, Hh - low - top) / Hh
-    var s = Math.max((a1 - a0) / 2 / asp, (b1 - b0) / 2 / room) * (routeView ? 1.13 : 1.45) + 0.14
-    s = Math.max(near || (stops.length > 1 ? 0.2 : 0.6), s)
-    if (!world) s = Math.min(19, s)
+      room = (Hh - low) / Hh
+    var s = Math.max((a1 - a0) / 2 / asp, (b1 - b0) / 2 / room) * 1.45 + 0.14
+    s = Math.min(19, Math.max(near || (stops.length > 1 ? 0.2 : 0.6), s))
     var a = (a0 + a1) / 2 + (side / W) * s * (W / Hh),
-      bg = ((b0 + b1) / 2 - ((low - top) / Hh) * s) / sp
+      bg = ((b0 + b1) / 2 - (low / Hh) * s) / sp
     fly({ x: cy * a + sy * bg, z: sy * a - cy * bg, s: s }, ms || 1600, 0.08)
   }
   function seen(p) {
@@ -1085,9 +1042,71 @@ import { worldMap } from './world.js'
     }
     return true
   }
+  // Measure in the same typeface and sizes used by the DOM. Reserve space for
+  // the label backgrounds while keeping the marker centers at their coordinates.
+  const largeLabels = $('largeLabels')
+  try {
+    largeLabels.checked = localStorage.getItem('atlas-large-labels') === 'true'
+  } catch {
+    // Storage is optional.
+  }
+  let labelHeight, majorHeight
+  function measureLabels() {
+    document.documentElement.classList.toggle('large-labels', largeLabels.checked)
+    const style = getComputedStyle(document.documentElement)
+    const placeSize = parseFloat(style.getPropertyValue('--place-size'))
+    const major = parseFloat(style.getPropertyValue('--major-size'))
+    const area = parseFloat(style.getPropertyValue('--area-size'))
+    labelHeight = Math.ceil(placeSize * 0.6 + 3)
+    majorHeight = Math.ceil(major * 0.6 + 5)
+    const ctx = document.createElement('canvas').getContext('2d')
+    function width(text, size, spacing = 0) {
+      ctx.font = '500 ' + size + 'px "Instrument Sans",sans-serif'
+      return Math.ceil(ctx.measureText(text).width + text.length * spacing * size)
+    }
+    for (const p of PLACES) {
+      const region = p.category === 'Region' || p.category === 'Geographic'
+      p.w = region
+        ? width(p.name.toUpperCase(), area, 0.08) + 12
+        : width(p.name, p.star ? major : placeSize) + 12
+      p.passageWidth = width(p.name, major) + 18
+    }
+    for (const land of [...ELANDS, ...Object.values(GROUPS)]) {
+      if (land.el)
+        land.tw =
+          width(
+            land.el.textContent.toUpperCase(),
+            land.el.classList.contains('big') ? major : area,
+            0.1
+          ) + 10
+    }
+    dirty = true
+  }
+  largeLabels.onchange = () => {
+    measureLabels()
+    try {
+      localStorage.setItem('atlas-large-labels', String(largeLabels.checked))
+    } catch {
+      // Keep the current session's selection when storage is disabled.
+    }
+  }
+  // Leave room for fixed controls, particularly the stacked timeline on phones.
+  const controls = document.querySelectorAll(
+    '#menu, #quick, #doors, #low .help, #span, #where, .low__pair, #turn, #comparison, #passage'
+  )
+  function controlBounds() {
+    const result = []
+    for (const control of controls) {
+      const rect = control.getBoundingClientRect()
+      if (rect.width && rect.height && getComputedStyle(control).visibility !== 'hidden')
+        result.push([rect.left - 3, rect.top - 3, rect.right + 3, rect.bottom + 3])
+    }
+    return result
+  }
+
   function place() {
     var ex = exag(),
-      boxes = [],
+      boxes = controlBounds(),
       pad = 6,
       shown = 0,
       areas = []
@@ -1097,8 +1116,6 @@ import { worldMap } from './world.js'
     var meas = measuring(),
       jst = journey ? jStops(journey) : null,
       cur = jst && fol >= 0 ? jst[fol] : null
-    const simple = world && !$('streets').checked
-    marks.classList.toggle('journey', !!journey)
     /* on a journey each stop carries its number, or its numbers where the road comes back through it (Paul, 2026-12-19:
        "some way to show exactly what the order was"); while the line is still being drawn, only the stops it has reached */
     var reach = jst
@@ -1186,7 +1203,7 @@ import { worldMap } from './world.js'
       p.el.classList.toggle('off', !keep)
       p.el.classList.remove('dot-only')
       if (!keep) return
-      var tf = 'translate3d(' + s[0].toFixed(1) + 'px,' + s[1].toFixed(1) + 'px,0)',
+      var tf = 'translate(' + s[0].toFixed(1) + 'px,' + s[1].toFixed(1) + 'px)',
         lab = false
       /* a place the book does not name, or one not standing in the year, or one put away, fades where it is and takes no room */
       var hd = away(p)
@@ -1196,17 +1213,9 @@ import { worldMap } from './world.js'
         p.el.style.transform = tf + (p.el.classList.contains('left') ? ' translateX(-100%)' : '')
         return
       }
-      if (simple && !focusPlaces && !p.star && !onWay(p) && p !== chosen) {
-        // Areas only have a name, not a pin. Avoid invisible click targets.
-        if (p.category === 'Region' || p.category === 'Geographic') p.el.classList.add('hid')
-        p.el.classList.remove('lab', 'left')
-        p.el.classList.add('small')
-        p.el.style.transform = tf
-        return
-      }
       if (focusPlaces && (p.category === 'Region' || p.category === 'Geographic')) {
         const limit = W - (narrow.matches ? 0 : card.offsetWidth + 44)
-        const width = p.w + 22
+        const width = p.w + 6
         const x = Math.max(6, Math.min(limit - width - 6, s[0] - width / 2))
         const y = [0, -32, 32, -58, 58]
           .map((offset) => s[1] + offset)
@@ -1214,96 +1223,73 @@ import { worldMap } from './world.js'
             (v) =>
               v > 89 &&
               v < Hh - 36 &&
-              !boxes.some((o) => x < o[2] && x + width > o[0] && v - 12 < o[3] && v + 12 > o[1])
+              !boxes.some(
+                (o) =>
+                  x < o[2] && x + width > o[0] && v - labelHeight < o[3] && v + labelHeight > o[1]
+              )
           )
         p.el.classList.toggle('hid', y == null)
         if (y != null) {
           p.el.classList.remove('left', 'small')
           p.el.classList.add('lab')
-          p.el.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)'
-          boxes.push([x, y - 12, x + width, y + 12])
+          p.el.style.transform = 'translate(' + x + 'px,' + y + 'px)'
+          boxes.push([x, y - labelHeight, x + width, y + labelHeight])
         }
         return
       }
       if ((p.star || focusPlaces) && !n) {
-        /* a held-up place always has its name: to the right, or to the left when another held-up name is already there */
-        var rb = [s[0] - 10, s[1] - 15, s[0] + p.w + 30, s[1] + 15],
-          lb = [s[0] - p.w - 30, s[1] - 15, s[0] + 10, s[1] + 15],
-          clash = false
-        for (var j = 0; j < boxes.length; j++) {
-          var o = boxes[j]
-          if (rb[0] < o[2] + pad && rb[2] > o[0] - pad && rb[1] < o[3] + 2 && rb[3] > o[1] - 2) {
-            clash = true
+        // Try both sides and then move just the label up or down. The marker
+        // stays at the same coordinates even when the names have to stack.
+        const [x, y] = s
+        const width = focusPlaces ? p.passageWidth : p.w
+        const gap = p.star ? 19 : 14
+        const others = (focusPlaces || STARS)
+          .filter((q) => q !== p && q.sn && q.category !== 'Region' && q.category !== 'Geographic')
+          .map((q) => toScreen(q.x, (q.hk * ex) / KM, q.z))
+        const step = 2 * majorHeight + 2
+        let placement
+        for (const dy of [0, -step, step, -2 * step, 2 * step]) {
+          const top = y + dy - majorHeight
+          const bottom = y + dy + majorHeight
+          if (top < 3 || bottom > Hh - 3) continue
+          for (const left of [false, true]) {
+            const natural = left ? x - width - gap : x + gap
+            const start = dy ? Math.max(4, Math.min(W - width - 4, natural)) : natural
+            const end = start + width
+            const dx = start - natural
+            if (start < 4 || end > W - 4 || Math.abs(dx) > gap + width / 2) continue
+            if (
+              others.some(
+                ([px, py]) => px > start - 12 && px < end + 12 && py > top - 12 && py < bottom + 12
+              )
+            )
+              continue
+            if (
+              boxes.some(
+                ([l, t, r, b]) => start < r + pad && end > l - pad && top < b && bottom > t
+              )
+            )
+              continue
+            placement = { left, dx, dy, rect: [start, top, end, bottom] }
             break
           }
+          if (placement) break
         }
-        const rightLimit = W - (focusPlaces && !narrow.matches ? card.offsetWidth + 40 : 8)
-        if (rb[2] > rightLimit) clash = true
-        if (lb[0] < 4) clash = false
-        if (focusPlaces) {
-          // Keep each pin at its coordinates. Nearby towns may share a side
-          // of the map, so try a small vertical offset for the label alone.
-          const [x, y] = s
-          const width = p.w + 50
-          const others = focusPlaces
-            .filter((q) => q !== p && q.category !== 'Region' && q.category !== 'Geographic')
-            .map((q) => toScreen(q.x, (q.hk * ex) / KM, q.z))
-          const near = others.find(([px, py]) => Math.abs(px - x) < 14 && Math.abs(py - y) < 18)
-          const direction = near && near[1] > y ? -1 : 1
-          const offsets = near
-            ? [
-                18 * direction,
-                20 * direction,
-                16 * direction,
-                26 * direction,
-                10 * direction,
-                0,
-                -38,
-                38,
-              ]
-            : [0, -18, 18, -38, 38]
-          let placement
-          for (const dy of offsets) {
-            for (const left of [false, true]) {
-              const start = left ? x - width - 18 : x + 18
-              const end = start + width
-              if (start < 4 || end > rightLimit) continue
-              if (
-                others.some(
-                  ([px, py]) => px > start - 12 && px < end + 12 && Math.abs(py - y - dy) < 28
-                )
-              )
-                continue
-              if (
-                boxes.some(
-                  ([l, t, r, b]) =>
-                    start < r + pad && end > l - pad && y + dy - 18 < b && y + dy + 18 > t
-                )
-              )
-                continue
-              placement = { left, dy, rect: [start, y + dy - 18, end, y + dy + 18] }
-              break
-            }
-            if (placement) break
-          }
-          boxes.push([x - 11, y - 11, x + 11, y + 11])
-          if (!placement) {
-            p.el.classList.add('dot-only')
-            p.el.classList.remove('left')
-            p.el.style.transform = tf
-            return
-          }
-          p.el.style.setProperty('--label-y', placement.dy + 'px')
-          p.el.style.setProperty('--leader-length', Math.hypot(24, placement.dy) + 'px')
-          p.el.style.setProperty(
-            '--leader-angle',
-            Math.atan2(placement.dy, placement.left ? -24 : 24) + 'rad'
-          )
-          clash = placement.left
-          boxes.push(placement.rect)
-        } else boxes.push(clash ? lb : rb)
-        p.el.classList.toggle('left', clash)
-        if (clash) tf += ' translateX(-100%)'
+        boxes.push([x - 11, y - 11, x + 11, y + 11])
+        if (!placement) {
+          p.el.classList.add('dot-only')
+          p.el.classList.remove('left')
+          p.el.style.transform = tf
+          return
+        }
+        const reach = placement.left ? -gap : gap
+        p.el.style.setProperty('--label-x', placement.dx + 'px')
+        p.el.style.setProperty('--label-y', placement.dy + 'px')
+        p.el.style.setProperty('--leader-length', Math.hypot(reach, placement.dy) + 'px')
+        p.el.style.setProperty('--leader-angle', Math.atan2(placement.dy, reach) + 'rad')
+        boxes.push(placement.rect)
+        p.el.classList.toggle('left', placement.left)
+        if (placement.left) tf += ' translateX(-100%)'
         p.el.style.transform = tf
         p.el.classList.add('lab')
         p.el.classList.remove('small')
@@ -1315,8 +1301,8 @@ import { worldMap } from './world.js'
       {
         var free = p === chosen || p === cur || (!!n && meas),
           w = p.w + 24 + (n.length > 2 ? (n.length * 7.3 - 10) / 2 : 0),
-          bx = [s[0] - 8, s[1] - 13, s[0] + w, s[1] + 13],
-          hit = false
+          bx = [s[0] - 8, s[1] - labelHeight, s[0] + w, s[1] + labelHeight],
+          hit = !free && (bx[0] < 0 || bx[2] > W || bx[1] < 0 || bx[3] > Hh)
         if (!free)
           for (var i = 0; i < boxes.length; i++) {
             var q = boxes[i]
@@ -1345,10 +1331,20 @@ import { worldMap } from './world.js'
           if (p.category === 'Region' || p.category === 'Geographic') areas.push([bx, p])
         }
       }
+      if (!lab && !n && (p.category === 'Region' || p.category === 'Geographic'))
+        p.el.classList.add('hid')
       p.el.classList.toggle('lab', lab)
       p.el.classList.toggle('small', !lab)
     })
-    landNames(ex, areas)
+    landNames(ex, areas, boxes)
+    // The modern layer sits below the pins, including those without names.
+    if ($('modern').checked) {
+      for (let k = 0; k < dots.length; k += 3) {
+        const x = dots[k],
+          y = dots[k + 1]
+        boxes.push([x - 6, y - 6, x + 6, y + 6])
+      }
+    }
     drawPaths(ex, boxes)
   }
   /* a journey: a line laid over the hills from place to place */
@@ -1357,28 +1353,6 @@ import { worldMap } from './world.js'
       c = pc.getContext('2d')
     c.setTransform(DPR, 0, 0, DPR, 0, 0)
     c.clearRect(0, 0, W, Hh)
-    if (world && era.on && ERAS && !focusPlaces) {
-      c.save()
-      c.setLineDash([4, 4])
-      for (const land of living()) {
-        if (!land.p) continue
-        c.beginPath()
-        for (let i = 0; i < land.p.length; i += 2) {
-          const [x, y] = toScreen(wx(land.p[i]), 0, wz(land.p[i + 1]))
-          if (i) c.lineTo(x, y)
-          else c.moveTo(x, y)
-        }
-        c.closePath()
-        c.fillStyle = land.c
-        c.globalAlpha = 0.22
-        c.fill()
-        c.globalAlpha = 0.75
-        c.strokeStyle = shade(land.c, 0.45)
-        c.lineWidth = 1.5
-        c.stroke()
-      }
-      c.restore()
-    }
     /* the roads, under the rivers: solid where Itiner-e knows the course, dashed where it conjectures it, dotted where the
        road itself is a guess; the lesser roads only when close enough to tell them apart. The credit shows while any is drawn */
     var cr = false
@@ -1393,8 +1367,8 @@ import { worldMap } from './world.js'
       ;[ground(0, 0), ground(W, 0), ground(0, Hh), ground(W, Hh)].forEach(function (g) {
         gx0 = Math.min(gx0, g[0] - mg)
         gx1 = Math.max(gx1, g[0] + mg)
-        gz0 = Math.min(gz0, atlasZ(g[1]) - mg)
-        gz1 = Math.max(gz1, atlasZ(g[1]) + mg)
+        gz0 = Math.min(gz0, g[1] - mg)
+        gz1 = Math.max(gz1, g[1] + mg)
       })
       c.lineJoin = 'round'
       ;[1, 0].forEach(function (m) {
@@ -1447,33 +1421,26 @@ import { worldMap } from './world.js'
     c.lineJoin = 'round'
     c.lineCap = 'round'
     c.setLineDash([])
-    if (!world || !$('streets').checked)
-      RIVERS.forEach(function (r) {
-        if (!r.big && (world || cam.s > 4.5)) return
-        var wdt = (r.big ? 3.4 : 2.1) * Math.min(1.5, Math.max(0.75, 1.15 / Math.pow(cam.s, 0.22)))
-        c.beginPath()
-        for (var i = 0; i < r.w.length; i += 2) {
-          var p = toScreen(r.w[i], (Math.max(0, r.hk[i >> 1]) * ex) / KM, r.w[i + 1])
-          if (i) c.lineTo(p[0], p[1])
-          else c.moveTo(p[0], p[1])
-        }
-        if (world) {
-          c.lineWidth = Math.min(2.5, wdt * 0.6)
-          c.strokeStyle = '#9dc9d6'
-          c.stroke()
-          return
-        }
-        c.lineWidth = wdt + 2
-        c.strokeStyle = 'rgba(40,70,84,.28)'
-        c.stroke()
-        c.lineWidth = wdt
-        c.strokeStyle = '#5c9cb2'
-        c.stroke()
-      })
+    RIVERS.forEach(function (r) {
+      if (!r.big && cam.s > 4.5) return
+      var wdt = (r.big ? 3.4 : 2.1) * Math.min(1.5, Math.max(0.75, 1.15 / Math.pow(cam.s, 0.22)))
+      c.beginPath()
+      for (var i = 0; i < r.w.length; i += 2) {
+        var p = toScreen(r.w[i], (Math.max(0, r.hk[i >> 1]) * ex) / KM, r.w[i + 1])
+        if (i) c.lineTo(p[0], p[1])
+        else c.moveTo(p[0], p[1])
+      }
+      c.lineWidth = wdt + 2
+      c.strokeStyle = 'rgba(40,70,84,.28)'
+      c.stroke()
+      c.lineWidth = wdt
+      c.strokeStyle = '#5c9cb2'
+      c.stroke()
+    })
     var stops = journey ? jStops(journey) : measuring() ? route : [],
       pth = [],
       done = []
-    if (!world) modern(c, at, W, Hh, cam.s, boxes)
+    modern(c, at, W, Hh, cam.s, boxes, largeLabels.checked)
     if (stops.length < 2) return
     /* the line is drawn out from the first stop as far as line.p, the way the journey went; the road still ahead of a
        journey being followed lies faint under it */
@@ -2291,8 +2258,7 @@ import { worldMap } from './world.js'
     setYear(y)
   }
   function erasBegin(d) {
-    var meas = document.createElement('canvas').getContext('2d'),
-      box = $('lands')
+    var box = $('lands')
     ELANDS = d.lands
     ELANDS.forEach(function (l, i) {
       l.i = i
@@ -2307,11 +2273,7 @@ import { worldMap } from './world.js'
         l.b = b
       }
       if (!l.a) return
-      var short = l.n.split(',')[0],
-        fs = (l.k ? 22 : 15) * (narrow.matches ? 0.85 : 1),
-        ls = l.k ? 0.2 : 0.12
-      meas.font = fs + 'px "Instrument Serif",serif'
-      l.tw = meas.measureText(short.toUpperCase()).width + short.length * fs * ls
+      var short = l.n.split(',')[0]
       l.x = wx(l.a[0])
       l.z = wz(l.a[1])
       l.hk = Math.max(0, heightKm(l.a[0], l.a[1]))
@@ -2320,9 +2282,6 @@ import { worldMap } from './world.js'
       box.appendChild(l.el)
     })
     ;(d.groups || []).forEach(function (g) {
-      var fs = 22 * (narrow.matches ? 0.85 : 1)
-      meas.font = fs + 'px "Instrument Serif",serif'
-      g.tw = meas.measureText(g.n.toUpperCase()).width + g.n.length * fs * 0.2
       g.x = wx(g.a[0])
       g.z = wz(g.a[1])
       g.s = 0
@@ -2337,6 +2296,7 @@ import { worldMap } from './world.js'
       if (l.g && l.el) l.el.style.transition = 'none'
     })
     ERAS = d
+    measureLabels()
     barBegin()
     setupComparison()
     setYear(era.year)
@@ -2366,17 +2326,20 @@ import { worldMap } from './world.js'
         dirty = true
       }
     }
-    if (world) return
     var want = era.on ? 1 : 0
     if (era.alpha !== want) {
       era.alpha += (want - era.alpha) * 0.1
-      if (Math.abs(want - era.alpha) < 0.01) era.alpha = want
+      if (Math.abs(want - era.alpha) < 0.01) {
+        era.alpha = want
+        dirty = true
+      }
     }
     if (era.fade) {
       var f = (now - era.fade) / 520
       if (f >= 1) {
         era.front ^= 1
         era.fade = 0
+        dirty = true
         era.mix = era.front
       } else era.mix = era.front ? 1 - f : f
     } else if (era.on && era.key !== era.shown) {
@@ -2427,10 +2390,12 @@ import { worldMap } from './world.js'
     )
   }
   /* the names of the lands: shown where the land is wide enough on the screen to hold its name */
-  function landNames(ex, areas) {
+  function landNames(ex, areas, occupied) {
     if (!ERAS) return
-    var boxes = [],
-      per = Hh / (2 * cam.s),
+    const regionBoxes = new Set(areas.map(([box]) => box))
+    const boxes = occupied.filter((box) => !regionBoxes.has(box))
+    const reserved = boxes.length
+    var per = Hh / (2 * cam.s),
       y = era.year
     /* where the name of a land of the year lies, the small name of a region gives way: Galatia the province and Galatia the
        region, one over the other, read as GALAGALATIA (Paul's Atlas film, 2026-12-18) */
@@ -2439,7 +2404,7 @@ import { worldMap } from './world.js'
         var q = a[0]
         if (b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]) {
           a[1].el.classList.remove('lab')
-          a[1].el.classList.add('small')
+          a[1].el.classList.add('small', 'hid')
         }
       })
     }
@@ -2451,17 +2416,26 @@ import { worldMap } from './world.js'
       g.sx = gs[0]
       g.sy = gs[1]
       g.e = e
-      var gv = g.live && e < 0.98
+      const bounds = [
+        gs[0] - g.tw / 2 - 6,
+        gs[1] - majorHeight,
+        gs[0] + g.tw / 2 + 6,
+        gs[1] + majorHeight,
+      ]
+      var gv =
+        g.live &&
+        e < 0.98 &&
+        bounds[0] >= 0 &&
+        bounds[2] <= W &&
+        !boxes.some(
+          ([l, t, r, b]) => bounds[0] < r && bounds[2] > l && bounds[1] < b && bounds[3] > t
+        )
       g.el.style.opacity = gv ? (0.92 * (1 - e)).toFixed(3) : 0
       if (gv) {
         g.el.style.transform =
-          'translate3d(' +
-          gs[0].toFixed(1) +
-          'px,' +
-          gs[1].toFixed(1) +
-          'px,0) translate(-50%,-50%)'
+          'translate(' + gs[0].toFixed(1) + 'px,' + gs[1].toFixed(1) + 'px) translate(-50%,-50%)'
         if (e < 0.5) {
-          boxes.push([gs[0] - g.tw / 2 - 6, gs[1] - 15, gs[0] + g.tw / 2 + 6, gs[1] + 15])
+          boxes.push(bounds)
           give(boxes[boxes.length - 1])
         }
       }
@@ -2478,7 +2452,12 @@ import { worldMap } from './world.js'
             rp0 = l.r * per,
             px = G.sx + (s0[0] - G.sx) * G.e,
             py = G.sy + (s0[1] - G.sy) * G.e
-          var b0 = [s0[0] - l.tw / 2 - 4, s0[1] - 11, s0[0] + l.tw / 2 + 4, s0[1] + 11],
+          var b0 = [
+              s0[0] - l.tw / 2 - 4,
+              s0[1] - labelHeight,
+              s0[0] + l.tw / 2 + 4,
+              s0[1] + labelHeight,
+            ],
             clash = false
           for (var j = 0; j < boxes.length; j++) {
             var o = boxes[j]
@@ -2487,19 +2466,12 @@ import { worldMap } from './world.js'
               break
             }
           }
-          if (
-            !clash &&
-            rp0 * 6 > l.tw &&
-            s0[0] > 20 &&
-            s0[0] < W - 20 &&
-            s0[1] > 20 &&
-            s0[1] < Hh - 20
-          ) {
+          if (!clash && rp0 * 6 > l.tw && b0[0] > 0 && b0[2] < W && s0[1] > 20 && s0[1] < Hh - 20) {
             boxes.push(b0)
             op = 0.92 * G.e
             if (G.e > 0.5) give(b0)
             l.el.style.transform =
-              'translate3d(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px,0) translate(-50%,-50%)'
+              'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px) translate(-50%,-50%)'
           }
         }
         l.el.style.opacity = op.toFixed(3)
@@ -2509,14 +2481,19 @@ import { worldMap } from './world.js'
         var s = toScreen(l.x, (l.hk * ex) / KM, l.z),
           rp = l.r * per
         if (
-          s[0] > 20 &&
-          s[0] < W - 20 &&
+          s[0] > l.tw / 2 &&
+          s[0] < W - l.tw / 2 &&
           s[1] > 20 &&
           s[1] < Hh - 20 &&
           rp > 9 &&
           rp * 4.6 > l.tw
         ) {
-          var bx = [s[0] - l.tw / 2 - 6, s[1] - 13, s[0] + l.tw / 2 + 6, s[1] + 13],
+          var bx = [
+              s[0] - l.tw / 2 - 6,
+              s[1] - majorHeight,
+              s[0] + l.tw / 2 + 6,
+              s[1] + majorHeight,
+            ],
             hit = false
           for (var i = 0; i < boxes.length; i++) {
             var q = boxes[i]
@@ -2530,11 +2507,7 @@ import { worldMap } from './world.js'
             show = true
             give(bx)
             l.el.style.transform =
-              'translate3d(' +
-              s[0].toFixed(1) +
-              'px,' +
-              s[1].toFixed(1) +
-              'px,0) translate(-50%,-50%)'
+              'translate(' + s[0].toFixed(1) + 'px,' + s[1].toFixed(1) + 'px) translate(-50%,-50%)'
           }
         }
       }
@@ -2543,6 +2516,7 @@ import { worldMap } from './world.js'
         l.el.classList.toggle('on', show)
       }
     })
+    occupied.push(...boxes.slice(reserved))
   }
   /* the line of time on the map, and the Eras page in the sheet: both follow the year and the way places are shown */
   var bar = null
@@ -2978,10 +2952,8 @@ import { worldMap } from './world.js'
   var landed = Promise.all([first(LAND.wide), first(LAND.holy)]).then(function (got) {
     WIDE = got[0]
     HOLY = got[1]
-    if (gl) {
-      geoW = sheet(640, 340)
-      geoH = sheet(440, 560)
-    }
+    geoW = sheet(640, 340)
+    geoH = sheet(440, 560)
     ;[
       [WIDE, 2048, 1088],
       [HOLY, 1024, 1304],
@@ -2990,15 +2962,17 @@ import { worldMap } from './world.js'
       c.width = a[1]
       c.height = a[2]
       a[0].oc = c
-      if (gl) a[0].ov = [ovTex(), ovTex()]
+      a[0].ov = [ovTex(), ovTex()]
     })
     $('low').hidden = false
     $('turn').hidden = false
-    Object.assign(cam, preset('holy'), { pitch: Math.PI / 2 })
-    document.body.classList.add('ready', 'world')
+    Object.assign(cam, VIEWS.holy)
+    document.body.classList.add('ready')
+    resetScenery()
     requestAnimationFrame(frame)
+    sharpen()
   })
-  /* Detailed relief is only needed for terrain, elevation profiles and printing. */
+  // Show the preview first, then refine the terrain and all marker elevations.
   let detail
   function sharpen() {
     if (detail) return detail
@@ -3153,7 +3127,6 @@ import { worldMap } from './world.js'
     var mid = ground(uw / 2, uh / 2),
       reachX = cam.s * (uw / Hh),
       reachZ = ((cam.s * (uh / Hh)) / Math.sin(cam.pitch)) * 0.8
-    mid[1] = atlasZ(mid[1])
     var meas = document.createElement('canvas').getContext('2d')
     function tw(t, font, ls) {
       meas.font = font
@@ -4078,7 +4051,6 @@ import { worldMap } from './world.js'
   Promise.all([landed, load('locations'), document.fonts.ready])
     .then(function ([, data]) {
       JOURNEYS = data.journeys || []
-      var meas = document.createElement('canvas').getContext('2d')
       PLACES = (data.locations || []).filter(function (p) {
         return typeof p.lat === 'number' && typeof p.lng === 'number'
       })
@@ -4105,16 +4077,10 @@ import { worldMap } from './world.js'
           if (measuring()) addStop(p)
           else pick(p)
         })
-        var area = p.category === 'Region' || p.category === 'Geographic'
-        meas.font = area
-          ? '11.5px "DM Mono",monospace'
-          : (p.star ? '25px' : '19px') + ' "Instrument Serif",serif'
-        p.w =
-          meas.measureText(area ? p.name.toUpperCase() : p.name).width * (area ? 1.24 : 1) +
-          (area ? 0 : 17)
         p.el = b
         marks.appendChild(b)
       })
+      measureLabels()
       $('quick').hidden = false
       $('doors').hidden = false
       document.body.classList.add('placed')

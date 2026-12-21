@@ -3,8 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Bible atlas · Modern map and 3D terrain</title>
+    <title>3D Bible atlas</title>
     <meta name="robots" content="noindex" />
+    <script>
+      document.documentElement.dataset.theme = document.cookie
+        .split('; ')
+        .includes('app_theme=dark')
+        ? 'dark'
+        : 'light'
+    </script>
     <link
       rel="preload"
       as="font"
@@ -75,7 +82,7 @@
         <svg viewBox="0 0 24 24">
           <path d="M12 3l10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5" />
         </svg>
-        <span id="mapName">Modern map</span>
+        <span>Map layers</span>
       </button>
       <button id="quickSearch" aria-label="Find places">
         <svg viewBox="0 0 24 24">
@@ -83,32 +90,31 @@
           <path d="M15 15l6 6" />
         </svg>
       </button>
+      <button id="themeToggle" type="button" aria-label="Switch to dark theme">
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+        </svg>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+        </svg>
+      </button>
     </div>
     <section id="layerPanel" hidden aria-label="Map layers">
       <h2>Map layers</h2>
-      <div class="basemaps" role="group" aria-label="Base map">
-        <button id="worldMap" aria-pressed="true">Modern map</button>
-        <button id="terrainMap" aria-pressed="false">3D terrain</button>
-      </div>
-      <div id="worldOptions">
-        <label><input type="checkbox" id="streets" /> Show streets and modern labels</label>
-        <small id="worldInfo"
-          >Red markers show biblical places. Dashed outlines show historical territories.</small
-        >
-      </div>
-      <div id="terrainOptions" hidden>
-        <label><input type="checkbox" id="overhead" /> Top-down view</label>
-        <label
-          >Terrain height
-          <input type="range" id="relief" min="0" max="200" step="10" value="100" /><output
-            id="heightValue"
-            for="relief"
-            >100%</output
-          ></label
-        >
-        <label><input id="modern" type="checkbox" /> Modern cities and boundaries</label>
-        <small id="modernStatus" role="status">Natural Earth · modern labels in blue</small>
-      </div>
+      <label><input type="checkbox" id="overhead" /> Top-down view</label>
+      <label><input type="checkbox" id="scenery" checked /> Trees, wildlife and waves</label>
+      <label
+        >Terrain height
+        <input type="range" id="relief" min="0" max="200" step="10" value="100" /><output
+          id="heightValue"
+          for="relief"
+          >100%</output
+        ></label
+      >
+      <label><input id="modern" type="checkbox" /> Modern cities and boundaries</label>
+      <small id="modernStatus" role="status">Natural Earth · modern labels in blue</small>
+      <label><input id="largeLabels" type="checkbox" /> Larger map labels</label>
       <label><input id="allDots" type="checkbox" /> Show all markers at every zoom</label>
       <small>Hollow markers indicate proposed sites. All positions are approximate.</small>
       <div class="compare">
@@ -129,19 +135,7 @@
       ><button id="endCompare" aria-label="End comparison">×</button>
     </div>
     <section id="passage" aria-label="Passage map" hidden></section>
-    <canvas id="gl" aria-label="Interactive Bible map"></canvas>
-    <canvas id="world" aria-hidden="true"></canvas>
-    <a
-      id="tileCredit"
-      hidden
-      href="https://www.openstreetmap.org/copyright"
-      target="_blank"
-      rel="noreferrer"
-      >© OpenStreetMap contributors</a
-    >
-    <div id="tileError" role="status" hidden>
-      The map background could not fully load. <button id="retryTiles">Retry</button>
-    </div>
+    <canvas id="gl" aria-label="3D Bible map"></canvas>
     <canvas id="paths"></canvas>
     <div id="lands" class="kp"></div>
     <div id="marks" class="kp"></div>
@@ -188,8 +182,8 @@
     <div class="turn" id="turn" hidden>
       <button type="button" id="north" aria-label="Turn north to the top" title="North up">
         <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path d="M10 2l4 9h-8z" fill="#9c3b1c" />
-          <path d="M10 18l-4-9h8z" fill="#201f1a" opacity=".35" />
+          <path d="M10 2l4 9h-8z" fill="var(--rust)" />
+          <path d="M10 18l-4-9h8z" fill="currentColor" opacity=".6" />
         </svg>
       </button>
       <button type="button" id="zin" aria-label="Closer">+</button>
@@ -199,7 +193,7 @@
           viewBox="0 0 20 20"
           aria-hidden="true"
           fill="none"
-          stroke="#201f1a"
+          stroke="currentColor"
           stroke-width="1.4"
           stroke-linejoin="round"
         >

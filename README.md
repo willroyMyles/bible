@@ -178,26 +178,27 @@ Connected passages show KJV previews, votes, and chapter links that retain your 
 
 `/bible/threads` returns only chapter-level book counts and 20 selected-verse previews at a time. The full graph stays on the server. Loading, empty, failure/retry, and pagination states are provided. Threads is adapted to this app’s reader from the linked project’s interaction model; its MIT notice is retained at `/licenses/trekhleb-bible-cross-references.txt`. OpenBible data remains attributed under CC BY 4.0.
 
-## Modern and 3D Bible atlas
+## 3D Bible atlas
 
-Open **Study atlas → Modern & 3D atlas**, select **Map selected scripture** in the reader, or visit
+Open **Study atlas → 3D atlas**, select **Map selected scripture** in the reader, or visit
 `/atlas-3d/?ref=Luke%202%3A4-7`. The passage map frames indexed locations, links place
 names in the KJV preview and restores the selected verse range and reader translation.
 Expand the passage to see all verses and commentary. A reference with no indexed places
 keeps a regional view. Select **Explore all places** to browse freely, then use the
 Atlas menu to resume the passage. On phones, tap or drag the panel handle to resize it.
 
-- **Modern map** shows biblical places and journeys over locally bundled
-  [Natural Earth](https://www.naturalearthdata.com/downloads/10m-physical-vectors/)
-  coastlines and lakes. Select a point to see its name and passages. Hollow markers
-  show proposed locations. Printing uses the local atlas artwork.
-- Enable **Show streets and modern labels** in **Map layers** for the detailed
-  [OpenStreetMap](https://www.openstreetmap.org/copyright) background, which needs
-  a connection. The default view makes no external tile requests.
-- **Map layers** switches to **3D terrain** on WebGL 2 devices, with relief, top-down
-  view and optional modern geography. Both maps support comparing two historical
-  periods without moving the camera. Use **Places** to find
+- The 3D atlas requires WebGL 2. Select a marker to see its name and passages.
+  Hollow markers show proposed locations. **Map layers** adjusts terrain height,
+  switches to top-down view, shows optional modern cities and boundaries, and
+  compares two historical periods without moving the camera. Use **Places** to find
   locally saved places. Notes and bookmarks live only in this browser's local storage.
+- Use the sun or moon beside **Map layers** to switch between light and dark themes.
+  The atlas shares this setting with the app. Enable **Larger map labels** in
+  **Map layers** to enlarge place names. This setting is saved in your browser.
+- Choose **The Land** to see low-poly groves, circling birds,
+  camel caravans and a giant fish that occasionally surfaces off Joppa. These are
+  illustrations. Turn off **Trees, wildlife and waves** in **Map layers** to hide
+  them. The scenery stays still when your device requests reduced motion.
 - **Journeys** offers 12 illustrative routes and 149 guided stops. Follow a route,
   play it automatically, or listen to a stop using browser speech synthesis when available.
   **Measure** samples terrain along straight segments. Walking hours assume 4 km/h,

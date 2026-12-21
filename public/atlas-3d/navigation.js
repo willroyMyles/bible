@@ -2,6 +2,26 @@ const menu = document.querySelector('#menu')
 const links = document.querySelector('#links')
 const site = document.querySelector('.site')
 const reference = new URLSearchParams(location.search).get('ref')
+const themeToggle = document.querySelector('#themeToggle')
+
+// The atlas is a standalone page. Keep its controls in sync with the reader,
+// including when the browser restores a previous page from its back cache.
+function showTheme(theme) {
+  document.documentElement.dataset.theme = theme
+  themeToggle.title = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+  themeToggle.setAttribute('aria-label', themeToggle.title)
+}
+function syncTheme() {
+  showTheme(document.cookie.split('; ').includes('app_theme=dark') ? 'dark' : 'light')
+}
+syncTheme()
+window.addEventListener('pageshow', syncTheme)
+window.addEventListener('focus', syncTheme)
+themeToggle.addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
+  showTheme(next)
+  document.cookie = `app_theme=${next}; path=/; max-age=31536000; samesite=lax`
+})
 
 if (reference && /\s\d+(?::\d+(?:[-–]\d+)?)?$/.test(reference)) {
   for (const link of links.querySelectorAll('a[href^="/atlas"]')) {

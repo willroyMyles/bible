@@ -70,7 +70,7 @@ export default function Atlas(props: Props) {
             </Link>
           ))}
           <a href={`/atlas-3d/${context ? `?ref=${encodeURIComponent(context.reference)}` : ''}`}>
-            Modern &amp; 3D atlas
+            3D atlas
           </a>
         </nav>
         <p className="atlas-coverage">
