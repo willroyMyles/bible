@@ -1,10 +1,5 @@
 import { passageLabel } from './reader_study.js'
 
-export function esvUrl(book: string, chapter: number, verse?: number, end?: number) {
-  const label = passageLabel(book, chapter, verse, end).replace('–', '-')
-  return 'https://www.esv.org/' + label.replaceAll(' ', '+') + '/'
-}
-
 // Crossway limits a page to half a book. Split the affected chapters into
 // smaller readings, including the ESV's separate final verse in 3 John.
 const shortChapters: Record<string, number> = {

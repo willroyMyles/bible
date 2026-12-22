@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { router, usePage } from '@inertiajs/react'
 import { readReaderState, useReaderState } from '~/hooks/use_reader_workspace'
 import { Head } from '@inertiajs/react'
@@ -11,16 +11,11 @@ import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 import type { ReaderAtlasEntry } from '../../shared/study_atlas'
 import { useStudy } from '~/hooks/use_study'
-import PassageSearch from '~/components/passage_search'
+import PassageSearch, { type PassageBook } from '~/components/passage_search'
+import ChapterMenu, { type ChapterTarget } from '~/components/chapter_menu'
+import { chapterProgress, useChapterToasts } from '~/components/chapter_progress'
 
-type Book = {
-  id: string
-  name: string
-  testament: string
-  chapterCount: number
-  chapterVerseCounts: number[]
-  chapterVerseNumbers?: Record<number, number[]>
-}
+type Book = PassageBook & { testament: string }
 type Props = (EsvChapter | (ReaderChapter & { studyEntries: ReaderAtlasEntry[] })) & {
   unavailable?: { verse: number; endVerse: number }
   books: Book[]
@@ -55,16 +50,39 @@ export default function Bible(props: Props) {
     if (requestedTranslation) params.set('translation', requestedTranslation)
     router.visit(`/bible?${params}`, { replace: true })
   }, [hasPassage, ready, error, data.history, selectedBook.id, chapter, translation, url])
-  const readChapters = new Set(
-    data.history
-      .filter((visit) => {
-        const count = books.find((book) => book.id === visit.book)?.chapterVerseCounts[
-          visit.chapter - 1
-        ]
-        return visit.translation === translation && count && new Set(visit.completed).size === count
+  const [menu, setMenu] = useState<ChapterTarget | null>(null)
+  useChapterToasts(books, translation)
+  const progress = useMemo(() => {
+    const chapters = new Map<
+      string,
+      { count: number; read: boolean; status: string; style?: CSSProperties }
+    >()
+    const byId = new Map(books.map((book) => [book.id, book]))
+    for (const visit of data.history) {
+      if (visit.translation !== translation || !visit.completed.length) continue
+      const book = byId.get(visit.book)
+      if (!book) continue
+      const { count, total, read } = chapterProgress(book, visit)
+      if (!count) continue
+      chapters.set(`${book.id}:${visit.chapter}`, {
+        count,
+        read,
+        status: read ? 'Read' : `${count} of ${total} verses read`,
+        style: read
+          ? undefined
+          : ({ '--chapter-progress': `${(count / total) * 100}%` } as CSSProperties),
       })
-      .map((visit) => `${visit.book}:${visit.chapter}`)
-  )
+    }
+    return chapters
+  }, [books, data.history, translation])
+
+  const openMenu = (event: React.MouseEvent, bookId: string, number: number) => {
+    if (!ready || translation === 'esv') return
+    const book = books.find((entry) => entry.id === bookId)
+    if (!book?.chapterVerseCounts[number - 1]) return
+    event.preventDefault()
+    setMenu({ book, chapter: number, translation, x: event.clientX, y: event.clientY })
+  }
   const reader = useRef<HTMLElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const revealChapter = (focus = false) => {
@@ -139,7 +157,10 @@ export default function Bible(props: Props) {
               title={booksCollapsed ? 'Expand books panel' : 'Collapse books panel'}
               aria-expanded={!booksCollapsed}
               aria-controls="bible-books-list"
-              onClick={() => setBooksCollapsed(!booksCollapsed)}
+              onClick={() => (booksCollapsed ? openChapter() : setBooksCollapsed(true))}
+              onContextMenu={
+                booksCollapsed ? (event) => openMenu(event, selectedBook.id, chapter) : undefined
+              }
             >
               {booksCollapsed && (
                 <span className="books-current">
@@ -185,28 +206,38 @@ export default function Bible(props: Props) {
                       </summary>
                       <div className="bible-chapters" aria-label={`${book.name} chapters`}>
                         {Array.from({ length: book.chapterCount }, (_, index) => index + 1).map(
-                          (number) => (
-                            <Link
-                              key={number}
-                              href={
-                                passageUrl(book.id, number, translation) +
-                                (props.threads ? `&threads=${props.threads}` : '')
-                              }
-                              aria-label={`${book.name} ${number}`}
-                              data-read={readChapters.has(`${book.id}:${number}`) || undefined}
-                              title={readChapters.has(`${book.id}:${number}`) ? 'Read' : undefined}
-                              aria-current={
-                                book.id === selectedBook.id && chapter === number
-                                  ? 'page'
-                                  : undefined
-                              }
-                              preserveState
-                              preserveScroll
-                              onSuccess={() => showChapter()}
-                            >
-                              {number}
-                            </Link>
-                          )
+                          (number) => {
+                            const progressEntry = progress.get(`${book.id}:${number}`)
+                            const status =
+                              translation === 'esv'
+                                ? undefined
+                                : (progressEntry?.status ?? 'Unread')
+                            return (
+                              <Link
+                                key={number}
+                                href={
+                                  passageUrl(book.id, number, translation) +
+                                  (props.threads ? `&threads=${props.threads}` : '')
+                                }
+                                aria-label={`${book.name} ${number}`}
+                                data-read={progressEntry?.read || undefined}
+                                aria-description={status}
+                                title={status}
+                                style={progressEntry?.style}
+                                onContextMenu={(event) => openMenu(event, book.id, number)}
+                                aria-current={
+                                  book.id === selectedBook.id && chapter === number
+                                    ? 'page'
+                                    : undefined
+                                }
+                                preserveState
+                                preserveScroll
+                                onSuccess={() => showChapter()}
+                              >
+                                {number}
+                              </Link>
+                            )
+                          }
                         )}
                       </div>
                     </details>
@@ -216,19 +247,20 @@ export default function Bible(props: Props) {
           </div>
         </nav>
 
-        {props.translation === 'esv' ? (
-          <EsvReader
-            key={url}
-            chapter={props}
-            onShowBooks={openChapter}
-            readerRef={reader}
-            headingRef={heading}
+        {menu && (
+          <ChapterMenu
+            target={menu}
+            completed={progress.get(`${menu.book.id}:${menu.chapter}`)?.count ?? 0}
+            onClose={() => setMenu(null)}
           />
+        )}
+        {props.translation === 'esv' ? (
+          <EsvReader key={url} chapter={props} readerRef={reader} headingRef={heading} />
         ) : (
           <StudyReader
             key={`${selectedBook.id}:${chapter}:${translation}:${props.verse ?? ''}:${props.endVerse ?? ''}`}
             chapter={props}
-            onShowBooks={openChapter}
+            onChapterContextMenu={openMenu}
             studyEntries={props.studyEntries}
             readerRef={reader}
             headingRef={heading}

@@ -4129,8 +4129,13 @@ import { createScenery } from './scenery.js'
     .catch(function (e) {
       console.error(e)
     })
-  Promise.all([landed, load('locations'), load('figure-journeys'), document.fonts.ready])
-    .then(function ([, data, figures]) {
+  const placeId = params.get('place')
+  const extraSite = placeId?.startsWith('study-')
+    ? json('/atlas/map/place/' + encodeURIComponent(placeId)).then((data) => data.site).catch(() => null)
+    : null
+  Promise.all([landed, load('locations'), load('figure-journeys'), extraSite, document.fonts.ready])
+    .then(function ([, data, figures, site]) {
+      if (site) data.locations.push(site)
       JOURNEYS = [
         ...figures.journeys.map((j) => ({ ...j, ids: j.stops.map((stop) => stop.place) })),
         ...data.journeys.map((j) => ({ ...j, year: JYEAR[j.id] })),
@@ -4170,7 +4175,7 @@ import { createScenery } from './scenery.js'
       document.body.classList.add('placed')
       dirty = true
 
-      const want = byId[params.get('place')]
+      const want = byId[placeId]
       const figure = params.get('figure')
       const trip = JOURNEYS.filter((j) => j.figure === figure)[Number(params.get('journey') ?? 0)]
       if (want && PLACES.includes(want)) pick(want)

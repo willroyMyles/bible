@@ -6,7 +6,7 @@ import {
   type StudyData,
   type Translation,
 } from '../../shared/reader_study.js'
-import { updateStudy } from '~/hooks/use_study'
+import { updateStudy, withReadVerses } from '~/hooks/use_study'
 
 type Props = {
   data: StudyData
@@ -84,7 +84,11 @@ export default function StudyAnnotation({
       for (const tag of newTags)
         if (!allTags.some((t) => t.name.toLowerCase() === tag.name.toLowerCase())) allTags.push(tag)
       return {
-        ...current,
+        ...withReadVerses(
+          current,
+          record,
+          numbers.filter((n) => n >= start && n <= end)
+        ),
         tags: allTags,
         annotations: [
           ...current.annotations.filter((a) => a.id !== record.id),

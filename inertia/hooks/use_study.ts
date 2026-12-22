@@ -1,3 +1,4 @@
+import type { ReaderChapter } from '~/components/study_reader'
 import { recordActivity } from './use_activity'
 import { studyChanges } from '../../shared/study_activity.js'
 import { useSyncExternalStore } from 'react'
@@ -88,6 +89,16 @@ export function useStudy() {
   )
 }
 
+// Only notify for local edits once they have been saved, never for loads or imports.
+type ReadingListener = (before: ReadingVisit[], after: ReadingVisit[]) => void
+const readingListeners = new Set<ReadingListener>()
+export function onReadingChange(listener: ReadingListener) {
+  readingListeners.add(listener)
+  return () => {
+    readingListeners.delete(listener)
+  }
+}
+
 /** Serialized read-modify-write transactions also prevent independent tabs losing each other's edits. */
 export function updateStudy(
   update: (data: StudyData) => StudyData,
@@ -129,6 +140,11 @@ export function updateStudy(
       void recordActivity(
         source === 'import' ? { event: 'backupImports' } : studyChanges(before, data)
       )
+      if (source === 'edit' && before.history !== data.history) {
+        queueMicrotask(() =>
+          readingListeners.forEach((notify) => notify(before.history, data.history))
+        )
+      }
       return true
     } catch {
       optimistic.splice(optimistic.indexOf(operation), 1)
@@ -148,22 +164,93 @@ export function updateStudy(
 }
 
 export function recordReading(
-  visit: Omit<ReadingVisit, 'updatedAt' | 'completed'>,
-  completed?: number[],
-  unmark = false
+  visit: Omit<ReadingVisit, 'updatedAt' | 'completed' | 'studyProgress'>,
+  {
+    completed = [],
+    unmark = false,
+    chapterNumbers,
+  }: {
+    completed?: number[]
+    unmark?: boolean
+    chapterNumbers?: number[]
+  } = {}
 ) {
   return updateStudy((data) => {
     const existing = data.history.find(
       (h) =>
         h.book === visit.book && h.chapter === visit.chapter && h.translation === visit.translation
     )
+    // Include notes saved before study actions tracked progress. Do this once
+    // per chapter so a later explicit “Mark passage unread” stays in effect.
+    let previous = existing?.completed ?? []
+    if (chapterNumbers && !existing?.studyProgress) {
+      const ranges = [...data.annotations, ...data.questions].filter(
+        (item) =>
+          item.book === visit.book &&
+          item.chapter === visit.chapter &&
+          item.translation === visit.translation
+      )
+      previous = [
+        ...previous,
+        ...chapterNumbers.filter((n) => ranges.some(({ start, end }) => n >= start && n <= end)),
+      ]
+    }
     const entry: ReadingVisit = {
       ...visit,
+      studyProgress: existing?.studyProgress || !!chapterNumbers,
       completed: unmark
-        ? (existing?.completed ?? []).filter((v) => !completed?.includes(v))
-        : [...new Set([...(existing?.completed ?? []), ...(completed ?? [])])],
+        ? previous.filter((v) => !completed.includes(v))
+        : [...new Set([...previous, ...completed])],
       updatedAt: new Date().toISOString(),
     }
     return { ...data, history: [entry, ...data.history.filter((h) => h !== existing)] }
   })
+}
+
+// Study actions add progress without moving the reader's saved position or range.
+export function withReadVerses(
+  data: StudyData,
+  { book, chapter, translation }: Pick<ReadingVisit, 'book' | 'chapter' | 'translation'>,
+  numbers: number[],
+  mode: 'add' | 'replace' = 'add'
+): StudyData {
+  const existing = data.history.find(
+    (h) => h.book === book && h.chapter === chapter && h.translation === translation
+  )
+  if (!existing && !numbers.length) return data
+  if (mode === 'add' && numbers.every((n) => existing?.completed.includes(n))) return data
+  const entry = {
+    book,
+    chapter,
+    translation,
+    verse: numbers[0],
+    ...existing,
+    // A whole-chapter decision supersedes progress inferred from older notes.
+    ...(mode === 'replace' ? { studyProgress: true } : {}),
+    completed:
+      mode === 'replace' ? numbers : [...new Set([...(existing?.completed ?? []), ...numbers])],
+    updatedAt: new Date().toISOString(),
+  }
+  if (existing) return { ...data, history: data.history.map((h) => (h === existing ? entry : h)) }
+  // Marking another chapter from the grid must not change the resume destination.
+  return {
+    ...data,
+    history: mode === 'replace' ? [...data.history, entry] : [entry, ...data.history],
+  }
+}
+
+export function markStudied(chapter: ReaderChapter, numbers: number[]) {
+  const verses = numbers.filter((n) => chapter.verseNumbers.includes(n))
+  if (!verses.length) return Promise.resolve(false)
+  return updateStudy((data) =>
+    withReadVerses(
+      data,
+      {
+        book: chapter.selectedBook.id,
+        chapter: chapter.chapter,
+        translation: chapter.translation,
+      },
+      verses
+    )
+  )
 }

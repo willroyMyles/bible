@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import { mockEsv } from '../helpers/esv.js'
 
-test('without a key the reader links the active range directly to ESV.org', async ({
+test('without a key the reader omits the ESV link and option', async ({
   browserContext,
   assert,
   cleanup,
@@ -9,10 +9,7 @@ test('without a key the reader links the active range directly to ESV.org', asyn
   cleanup(mockEsv(false))
   const page = await browserContext.visit('/bible?book=1-john&chapter=2&verse=3&endVerse=5')
   await page.setViewportSize({ width: 390, height: 844 })
-  const link = page.getByRole('link', { name: /English Standard Version on ESV.org/ })
-  assert.equal(await link.getAttribute('href'), 'https://www.esv.org/1+John+2:3-5/')
-  assert.equal(await link.getAttribute('target'), '_blank')
-  await page.screenshot({ path: 'tmp/esv-mobile-link.png' })
+  assert.equal(await page.locator('a[href*="esv.org"]').count(), 0)
   assert.equal(await page.locator('#reader-translation option[value=esv]').count(), 0)
   assert.isTrue(
     await page.evaluate<boolean>('document.documentElement.scrollWidth <= window.innerWidth')
@@ -43,10 +40,7 @@ test('online ESV preserves ranges, handles errors and switches back to a bundled
   assert.notInclude(await page.content(), 'test-only-key')
   assert.notInclude(await page.evaluate<string>('JSON.stringify(history.state)'), 'Sample verse.')
   assert.notInclude(await page.evaluate<string>('JSON.stringify(localStorage)'), 'Sample verse.')
-  assert.equal(
-    await page.getByRole('link', { name: /Read on ESV.org/ }).getAttribute('href'),
-    'https://www.esv.org/John+3:16-17/'
-  )
+  assert.equal(await page.locator('a[href*="esv.org"]').count(), 0)
   await page.setViewportSize({ width: 390, height: 844 })
   assert.isTrue(
     await page.evaluate<boolean>('document.documentElement.scrollWidth <= window.innerWidth')

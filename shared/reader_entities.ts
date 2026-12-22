@@ -9,6 +9,8 @@ export function readerEntityMatches(text: string, entries: ReaderAtlasEntry[], v
   for (const entry of entries) {
     for (const term of entry.terms) {
       for (const match of chapterWordMatches(text, term)) {
+        // The source also lists common nouns like “father” as aliases for God.
+        if (entry.name === 'God' && !/^\p{Lu}/u.test(text.slice(match.start, match.end))) continue
         const key = `${match.start}:${match.end}`
         const candidate = candidates.get(key) ?? { ...match, entries: [] }
         if (!candidate.entries.some((item) => item.id === entry.id)) candidate.entries.push(entry)

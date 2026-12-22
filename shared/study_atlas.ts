@@ -83,6 +83,7 @@ export type AtlasSummary = Pick<AtlasEntity, 'id' | 'name' | 'qualifier' | 'kind
 
 export type ReaderAtlasEntry = AtlasSummary &
   Pick<AtlasEntity, 'article' | 'dictionary' | 'location' | 'warnings' | 'references'> & {
+    mapPlaceId?: string
     terms: string[]
     verses: number[]
     sources: AtlasSource[]

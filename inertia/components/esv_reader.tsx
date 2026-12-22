@@ -3,7 +3,7 @@ import { router } from '@inertiajs/react'
 import { Link } from '@adonisjs/inertia/react'
 import { useResource } from '~/hooks/use_resource'
 import { useStudy } from '~/hooks/use_study'
-import { esvReading, esvUrl } from '../../shared/esv.js'
+import { esvReading } from '../../shared/esv.js'
 import { passageUrl } from '../../shared/reader_study.js'
 import type { ReaderChapter } from './study_reader'
 import TranslationPicker from './translation_picker'
@@ -22,12 +22,10 @@ export type EsvChapter = Pick<
 
 export default function EsvReader({
   chapter: c,
-  onShowBooks,
   readerRef,
   headingRef,
 }: {
   chapter: EsvChapter
-  onShowBooks: () => void
   readerRef: RefObject<HTMLElement | null>
   headingRef: RefObject<HTMLHeadingElement | null>
 }) {
@@ -89,8 +87,6 @@ export default function EsvReader({
         <div className="study-reader-header">
           <div className="study-reader-toolbar">
             <TranslationPicker
-              chapterLabel={c.selectedBook.name + ' ' + c.chapter}
-              onShowBooks={onShowBooks}
               value="esv"
               onChange={(code) =>
                 router.visit(
@@ -106,22 +102,9 @@ export default function EsvReader({
             <h2 id="chapter-title" ref={headingRef} tabIndex={-1}>
               {reading.reference}
             </h2>
-            <p>
-              <a
-                className="il"
-                target="_blank"
-                rel="noopener noreferrer"
-                href={esvUrl(book.id, chapter, verse, endVerse)}
-              >
-                Read on ESV.org ↗
-              </a>
-            </p>
           </header>
           {!c.esvEnabled ? (
-            <p>
-              In-app ESV reading is unavailable. Open this passage on ESV.org or choose another
-              translation.
-            </p>
+            <p>In-app ESV reading is unavailable. Choose another translation.</p>
           ) : error ? (
             <div role="alert">
               <p>The ESV could not be loaded.</p>
@@ -158,11 +141,7 @@ export default function EsvReader({
                 ))}
               </div>
               <p className="bible-reading__source">
-                (
-                <a className="il" href="https://www.esv.org/">
-                  ESV
-                </a>
-                ) © 2001 Crossway ·{' '}
+                (ESV) © 2001 Crossway ·{' '}
                 <a className="il" href="/licenses/esv.txt">
                   Copyright and usage
                 </a>

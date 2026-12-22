@@ -1,3 +1,4 @@
+import { MapPinned } from 'lucide-react'
 import { Link } from '@adonisjs/inertia/react'
 import { PassageLinks, Sources } from './atlas_shared'
 import type { ReaderAtlasEntry } from '../../shared/study_atlas'
@@ -31,7 +32,23 @@ export default function ReaderExplainer({
       {selection.entries.map((entry) => (
         <article key={entry.id} className="reader-explainer__entry">
           <p className="tag">{entry.kind}</p>
-          <h2>{entry.name}</h2>
+          <div className="reader-explainer__heading">
+            <h2>{entry.name}</h2>
+            {entry.mapPlaceId && (
+              <a
+                className="reader-explainer__map"
+                aria-label={`Show ${entry.name} on the 3D atlas`}
+                href={`/atlas-3d/?${new URLSearchParams({
+                  place: entry.mapPlaceId,
+                  ref: selection.reference,
+                  translation,
+                })}`}
+              >
+                <MapPinned size={15} aria-hidden="true" />
+                Show on map
+              </a>
+            )}
+          </div>
           <p className="reader-explainer__qualifier">{entry.qualifier}</p>
           <p>{entry.summary}</p>
           {entry.article

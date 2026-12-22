@@ -11,6 +11,12 @@ export type PassageBook = {
   chapterVerseCounts: number[]
   chapterVerseNumbers?: Record<number, number[]>
 }
+
+export function chapterVerseNumbers(book: PassageBook, chapter: number) {
+  const count = book.chapterVerseCounts[chapter - 1] ?? 0
+  return book.chapterVerseNumbers?.[chapter] ?? Array.from({ length: count }, (_, i) => i + 1)
+}
+
 type Suggestion = { book: string; chapter: number; verse?: number; end?: number; label: string }
 
 function suggestionsFor(query: string, books: PassageBook[]): Suggestion[] {
@@ -23,10 +29,7 @@ function suggestionsFor(query: string, books: PassageBook[]): Suggestion[] {
       const chapter = chapterText ? Number(chapterText) : 1
       if (chapter < 1 || chapter > book.chapterCount) return []
       if (verseText !== undefined) {
-        const count = book.chapterVerseCounts[chapter - 1] ?? 0
-        const numbers =
-          book.chapterVerseNumbers?.[chapter] ??
-          Array.from({ length: count }, (_, index) => index + 1)
+        const numbers = chapterVerseNumbers(book, chapter)
         if (endText) {
           const verse = Number(verseText)
           const end = Number(endText)

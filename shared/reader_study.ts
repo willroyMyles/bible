@@ -136,6 +136,7 @@ export type QuestionPassage = {
   translation: Translation
   quote: string
 }
+export type SelectedPassage = QuestionPassage & { numbers: number[] }
 export type StudyQuestion = QuestionPassage & {
   id: string
   question: string
@@ -149,6 +150,7 @@ export type ReadingVisit = {
   verse: number
   endVerse?: number
   completed: number[]
+  studyProgress?: boolean
   updatedAt: string
 }
 export type NotebookPage = {
@@ -361,6 +363,7 @@ export function parseStudyBackup(value: unknown): StudyData {
         integer(h.verse, 1, 200) &&
         (h.endVerse === undefined || integer(h.endVerse, Number(h.verse), 200)) &&
         date(h.updatedAt) &&
+        (h.studyProgress === undefined || typeof h.studyProgress === 'boolean') &&
         list(h.completed, 200) &&
         h.completed.every((n) => integer(n, 1, 200))
     )

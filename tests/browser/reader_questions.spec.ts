@@ -28,7 +28,7 @@ test('Q&A selection saves a question, multiple answers, verse markers and restor
   await page.evaluate(scriptureSelection(17, 35, 16, 4))
   const actions = page.getByRole('group', { name: 'Selected scripture actions' })
   await actions.waitFor()
-  assert.equal(await actions.getByRole('button').count(), 7)
+  assert.equal(await actions.getByRole('button').count(), 8)
   await page.screenshot({ path: 'tmp/qa-selection-popup.png', fullPage: false })
   await actions.getByRole('button', { name: 'Ask a question about selected scripture' }).click()
   const pane = page.getByRole('tabpanel', { name: 'Q&A', exact: true })

@@ -297,6 +297,11 @@
 .strong-context {
   margin: 14px 0 18px;
 }
+.strong-context mark {
+  padding: 0.08em 0.18em;
+  border-radius: 3px;
+  box-decoration-break: clone;
+}
 .strong-modal mark {
   background: color-mix(in srgb, var(--ok) 14%, transparent);
   color: inherit;

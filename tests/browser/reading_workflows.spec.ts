@@ -13,7 +13,7 @@ test('home jump, mobile picker, annotations and focus keep the reader on the sam
   await page.waitForFunction(
     "document.getElementById('verse-16')?.getBoundingClientRect().top < 550"
   )
-  await page.getByRole('button', { name: 'John 2 · KJV', exact: true }).click()
+  await page.getByRole('button', { name: 'Expand books panel', exact: true }).click()
   await page.locator('#bible-books-list [aria-current=page]:focus').waitFor()
   await page.getByRole('link', { name: 'John 3', exact: true }).click()
   await page.locator('#bible-books-list').waitFor({ state: 'hidden' })

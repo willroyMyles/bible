@@ -1,3 +1,4 @@
+import { markStudied } from '~/hooks/use_study'
 import { useState } from 'react'
 import { useResource } from '~/hooks/use_resource'
 import { StrongWordModal, type WordSelection } from './strong_word_study'
@@ -101,7 +102,15 @@ function ResourceContent({
       {kind === 'translation' && <ChapterAudio audio={data.audio} name={data.source.name} />}
       <label>
         {selectedVerse === undefined ? 'Resource verse' : 'Interlinear verse'}
-        <select value={verse} onChange={(event) => (onVerse ?? setLocalVerse)(event.target.value)}>
+        <select
+          value={verse}
+          onChange={(event) => {
+            const next = event.target.value
+            if (next !== 'all') void markStudied(chapter, [Number(next)])
+            if (onVerse) onVerse(next)
+            else setLocalVerse(next)
+          }}
+        >
           <option value="all">Whole chapter</option>
           {numbers.map((number) => (
             <option key={number} value={number}>
@@ -192,7 +201,8 @@ function ResourceContent({
                       type="button"
                       className="il reader-resources__strongs"
                       aria-haspopup="dialog"
-                      onClick={() =>
+                      onClick={() => {
+                        void markStudied(chapter, [entry.number])
                         setWordSelection({
                           ids: [`${word.strongs![0]}${Number(word.strongs!.slice(1))}`],
                           phrase: word.text,
@@ -205,7 +215,7 @@ function ResourceContent({
                             parsing: word.parsing,
                           },
                         })
-                      }
+                      }}
                     >
                       {word.strongs}
                     </button>

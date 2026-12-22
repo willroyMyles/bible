@@ -51,3 +51,14 @@ test('inline study resolves identities by verse and preserves ambiguity when nee
   assert.lengthOf(readerEntityMatches('Mary', entries, 3)[0].entries, 2)
   assert.lengthOf(readerEntityMatches('No match', entries, 1), 0)
 })
+
+test('a lowercase noun is not a divine name even when the source lists it as an alias', ({
+  assert,
+}) => {
+  const text = 'their father, the Father, his hosts, God and LORD'
+  const entries = [entry('god', ['God', 'Father', 'father', 'hosts', 'LORD'])]
+  assert.deepEqual(
+    readerEntityMatches(text, entries, 1).map(({ start, end }) => text.slice(start, end)),
+    ['Father', 'God', 'LORD']
+  )
+})

@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import { scriptureSelection } from '../helpers/scripture_selection.js'
 
 test('marking a chapter read persists and shades its chapter selector', async ({
   browserContext,
@@ -10,16 +11,14 @@ test('marking a chapter read persists and shades its chapter selector', async ({
   const markRead = navigation.getByRole('button', { name: 'Mark as read', exact: true })
   await markRead.waitFor()
   assert.isNull(await chapter.getAttribute('data-read'))
+  const background = `getComputedStyle(document.querySelector('.bible-chapters a[aria-label="John 3"]')).backgroundColor`
+  const unread = await page.evaluate<string>(background)
+  assert.notEqual(unread, 'rgba(0, 0, 0, 0)')
   await markRead.click()
   await navigation.getByRole('button', { name: 'Read', exact: true }).waitFor()
   await page.getByText('Study saved in this browser', { exact: true }).waitFor()
   assert.equal(await chapter.getAttribute('data-read'), 'true')
-  assert.equal(
-    await page.evaluate<string>(
-      `getComputedStyle(document.querySelector('.bible-chapters a[aria-label="John 3"]')).backgroundColor`
-    ),
-    'rgb(229, 229, 229)'
-  )
+  assert.notEqual(await page.evaluate<string>(background), unread)
   await page.reload()
   await navigation.getByRole('button', { name: 'Read', exact: true }).waitFor()
   assert.equal(await chapter.getAttribute('data-read'), 'true')
@@ -43,4 +42,143 @@ test('marking a chapter read persists and shades its chapter selector', async ({
     await page.evaluate<boolean>('document.documentElement.scrollWidth <= window.innerWidth')
   )
   await page.screenshot({ path: 'tmp/chapter-read-mobile.png' })
+})
+
+test('chapter progress fills by verse and the context menu preserves the reading position', async ({
+  browserContext,
+  assert,
+}) => {
+  const page = await browserContext.visit('/bible?book=john&chapter=3&translation=asv')
+  const saved = page.getByText('Study saved in this browser', { exact: true })
+  await saved.waitFor()
+  const current = page.getByRole('link', { name: 'John 3', exact: true })
+  const other = page.getByRole('link', { name: 'John 4', exact: true })
+  const mark = page.getByRole('button', { name: 'Mark chapter as read', exact: true })
+  const clear = page.getByRole('button', { name: 'Mark chapter as unread', exact: true })
+  assert.equal(await page.locator('.reader-location').count(), 0)
+  await page.locator('#verse-1').scrollIntoViewIfNeeded()
+  await page.evaluate(scriptureSelection(1, 0, 9, 5))
+  await page.getByRole('button', { name: 'Mark selected scripture as read' }).click()
+  await saved.waitFor()
+  assert.equal(await current.getAttribute('aria-description'), '9 of 36 verses read')
+  assert.match(
+    await page.evaluate<string>(
+      `getComputedStyle(document.querySelector('.bible-chapters a[aria-current]')).backgroundImage`
+    ),
+    /linear-gradient\(.*25%, .*25%\)/
+  )
+  await other.click({ button: 'right' })
+  await mark.click()
+  await saved.waitFor()
+  assert.equal(await other.getAttribute('data-read'), 'true')
+  assert.equal(await current.getAttribute('aria-current'), 'page')
+  await page.locator('.bible-books').screenshot({ path: 'tmp/chapter-progress.png' })
+  await page.goto('/bible')
+  await page.waitForURL(/book=john&chapter=3&translation=asv/)
+  await saved.waitFor()
+  assert.equal(await other.getAttribute('data-read'), 'true')
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click()
+  await current.click({ button: 'right' })
+  await clear.waitFor()
+  await mark.waitFor()
+  await page.screenshot({ path: 'tmp/chapter-menu-dark.png' })
+  await page.keyboard.press('Escape')
+  await mark.waitFor({ state: 'hidden' })
+  await page.locator('#chapter-title').click({ button: 'right' })
+  await clear.click()
+  await saved.waitFor()
+  await page.reload()
+  await saved.waitFor()
+  assert.equal(await current.getAttribute('aria-description'), 'Unread')
+  assert.equal(await other.getAttribute('data-read'), 'true')
+  await page.getByLabel('Translation', { exact: true }).selectOption('kjv')
+  await page.waitForURL(/translation=kjv/)
+  assert.equal(await other.getAttribute('aria-description'), 'Unread')
+})
+
+test('whole chapter marks respect omitted verses', async ({ browserContext, assert }) => {
+  const page = await browserContext.visit('/bible?book=acts&chapter=8&translation=rv')
+  const saved = page.getByText('Study saved in this browser', { exact: true })
+  await saved.waitFor()
+  const chapter = page.getByRole('link', { name: 'Acts 8', exact: true })
+  const navigation = page.getByRole('navigation', { name: 'Chapter navigation' })
+  await chapter.click({ button: 'right' })
+  await page.getByRole('button', { name: 'Mark chapter as read' }).click()
+  await navigation.getByRole('button', { name: 'Read', exact: true }).waitFor()
+  await saved.waitFor()
+  assert.equal(await chapter.getAttribute('data-read'), 'true')
+  await chapter.click({ button: 'right' })
+  await page.getByRole('button', { name: 'Mark chapter as unread' }).click()
+  await navigation.getByRole('button', { name: 'Mark as read', exact: true }).waitFor()
+  assert.equal(await chapter.getAttribute('aria-description'), 'Unread')
+})
+
+test('chapter menu stays open through scrolling and closes on an outside click', async ({
+  browserContext,
+  assert,
+}) => {
+  const page = await browserContext.visit('/bible?book=genesis&chapter=9&translation=asv')
+  await page.getByText('Study saved in this browser', { exact: true }).waitFor()
+  const chapter = page.getByRole('link', { name: 'Genesis 9', exact: true })
+  const menu = page.getByRole('group', { name: 'Genesis 9 reading progress' })
+  await chapter.click({ button: 'right' })
+  await menu.waitFor()
+  await page.evaluate(`new Promise(resolve => {
+    const list = document.querySelector('#bible-books-list')
+    list.addEventListener('scroll', () => requestAnimationFrame(() => resolve(true)), { once: true })
+    list.scrollBy(0, 8)
+  })`)
+  assert.isTrue(await menu.isVisible())
+  await menu.getByRole('button', { name: 'Mark chapter as read' }).click()
+  await menu.waitFor({ state: 'hidden' })
+  assert.equal(await chapter.getAttribute('data-read'), 'true')
+  await chapter.click({ button: 'right' })
+  await menu.waitFor()
+  await page.locator('#chapter-title').click()
+  await menu.waitFor({ state: 'hidden' })
+  assert.equal(await chapter.getAttribute('data-read'), 'true')
+})
+
+test('completion toast tracks chapters read per book and translation across navigation', async ({
+  browserContext,
+  assert,
+}) => {
+  const page = await browserContext.visit('/bible?book=genesis&chapter=9&translation=asv')
+  const saved = page.getByText('Study saved in this browser', { exact: true })
+  const toast = page.locator('.chapter-toast')
+  const ring = toast.getByRole('progressbar', { name: 'Chapters read in Genesis' })
+  await saved.waitFor()
+  assert.equal(await toast.count(), 0)
+  await page.getByRole('link', { name: 'Genesis 3', exact: true }).click({ button: 'right' })
+  await page.getByRole('button', { name: 'Mark chapter as read' }).click()
+  await toast.getByText('Genesis 3 marked as read').waitFor()
+  await toast.getByText('1/50 chapters read').waitFor()
+  assert.equal(await ring.getAttribute('aria-valuenow'), '1')
+  assert.equal(await ring.getAttribute('aria-valuemax'), '50')
+  assert.equal(await toast.getAttribute('data-x-position'), 'right')
+  assert.equal(await toast.getAttribute('data-y-position'), 'bottom')
+  const navigation = page.getByRole('navigation', { name: 'Chapter navigation' })
+  await navigation.getByRole('button', { name: 'Mark as read' }).click()
+  await toast.getByText('2/50 chapters read').waitFor()
+  assert.equal(await ring.getAttribute('aria-valuenow'), '2')
+  assert.equal(await toast.count(), 1)
+  await page.reload()
+  await saved.waitFor()
+  assert.equal(await toast.count(), 0)
+  await page.getByLabel('Translation', { exact: true }).selectOption('kjv')
+  await page.waitForURL(/translation=kjv/)
+  await saved.waitFor()
+  await navigation.getByRole('link', { name: 'Next chapter: Genesis 10' }).click()
+  await page.getByRole('heading', { name: 'Genesis 10', exact: true }).waitFor()
+  await toast.getByText('Genesis 9 marked as read').waitFor()
+  await toast.getByText('1/50 chapters read').waitFor()
+  await page.screenshot({ path: 'tmp/chapter-toast.png', animations: 'disabled' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ path: 'tmp/chapter-toast-mobile.png', animations: 'disabled' })
+  const box = await toast.boundingBox()
+  assert.isAtLeast(box!.y + box!.height, 820)
+  assert.isAtMost(box!.y + box!.height, 844)
+  assert.isAtLeast(box!.x + box!.width, 366)
+  assert.isAtMost(box!.x + box!.width, 390)
+  assert.isAtLeast(box!.x, 0)
 })

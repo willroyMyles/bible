@@ -69,6 +69,7 @@ test.group('Online reader resources', (group) => {
     await modal.getByRole('heading', { name: 'STEPBible word senses' }).waitFor()
     assert.equal(page.url(), url)
     await modal.getByRole('button', { name: 'Close word study' }).click()
+    await modal.waitFor({ state: 'detached' })
     await pane.getByText('Ἦν', { exact: true }).waitFor()
   })
 

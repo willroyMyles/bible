@@ -238,11 +238,18 @@ export function StrongWordModal({
             </select>
           </label>
         )}
+        {initial.choices && !selection.verseText && (
+          <section className="strong-context" aria-label="Selected scripture">
+            <blockquote>
+              <mark>{selection.phrase}</mark>
+            </blockquote>
+          </section>
+        )}
         {selection.verseText && (
           <section className="strong-context" aria-label="English verse">
             <VerseQuote
               text={selection.verseText}
-              spans={picked === selection && selection.highlight ? [selection.highlight] : []}
+              spans={selection.highlight ? [selection.highlight] : []}
             />
             {picked === selection && selection.linkedPhrase && (
               <p className="strong-muted">

@@ -68,24 +68,6 @@
   flex: 1 1 100%;
   min-width: 0;
 }
-.study-version__label {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px;
-  margin-bottom: 7px;
-  font-size: 12px;
-  white-space: nowrap;
-}
-.study-reader-shell .study-version .study-version__label .reader-location {
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: inherit;
-}
 .study-version,
 .study-chapter-search {
   min-width: 0;
@@ -290,9 +272,16 @@
   scroll-margin-block: 35px;
 }
 .study-verses .bible-verse--highlighted {
-  padding: 3px 0;
-  outline: 1px solid color-mix(in srgb, currentColor 35%, transparent);
-  background: color-mix(in srgb, currentColor 9%, transparent);
+  padding: 0.12em 0.18em;
+  box-decoration-break: clone;
+  background: color-mix(in srgb, var(--reader-ink) 9%, transparent);
+}
+.study-verses ::selection {
+  color: var(--reader-ink);
+  background: color-mix(in srgb, var(--reader-ink) 20%, var(--reader-background));
+}
+.study-verse-text :is(.study-entity-word, .strong-word) {
+  user-select: text;
 }
 .study-verses sup {
   color: inherit;
@@ -573,6 +562,25 @@
   padding-top: 24px;
   border-top: 1px solid var(--line-2);
 }
+.reader-explainer__heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+.reader-explainer__map {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 5px;
+  font-size: 12px;
+}
+.reader-explainer__map:hover {
+  background: color-mix(in srgb, var(--ink) 6%, var(--card));
+}
 .reader-explainer h2 {
   font-size: 24px;
   line-height: 1.2;
@@ -658,14 +666,15 @@
   z-index: 80;
   display: flex;
   gap: 2px;
-  padding: 4px;
+  padding: 8px;
   background: var(--card);
   color: var(--ink);
   border: 1px solid var(--line-2);
-  border-radius: 9px;
+  border-radius: 12px;
   box-shadow: 0 4px 18px #0002;
 }
 .study-selection-popup button {
+  min-width: 0;
   display: grid;
   place-items: center;
   width: 44px;
@@ -679,6 +688,55 @@
 .study-selection-popup button:disabled {
   opacity: 0.4;
   cursor: default;
+}
+/* Native title tooltips use a browser-defined delay. Keep labels on the
+   outside of the selection so the tooltip never covers the selected line. */
+:is(.study-tools-header, .study-selection-popup) [data-tooltip] {
+  position: relative;
+}
+:is(.study-tools-header, .study-selection-popup) [data-tooltip]::after {
+  content: attr(data-tooltip);
+  pointer-events: none;
+  visibility: hidden;
+  position: absolute;
+  z-index: 10;
+  width: max-content;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(100% + 8px);
+  padding: 5px 9px;
+  border-radius: 5px;
+  background: var(--btn);
+  color: var(--btn-fg);
+  font: 12px/1.4 var(--sans);
+}
+:is(.study-tools-header, .study-selection-popup) [data-tooltip]:is(:hover, :focus-visible)::after {
+  visibility: visible;
+  transition: visibility 0s 250ms;
+}
+.study-selection-popup[data-below='true'] [data-tooltip]::after {
+  bottom: auto;
+  top: calc(100% + 8px);
+}
+.study-selection-popup button:first-child::after {
+  left: 0;
+  transform: none;
+}
+.study-selection-popup button:last-child::after,
+.study-tools-header [data-tooltip]::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.study-tools-pane[data-collapsed='true'] [data-tooltip]::after {
+  right: calc(100% + 8px);
+  bottom: 50%;
+  transform: translateY(50%);
+}
+@media (max-width: 1200px) {
+  .study-tools-header [data-tooltip]::after {
+    display: none;
+  }
 }
 .study-verse .study-question-marker {
   display: inline-flex;

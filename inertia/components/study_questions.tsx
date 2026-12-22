@@ -2,11 +2,11 @@ import { useLocalSearchActivity } from '~/hooks/use_activity'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '@adonisjs/inertia/react'
 import { ChevronDown, MessageCircleQuestion } from 'lucide-react'
-import { updateStudy } from '~/hooks/use_study'
+import { updateStudy, withReadVerses } from '~/hooks/use_study'
 import {
   passageLabel,
   passageUrl,
-  type QuestionPassage,
+  type SelectedPassage,
   type StudyQuestion,
 } from '../../shared/reader_study.js'
 
@@ -119,7 +119,7 @@ export default function StudyQuestions({
   onCloseDraft,
 }: {
   questions: StudyQuestion[]
-  draft: QuestionPassage | null
+  draft: SelectedPassage | null
   ready: boolean
   activeId: string
   visible: boolean
@@ -151,14 +151,18 @@ export default function StudyQuestions({
   async function saveQuestion() {
     if (!draft || !question.trim() || busy) return
     setBusy(true)
+    const { numbers, ...passage } = draft
     const entry: StudyQuestion = {
-      ...draft,
+      ...passage,
       id: crypto.randomUUID(),
       question: question.trim(),
       answers: [],
       updatedAt: new Date().toISOString(),
     }
-    const saved = await updateStudy((data) => ({ ...data, questions: [entry, ...data.questions] }))
+    const saved = await updateStudy((data) => ({
+      ...withReadVerses(data, entry, numbers),
+      questions: [entry, ...data.questions],
+    }))
     setBusy(false)
     setError(saved ? '' : 'Question could not be saved. Please try again.')
     if (saved) {

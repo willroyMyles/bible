@@ -1,5 +1,4 @@
-import { readFile } from 'node:fs/promises'
-import app from '@adonisjs/core/services/app'
+import { locations, type Site } from '../data/atlas_locations.js'
 import { atlasContext, atlasEntities, atlasEvents } from '#services/study_atlas'
 import { readChapter, readReference } from '#services/bible_reader'
 import { openBiblePlaces } from '../data/openbible_geocoding.js'
@@ -7,21 +6,6 @@ import { candidateLabel } from '../../shared/openbible_geocoding.js'
 import { strongChapter, strongEntry } from '#services/strongs'
 import { isTranslation } from '../../shared/reader_study.js'
 
-type Site = {
-  id: string
-  name: string
-  aliases: string[]
-  references: string[]
-  lat: number
-  lng: number
-}
-const registries = await Promise.all(
-  ['locations', 'figure-journeys'].map(async (file) => {
-    const data = JSON.parse(await readFile(app.publicPath(`atlas-3d/data/${file}.json`), 'utf8'))
-    return data.locations as Site[]
-  })
-)
-const locations = registries.flat()
 const verseIndex = new Map<string, string[]>()
 for (const site of locations) {
   for (const ref of new Set(site.references)) {
@@ -124,7 +108,30 @@ function buildProfile(site: Site) {
 
 export function mapProfile(id: string) {
   const site = locations.find((p) => p.id === id)
-  if (!site) return null
+  if (!site) {
+    // A coordinate-bearing dictionary entry may have no pin in the 3D registry.
+    const entry = atlasEntities.find((e) => e.kind === 'place' && 'study-' + e.id === id)
+    const point = entry?.location?.coordinates
+    if (!point) return null
+    return {
+      entry: entry.id,
+      identification: null,
+      words: [],
+      people: [],
+      events: [],
+      site: {
+        id,
+        name: entry.name,
+        lat: point[0],
+        lng: point[1],
+        category: 'Place',
+        description: entry.location!.note,
+        aliases: entry.alternateNames ?? [],
+        references: [],
+        uncertain: true,
+      },
+    }
+  }
   if (!profiles.has(id)) profiles.set(id, buildProfile(site))
   return profiles.get(id)
 }

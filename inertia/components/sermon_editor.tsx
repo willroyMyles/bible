@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { updateStudy } from '~/hooks/use_study'
+import { updateStudy, withReadVerses } from '~/hooks/use_study'
 import { downloadStudy, noteMarkdown, sanitizeNote } from '~/lib/study_export'
 import {
   passageLabel,
   passageUrl,
   type Sermon,
   type Translation,
-  type QuestionPassage,
+  type SelectedPassage,
 } from '../../shared/reader_study.js'
 
 export type SermonPassage = {
@@ -24,7 +24,7 @@ export default function SermonEditor({
 }: {
   sermon: Sermon
   passage?: SermonPassage
-  selectedPassage?: QuestionPassage | null
+  selectedPassage?: SelectedPassage | null
   onInsertSelection?: () => void
 }) {
   const editor = useRef<HTMLDivElement>(null)
@@ -38,11 +38,11 @@ export default function SermonEditor({
   useEffect(() => {
     if (editor.current) editor.current.innerHTML = sanitizeNote(latest.current.html)
   }, [])
-  function save(patch: Partial<Sermon>) {
+  function save(patch: Partial<Sermon>, read?: Omit<SermonPassage, 'verses'>) {
     latest.current = { ...latest.current, ...patch, updatedAt: new Date().toISOString() }
     const changes = { ...patch, updatedAt: latest.current.updatedAt }
     void updateStudy((data) => ({
-      ...data,
+      ...(read ? withReadVerses(data, read, read.numbers) : data),
       sermons: data.sermons.map((s) => (s.id === sermon.id ? { ...s, ...changes } : s)),
     }))
   }
@@ -71,7 +71,15 @@ export default function SermonEditor({
     link.textContent = `${passageLabel(book, chapter, first, last)} (${translation.toUpperCase()})`
     quote.append(link)
     editor.current.append(quote, document.createElement('p'))
-    saveHtml()
+    save(
+      { html: sanitizeNote(editor.current.innerHTML) },
+      {
+        book,
+        chapter,
+        translation,
+        numbers: numbers.filter((n) => n >= first && n <= last),
+      }
+    )
   }
   return (
     <div className="sermon-editor">
@@ -202,7 +210,7 @@ export default function SermonEditor({
               link.textContent = `${passageLabel(book, chapter, first, last)} (${translation.toUpperCase()})`
               quote.append(document.createTextNode(`${text} `), link)
               editor.current.append(quote, document.createElement('p'))
-              saveHtml()
+              save({ html: sanitizeNote(editor.current.innerHTML) }, selectedPassage)
               onInsertSelection?.()
               editor.current.focus()
             }}

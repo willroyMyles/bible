@@ -1,3 +1,4 @@
+import { mapPlaceId } from '../data/atlas_locations.js'
 import { isTranslation } from '../../shared/reader_study.js'
 import {
   atlasEntities as curatedEntities,
@@ -158,6 +159,7 @@ export function passageEntries(book: string, chapter: number): ReaderAtlasEntry[
         article: entry.article,
         dictionary: entry.dictionary,
         location: entry.location,
+        mapPlaceId: mapPlaceId(entry, references),
         warnings: entry.warnings,
         references,
         sources: atlasSources.filter((source) => entry.sources.includes(source.id)),
