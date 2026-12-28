@@ -1,21 +1,29 @@
 # Dependencies and AdonisJS build
 node_modules
+.pnpm-store/
 build
 tmp/*
 !tmp/.gitkeep
 
 # Secrets
 .env
-.env.local
-.env.production.local
-.env.development.local
+.env.*
+!.env.example
+!.env.test
 
 # Frontend assets compiled code
 public/assets
 
-# Build tools specific
-npm-debug.log
-yarn-error.log
+# Tool caches and logs
+.impeccable/hook.cache.json
+.eslintcache
+*.tsbuildinfo
+*.log
+
+# Test reports
+coverage/
+playwright-report/
+test-results/
 
 # Editors specific
 .fleet
