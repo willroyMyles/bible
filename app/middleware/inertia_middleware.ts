@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
 import { canImport, publicAccount } from '#services/accounts'
 import { appleTouchIcon } from '#services/apple_touch_icon'
+import { openGraph } from '#services/open_graph'
 import pkg from '../../package.json' with { type: 'json' }
 import BaseInertiaMiddleware from '@adonisjs/inertia/inertia_middleware'
 
@@ -56,7 +57,7 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
   async handle(ctx: HttpContext, next: NextFn) {
     await this.init(ctx)
     if (!ctx.request.header('X-Inertia'))
-      ctx.view.share({ appleTouchIcon, bibleVersion: pkg.version })
+      ctx.view.share({ appleTouchIcon, bibleVersion: pkg.version, openGraph })
 
     const output = await next()
     this.dispose(ctx)

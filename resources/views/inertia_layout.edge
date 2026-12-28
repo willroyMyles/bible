@@ -6,11 +6,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    @let(og = openGraph(page))
+    @include('open_graph')
     @include('launch_head')
     <link rel="apple-touch-icon" sizes="180x180" href="{{ appleTouchIcon }}" />
-    <title data-inertia>
-      Bible
-    </title>
+    <title data-inertia>{{ og.title }}</title>
 
     @viteReactRefresh()
     @vite(['inertia/app.tsx'])

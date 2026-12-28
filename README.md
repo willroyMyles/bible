@@ -31,6 +31,26 @@ node ace migration:run --connection=names --force
 pnpm start
 ```
 
+## Deploy to Render
+
+For a Git-backed Node.js web service, leave **Root Directory** blank. Render checks out the source code. The GitHub Actions artifact is separate, and `build/` only exists after `pnpm build` succeeds. Set the two [deploy commands](https://render.com/docs/deploys#deploy-steps) in the service settings.
+
+**Build Command**
+
+```sh
+pnpm install --frozen-lockfile --prod=false && pnpm build && test -f build/bin/server.js
+```
+
+**Start Command**
+
+```sh
+cd build && mkdir -p tmp && node ace migration:run --force && exec node bin/server.js
+```
+
+Use `NODE_VERSION=24` to match CI. Set `NODE_ENV=production`, `HOST=0.0.0.0`, `LOG_LEVEL=info`, `SESSION_DRIVER=cookie`, a stable private `APP_KEY` and the public HTTPS URL as `APP_URL`. Render supplies `PORT`. Check `/version.json` and the homepage after deployment.
+
+Mount a [persistent disk](https://render.com/docs/disks#mount-path) at `/opt/render/project/src/build/tmp` to retain SQLite accounts and settings across restarts and deploys. The start command runs SQLite migrations when the disk is mounted. For Bible names, configure the PostgreSQL `NAMES_DB_*` variables from `.env.example` and add `node ace migration:run --connection=names --force &&` just before `exec node bin/server.js`.
+
 ## Build versions
 
 The first release is `1.0.0`. Each successful `pnpm build` or `node ace build` increments the patch number once, starting with `1.0.1`. The version appears beside **Settings** in the sidebar, in the build log and in both the source and built `package.json`. Commit the updated `package.json` with the release so other checkouts continue from that version. Failed builds and `pnpm dev` leave the number unchanged.
