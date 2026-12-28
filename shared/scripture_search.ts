@@ -8,6 +8,22 @@ const normalize = (text: string) =>
     .replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ')
     .trim()
 
+export function passagePreview(
+  verses: { number: number; text: string }[],
+  start?: number,
+  end?: number
+) {
+  const selected = start
+    ? verses.filter((v) => v.number >= start && v.number <= (end ?? start))
+    : verses
+  return (
+    selected
+      .slice(0, 3)
+      .map((v) => v.text)
+      .join(' ') + (selected.length > 3 ? ' …' : '')
+  )
+}
+
 export function crossReferenceLink(
   counts: Record<string, number[]>,
   book: string,

@@ -1,5 +1,5 @@
-import { mapPlaceId } from '../data/atlas_locations.js'
-import { isTranslation } from '../../shared/reader_study.js'
+import { createAtlas } from '../../shared/atlas_index.js'
+import { locations } from '../data/atlas_locations.js'
 import {
   atlasEntities as curatedEntities,
   atlasEvents as curatedEvents,
@@ -9,9 +9,9 @@ import {
   atlasVersion as curatedVersion,
 } from '../data/study_atlas.js'
 import { theographic, theographicSources } from '../data/theographic_atlas.js'
-import { openBibleGeocodingSource } from '../data/openbible_geocoding.js'
-import { readChapter, readReference } from '#services/bible_reader'
-import type { AtlasContext, AtlasEntity, ReaderAtlasEntry } from '../../shared/study_atlas.js'
+import { openBibleGeocodingSource, openBiblePlaces } from '../data/openbible_geocoding.js'
+import { readChapter, readReference } from './bible_reader.js'
+import type { AtlasEntity } from '../../shared/study_atlas.js'
 
 const importedById = new Map(theographic.entities.map((entry) => [entry.id, entry]))
 const curatedIds = new Set(curatedEntities.map((entry) => entry.id))
@@ -45,154 +45,28 @@ export const atlasEvents = [...curatedEvents, ...theographic.events]
 export const atlasSources = [...curatedSources, ...theographicSources, openBibleGeocodingSource]
 export const atlasVersion = `${curatedVersion} + Theographic 8100f4704f12`
 export { atlasJourneys }
-export const atlasStats = {
-  entries: atlasEntities.length,
-  people: atlasEntities.filter((entry) => entry.kind === 'person').length,
-  places: atlasEntities.filter((entry) => entry.kind === 'place').length,
-  events: atlasEvents.length,
+export const atlasData = {
+  atlasEntities,
+  atlasRelationships,
+  atlasEvents,
+  atlasSources,
+  atlasJourneys,
+  atlasVersion,
+  locations,
+  openBiblePlaces,
 }
-export const atlasKinds = [...new Set(atlasEntities.map((entry) => entry.kind))]
-export function atlasSummary({ id, name, qualifier, kind, summary }: AtlasEntity) {
-  return { id, name, qualifier, kind, summary }
-}
-export function atlasContext(input: unknown, translation?: unknown): AtlasContext {
-  if (isTranslation(translation)) {
-    const context = atlasContext(input)
-    if (!context) return null
-    const url = new URL(context.href, 'http://local')
-    url.searchParams.set('translation', translation)
-    return { ...context, translation, href: url.pathname + url.search + url.hash }
-  }
-  if (typeof input !== 'string' || input.length > 100) return null
-  const selected = readReference(input)
-  if (selected) {
-    const reference = `${selected.selectedBook.name} ${selected.chapter}:${selected.verse}${selected.endVerse !== selected.verse ? `-${selected.endVerse}` : ''}`
-    return {
-      label: reference,
-      reference,
-      href: `/bible?reference=${encodeURIComponent(reference)}#verse-${selected.verse}`,
-      book: selected.selectedBook.id,
-      chapter: selected.chapter,
-      verse: selected.verse,
-      endVerse: selected.endVerse,
-    }
-  }
-  const match = input.trim().match(/^(.+?)\s+([1-9]\d*)$/)
-  if (!match) return null
-  const chapter = readReference(`${input.trim()}:1`)
-  if (!chapter) return null
-  const label = `${chapter.selectedBook.name} ${chapter.chapter}`
-  return {
-    label,
-    reference: label,
-    href: `/bible?book=${chapter.selectedBook.id}&chapter=${chapter.chapter}`,
-    book: chapter.selectedBook.id,
-    chapter: chapter.chapter,
-    verse: 1,
-    endVerse: chapter.verses.length,
-  }
-}
-const referenceCache = new Map<
-  string,
-  { book: string; chapter: number; verse: number; endVerse: number } | null
->()
-function referencePosition(reference: string) {
-  if (!referenceCache.has(reference)) {
-    const passage = readReference(reference)
-    referenceCache.set(
-      reference,
-      passage
-        ? {
-            book: passage.selectedBook.id,
-            chapter: passage.chapter,
-            verse: passage.verse,
-            endVerse: passage.endVerse,
-          }
-        : null
-    )
-  }
-  return referenceCache.get(reference)
-}
-export function matchesContext(references: string[], context: AtlasContext) {
-  if (!context) return true
-  return references.some((reference) => {
-    const passage = referencePosition(reference)
-    return (
-      passage &&
-      passage.book === context.book &&
-      passage.chapter === context.chapter &&
-      passage.verse <= context.endVerse &&
-      passage.endVerse >= context.verse
-    )
-  })
-}
-export function passageEntries(book: string, chapter: number): ReaderAtlasEntry[] {
-  const passage = readChapter(book, String(chapter))
-  if (!passage) return []
-  const context = atlasContext(`${passage.selectedBook.name} ${chapter}`)
-  return atlasEntities
-    .filter((entry) => matchesContext(entry.references, context))
-    .map((entry) => {
-      const references = entry.references.filter((reference) =>
-        matchesContext([reference], context)
-      )
-      return {
-        ...atlasSummary(entry),
-        terms: [
-          ...new Set([
-            entry.name.replace(/\s*\([^)]*\)/g, '').trim(),
-            ...entry.aliases.map((alias) => alias.name),
-            ...(entry.alternateNames ?? []),
-          ]),
-        ].filter(Boolean),
-        verses: [
-          ...new Set(
-            references.flatMap((reference) => {
-              const position = referencePosition(reference)!
-              return Array.from(
-                { length: position.endVerse - position.verse + 1 },
-                (_, i) => position.verse + i
-              )
-            })
-          ),
-        ],
-        article: entry.article,
-        dictionary: entry.dictionary,
-        location: entry.location,
-        mapPlaceId: mapPlaceId(entry, references),
-        warnings: entry.warnings,
-        references,
-        sources: atlasSources.filter((source) => entry.sources.includes(source.id)),
-      }
-    })
-}
-const searchText = new Map(
-  atlasEntities.map((entry) => [
-    entry.id,
-    `${entry.name} ${entry.qualifier} ${entry.aliases.map((alias) => alias.name).join(' ')} ${(entry.alternateNames ?? []).join(' ')} ${(entry.groups ?? []).join(' ')} ${entry.summary} ${entry.article.join(' ')} ${(entry.dictionary ?? []).join(' ')}`.toLocaleLowerCase(),
-  ])
-)
-export function findAtlasEntries(search: string, kind: string, context: AtlasContext = null) {
-  const query = search.trim().toLocaleLowerCase()
-  const rank = (entry: AtlasEntity) =>
-    entry.name.toLocaleLowerCase() === query ||
-    entry.aliases.some((alias) => alias.name.toLocaleLowerCase() === query)
-      ? 0
-      : entry.name.toLocaleLowerCase().startsWith(query)
-        ? 1
-        : 2
-  return atlasEntities
-    .filter(
-      (entry) =>
-        (!kind || entry.kind === kind) &&
-        matchesContext(entry.references, context) &&
-        searchText.get(entry.id)!.includes(query)
-    )
-    .sort(
-      (a, b) =>
-        rank(a) - rank(b) || a.name.localeCompare(b.name) || a.qualifier.localeCompare(b.qualifier)
-    )
-}
+export const {
+  atlasStats,
+  atlasKinds,
+  atlasSummary,
+  atlasContext,
+  matchesContext,
+  passageEntries,
+  findAtlasEntries,
+  atlasIndex,
+  atlasDetail,
+  mapPassage,
+} = createAtlas(atlasData, { readChapter, readReference })
 // Run in data-integrity tests before shipping an edited catalog. No provider-specific
 // names or verse ordinals are used to infer identities or cross-edition alignment.
 export function validateAtlas() {

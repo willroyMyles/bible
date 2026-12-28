@@ -6,8 +6,8 @@ test('Reader threads follow passages, retain translation, restore history and wo
 }) => {
   const page = await browserContext.visit('/bible?book=matthew&chapter=4&verse=4&translation=web')
   await page.setViewportSize({ width: 1440, height: 1000 })
-  await page.getByRole('tab', { name: 'Threads', exact: true }).click()
-  const pane = page.getByRole('tabpanel', { name: 'Threads', exact: true })
+  await page.getByRole('tab', { name: 'Cross-references', exact: true }).click()
+  const pane = page.getByRole('tabpanel', { name: 'Cross-references', exact: true })
   await pane.getByRole('heading', { name: 'Matthew 4:4', exact: true }).waitFor()
   const follow = pane.getByRole('link', { name: 'Read Deuteronomy 8:3', exact: true })
   await follow.waitFor()
@@ -28,7 +28,7 @@ test('Reader threads follow passages, retain translation, restore history and wo
   await page.reload()
   await pane.getByRole('heading', { name: 'Matthew 4:4', exact: true }).waitFor()
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.getByRole('tab', { name: 'Threads', exact: true }).click()
+  await page.getByRole('tab', { name: 'Cross-references', exact: true }).click()
   await pane.getByLabel('Thread verse').selectOption('5')
   await pane.getByRole('heading', { name: 'Matthew 4:5', exact: true }).waitFor()
   await pane.getByLabel('Community votes').selectOption('all')
@@ -49,7 +49,7 @@ test('Reader threads expose empty results and retry a failed request', async ({
     '/bible?book=genesis&chapter=1&threads=outgoing&threadVerse=13'
   )
   await page.setViewportSize({ width: 1440, height: 1000 })
-  const pane = page.getByRole('tabpanel', { name: 'Threads', exact: true })
+  const pane = page.getByRole('tabpanel', { name: 'Cross-references', exact: true })
   await pane
     .getByText(
       'No connections for this verse with these filters. Try all connections or another direction.'
@@ -71,16 +71,16 @@ test('Threads handle verses omitted or numbered differently in a translation', a
     '/bible?book=acts&chapter=8&translation=rv&threads=outgoing&threadVerse=37'
   )
   await page.setViewportSize({ width: 1440, height: 1000 })
-  const pane = page.getByRole('tabpanel', { name: 'Threads', exact: true })
+  const pane = page.getByRole('tabpanel', { name: 'Cross-references', exact: true })
   await pane.getByText('This verse is not present in the selected translation.').waitFor()
   await pane.getByText(/connections · Points to/).waitFor()
   await pane.getByLabel('Thread verse').selectOption('38')
   await pane.getByRole('heading', { name: 'Acts 8:38', exact: true }).waitFor()
   await page.goto('/bible?book=romans&chapter=14&verse=24&translation=webu')
-  await page.getByRole('tab', { name: 'Threads', exact: true }).click()
+  await page.getByRole('tab', { name: 'Cross-references', exact: true }).click()
   await pane
     .getByText(
-      'Threads use KJV verse numbering. Cross-references are not available for this verse number in this edition.'
+      'Cross-references use KJV verse numbering. Cross-references are not available for this verse number in this edition.'
     )
     .waitFor()
   assert.isFalse(await pane.getByRole('button', { name: 'Retry threads' }).isVisible())
@@ -96,7 +96,7 @@ test('Threads keep incoming matches, votes, and reading position through Graph',
     '/bible?book=matthew&chapter=4&verse=4&translation=web&threads=incoming'
   )
   await page.setViewportSize({ width: 1440, height: 1000 })
-  const pane = page.getByRole('tabpanel', { name: 'Threads' })
+  const pane = page.getByRole('tabpanel', { name: 'Cross-references' })
   await pane.getByText('16 connections · Pointed to by').waitFor()
   await pane.getByRole('link', { name: 'Show in Graph' }).click()
   await page.getByText('16 verse connections shown').waitFor()

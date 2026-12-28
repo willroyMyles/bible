@@ -8,6 +8,18 @@ export type { Route, Path } from './schema.d.ts'
 const placeholder: any = {}
 
 const routes = {
+  'offline.library': {
+    methods: ["GET","HEAD"],
+    pattern: '/offline/library',
+    tokens: [[0,"offline"],[0,"library"]],
+    types: placeholder as Registry['offline.library']['types'],
+  },
+  'offline.atlas': {
+    methods: ["GET","HEAD"],
+    pattern: '/offline/atlas',
+    tokens: [[0,"offline"],[0,"atlas"]],
+    types: placeholder as Registry['offline.atlas']['types'],
+  },
   'home': {
     methods: ["GET","HEAD"],
     pattern: '/',
@@ -80,11 +92,23 @@ const routes = {
     tokens: [[0,"concordance"],[0,"lookup"]],
     types: placeholder as Registry['concordance.lookup']['types'],
   },
+  'concordance.chapter': {
+    methods: ["GET","HEAD"],
+    pattern: '/concordance/chapter',
+    tokens: [[0,"concordance"],[0,"chapter"]],
+    types: placeholder as Registry['concordance.chapter']['types'],
+  },
   'concordance.verse': {
     methods: ["GET","HEAD"],
     pattern: '/concordance/verse',
     tokens: [[0,"concordance"],[0,"verse"]],
     types: placeholder as Registry['concordance.verse']['types'],
+  },
+  'links.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/links',
+    tokens: [[0,"links"]],
+    types: placeholder as Registry['links.index']['types'],
   },
   'studyNotes.index': {
     methods: ["GET","HEAD"],

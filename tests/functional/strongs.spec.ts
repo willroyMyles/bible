@@ -126,6 +126,10 @@ test('concordance endpoints reject malformed inputs and provide bounded lookup p
     ['/concordance/lookup?ids=G99999', 404],
     ['/concordance/lookup?ids[]=G25', 400],
     ['/concordance/lookup', 404],
+    ['/concordance/chapter?book=genesis&chapter=1', 200],
+    ['/concordance/chapter?book=genesis&chapter=51', 400],
+    ['/concordance/chapter?book=unknown&chapter=1', 400],
+    ['/concordance/chapter', 400],
   ] as const) {
     const response = await fetch(base + path)
     assert.equal(response.status, status, path)

@@ -1,3 +1,4 @@
+import PersonLinks from '~/components/person_links'
 import { Link } from '@adonisjs/inertia/react'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
@@ -57,18 +58,7 @@ export default function AtlasEntry({
       <article className="atlas atlas-article">
         <PassageContext context={context} />
         <p className="atlas-lead">{entry.summary}</p>
-        {entry.kind === 'person' && (
-          <p>
-            Search by name ·{' '}
-            <Link className="il" href={'/family-tree?search=' + encodeURIComponent(entry.name)}>
-              Family tree
-            </Link>{' '}
-            ·{' '}
-            <Link className="il" href={'/names?search=' + encodeURIComponent(entry.name)}>
-              Names
-            </Link>
-          </p>
-        )}
+        {entry.kind === 'person' && <PersonLinks name={entry.name} atlas={entry.id} />}
         {entry.article.map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>
         ))}

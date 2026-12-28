@@ -1,3 +1,4 @@
+import env from '#start/env'
 import { createHash, randomBytes } from 'node:crypto'
 import type { HttpContext } from '@adonisjs/core/http'
 import app from '@adonisjs/core/services/app'
@@ -26,6 +27,14 @@ export type AccountUser = {
 }
 export type AccountSession = { id: number; userId: number; token: string; user: AccountUser }
 
+export function canImport(account?: AccountSession | null) {
+  return (
+    !!account &&
+    (env.get('LIBRARY_OPERATOR_IDS') ?? '')
+      .split(',')
+      .some((id) => id.trim() === String(account.userId))
+  )
+}
 const cookieOptions = {
   httpOnly: true,
   secure: app.inProduction,

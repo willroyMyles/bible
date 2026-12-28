@@ -40,7 +40,7 @@ test('Graph maps all books, filters a source book and follows exact verse refere
   await page.locator('#graph-title').filter({ hasText: 'Deuteronomy 8:3' }).waitFor()
   await page
     .getByRole('navigation', { name: 'Reference views' })
-    .getByRole('link', { name: 'Cross', exact: true })
+    .getByRole('link', { name: 'List', exact: true })
     .click()
   await page.locator('#connections-title').filter({ hasText: 'Deuteronomy 8:3' }).waitFor()
   await page

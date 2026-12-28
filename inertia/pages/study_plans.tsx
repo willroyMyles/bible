@@ -1,3 +1,5 @@
+import { planOverview } from '../../shared/reading_plan.js'
+import { useOffline } from '~/hooks/use_offline'
 import ScriptureLinks from '~/components/scripture_links'
 import { Link } from '@adonisjs/inertia/react'
 import { useStudy, updateStudy } from '~/hooks/use_study'
@@ -43,45 +45,52 @@ function LessonContent({ lesson, references }: { lesson: StudyLesson; references
     }
     const existing = data.notebook.find((n) => n.source.href === source.href)
     if (existing) {
-      router.visit(noteHref('pages', existing.id))
+      router.visit(noteHref('note', existing.id))
       return
     }
-    const id = crypto.randomUUID()
+    const saved = data.questions.find((q) => !('book' in q) && q.source.href === source.href)
+    const id = saved?.id ?? crypto.randomUUID()
     if (
-      await updateStudy((d) => ({
+      saved ||
+      (await updateStudy((d) => ({
         ...d,
-        notebook: [
+        questions: [
           {
             id,
-            title: (lesson.title + ' · Question ' + (index + 1)).slice(0, 300),
             source,
-            text: question.slice(0, 99000) + '\n\n',
-            tags: ['Study plan'],
-            color: '',
+            question: question.trim(),
+            answers: [],
             updatedAt: new Date().toISOString(),
           },
-          ...d.notebook,
+          ...d.questions,
         ],
-      }))
+      })))
     )
-      router.visit(noteHref('pages', id))
+      router.visit(noteHref('question', id))
   }
-  const { mode, setMode, transcript } = useLessonPosition(lesson.slug)
+  const offline = useOffline()
+  const { mode, setMode, transcript } = useLessonPosition(lesson.slug, offline)
   const [videoFailed, setVideoFailed] = useState(false)
   return (
     <>
-      <div className="plan-lesson-modes" role="group" aria-label="Lesson format">
-        {(['watch', 'read', 'listen'] as const).map((value) => (
-          <button
-            key={value}
-            className="btn btn--secondary"
-            aria-pressed={mode === value}
-            onClick={() => setMode(value)}
-          >
-            {value === 'watch' ? 'Watch' : value === 'read' ? 'Read lesson' : 'Listen'}
-          </button>
-        ))}
-      </div>
+      {offline ? (
+        <p className="plan-notice">
+          Saved lesson text and questions. Reconnect for video and audio.
+        </p>
+      ) : (
+        <div className="plan-lesson-modes" role="group" aria-label="Lesson format">
+          {(['watch', 'read', 'listen'] as const).map((value) => (
+            <button
+              key={value}
+              className="btn btn--secondary"
+              aria-pressed={mode === value}
+              onClick={() => setMode(value)}
+            >
+              {value === 'watch' ? 'Watch' : value === 'read' ? 'Read lesson' : 'Listen'}
+            </button>
+          ))}
+        </div>
+      )}
       {mode === 'watch' && (
         <div className="plan-media">
           {lesson.videoUrl && !videoFailed ? (
@@ -202,6 +211,15 @@ export default function StudyPlans({ plans, scopes, plan, lesson, error, referen
       title="Study Plan"
       description="Make room for a deeper understanding. Study at your own pace, one lesson at a time."
     >
+      {!plan && (
+        <Link className="chronological-link" href={planOverview}>
+          <div>
+            <h2>Chronological Bible</h2>
+            <p>Follow all 1,189 chapters by era, at your own pace.</p>
+          </div>
+          <ArrowRight size={20} />
+        </Link>
+      )}
       {progress.error && (
         <p className="plan-notice" role="alert">
           {progress.error}

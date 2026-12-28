@@ -183,7 +183,31 @@ export function drag(handle, resize) {
     }
   }
 }
-const storageKey = 'bible.atlas.places.v1'
+let storageKey = 'bible.atlas.places.v1'
+try {
+  const owner = localStorage.getItem('bible.shared-device.owner')
+  if (owner) {
+    let id
+    if (navigator.onLine) {
+      try {
+        const response = await fetch('/version.json', {
+          headers: { 'X-Bible-Session': '1' },
+          cache: 'no-store',
+          signal: AbortSignal.timeout(4000),
+        })
+        const session = await response.json()
+        id = session.account?.id
+      } catch {}
+    }
+    if (String(id) !== owner) storageKey = 'isolated:' + (id ?? 'guest') + ':' + storageKey
+  }
+  window.addEventListener('storage', (event) => {
+    if (event.key?.startsWith('bible.shared-device.')) location.reload()
+  })
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && owner) location.reload()
+  })
+} catch {}
 function saved() {
   try {
     return JSON.parse(localStorage.getItem(storageKey) || '{}') || {}

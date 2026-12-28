@@ -45,6 +45,7 @@ let cursor = 0
 let words = 0
 let verses = 0
 const blocks = []
+const positions = {}
 await Promise.all(
   Array.from({ length: 5 }, async () => {
     while (cursor < chapters.length) {
@@ -58,6 +59,10 @@ await Promise.all(
         data.chapter.content.length !== count
       )
         throw new Error('Inconsistent chapter ' + key)
+      // Keep the source order alongside English-aligned tags for the offline interlinear.
+      positions[key] = data.chapter.content.map((verse) =>
+        verse.words.toSorted((a, b) => a.bsbPos - b.bsbPos).map((word) => word.pos)
+      )
       const rows = data.chapter.content.map((verse, index) => {
         if (
           verse.verse !== index + 1 ||
@@ -101,6 +106,10 @@ const manifest = {
   sha256: createHash('sha256').update(bytes).digest('hex'),
   ranges,
 }
+await writeFile(
+  new URL('positions.json.gz', output),
+  gzipSync(JSON.stringify(Object.fromEntries(chapters.map(({ key }) => [key, positions[key]]))))
+)
 await writeFile(new URL('chapters.gz', output), bytes)
 await writeFile(new URL('source.json', output), JSON.stringify(manifest) + '\n')
 console.log({ words, verses, bytes: bytes.length })

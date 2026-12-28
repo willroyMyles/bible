@@ -1,3 +1,4 @@
+import { canImport } from '#services/accounts'
 import type { JSONDataTypes } from '@adonisjs/core/types/transformers'
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
@@ -97,7 +98,9 @@ export default class NamesController {
     }
   }
 
-  async sync({ response, session, logger }: HttpContext) {
+  async sync({ account, response, session, logger }: HttpContext) {
+    if (!canImport(account))
+      return response.forbidden({ message: 'Only library operators can import.' })
     try {
       const count = await syncNames()
       session.flash('success', `${count.toLocaleString()} names saved.`)

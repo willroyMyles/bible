@@ -7,8 +7,18 @@ test('reader resumes its position, translation and study tab across navigation',
   const page = await browserContext.visit('/bible?book=john&chapter=3&translation=asv')
   await page.setViewportSize({ width: 1600, height: 1000 })
   await page.getByRole('tab', { name: 'Online resources', exact: true }).click()
-  await page.getByRole('button', { name: 'Collapse books panel' }).click()
-  await page.getByRole('button', { name: 'Expand books panel' }).waitFor()
+  await page.locator('.bible-books').getByRole('button', { name: 'Collapse books panel' }).click()
+  await page
+    .locator('.study-reader-toolbar')
+    .getByRole('button', { name: 'Expand books panel' })
+    .waitFor()
+  await page.locator('.bible-books').waitFor({ state: 'hidden' })
+  assert.equal(await page.locator('.study-version > span').innerText(), 'ASV')
+  assert.include(
+    await page.locator('#reader-translation option:checked').textContent(),
+    'American Standard Version'
+  )
+  assert.isFalse(await page.getByText('Search chapter', { exact: true }).isVisible())
   // Capture an offset within the chapter, not just the selected chapter URL.
   await page.evaluate(`document.querySelector('#verse-16').scrollIntoView({ block: 'center' })`)
   await page.waitForFunction(
@@ -32,7 +42,8 @@ test('reader resumes its position, translation and study tab across navigation',
     'true'
   )
   await page.getByRole('button', { name: 'Expand books panel' }).waitFor()
-  await page.getByRole('link', { name: 'Next chapter: John 4', exact: true }).click()
+  await page.getByRole('button', { name: 'Next chapter: John 4', exact: true }).click()
+  await page.getByRole('link', { name: 'Next chapter', exact: true }).click()
   await page.getByRole('heading', { name: 'John 4', exact: true }).waitFor()
   assert.equal(
     await page
@@ -99,9 +110,48 @@ test('settings can hide every study tab and restore them, with charcoal dark mod
   )
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: 'Collapse books panel' }).click()
-  assert.isFalse(await page.locator('#bible-books-list').isVisible())
+  await page.locator('#bible-books-list').waitFor({ state: 'hidden' })
   await page.getByRole('button', { name: 'Expand books panel' }).click()
   assert.isTrue(await page.locator('#bible-books-list').isVisible())
   assert.isTrue(await page.evaluate<boolean>('document.documentElement.scrollWidth <= innerWidth'))
   await page.screenshot({ path: 'tmp/reader-workspace-mobile-dark.png', fullPage: true })
 })
+
+test('opening and closing the mobile books drawer keeps the current verse in place', async ({
+  browser,
+  cleanup,
+  assert,
+}) => {
+  const page = await browser.newPage({
+    baseURL: `http://${process.env.HOST}:${process.env.PORT}`,
+    viewport: { width: 390, height: 780 },
+    isMobile: true,
+    hasTouch: true,
+  })
+  cleanup(() => page.close())
+  await page.goto('/bible?book=john&chapter=3&verse=16')
+  await page.waitForFunction(
+    "document.querySelector('#verse-16')?.getBoundingClientRect().top < 550"
+  )
+  const verse = page.locator('#verse-16')
+  const y = (await verse.boundingBox())!.y
+  await page.evaluate(`(() => {
+    const target = document.querySelector('#verse-16 .study-verse-text')
+    const touch = (clientX) => new Touch({identifier:1,target,clientX,clientY:350})
+    target.dispatchEvent(new TouchEvent('touchstart', {bubbles:true,touches:[touch(58)]}))
+    target.dispatchEvent(new TouchEvent('touchend', {bubbles:true,changedTouches:[touch(245)]}))
+  })()`)
+  await page.waitForFunction(
+    "document.querySelector('.bible-books').getBoundingClientRect().top >= 59",
+    undefined,
+    { timeout: 3000 }
+  )
+  await page.getByRole('button', { name: 'Collapse books panel' }).tap()
+  await page.locator('.bible-books').waitFor({ state: 'hidden' })
+  await page.waitForFunction(
+    `Math.abs(document.querySelector('#verse-16').getBoundingClientRect().top - ${y}) < 5`,
+    undefined,
+    { timeout: 3000 }
+  )
+  assert.closeTo((await verse.boundingBox())!.y, y, 5)
+}).timeout(15000)

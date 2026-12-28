@@ -1,3 +1,4 @@
+import { formatNumber } from '../../shared/format_number.js'
 import { Link } from '@adonisjs/inertia/react'
 import ReferenceModal, { referenceHref } from '~/components/reference_modal'
 import { useState } from 'react'
@@ -57,7 +58,7 @@ export function PassageLinks({ references }: { references: string[] }) {
           className="btn btn--secondary"
           onClick={() => setVisible((count) => count + 24)}
         >
-          Show more passages ({references.length - visible} remaining)
+          Show more passages ({formatNumber(references.length - visible)} remaining)
         </button>
       )}
       {!references.length && <p className="atlas-muted">No KJV passages linked by this source.</p>}
@@ -170,13 +171,15 @@ export function Timeline({
             : 'Selected historical anchors, attributed individually below. Disputed years are shown as alternatives. These dates do not establish a complete biblical chronology.'}
       </p>
       <p className="atlas-muted" role="status">
-        {selected.length} events
+        {formatNumber(selected.length)} events
       </p>
       {selected.length ? (
         <ol className="atlas-timeline">
           {selected.slice(0, limit).map((event) => (
             <li key={event.id}>
-              <p className="atlas-date">{event.date}</p>
+              <p className="atlas-date">
+                {event.date.replace(/\b\d{4,}\b/g, (year) => formatNumber(Number(year)))}
+              </p>
               <h3>{event.title}</h3>
               <p>{event.description}</p>
               {event.warnings?.map((warning) => (

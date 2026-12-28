@@ -1,3 +1,4 @@
+import { workspaceOwner, shareDevice } from '~/lib/workspace'
 import { Form } from '@adonisjs/inertia/react'
 import { router, usePage } from '@inertiajs/react'
 import { LogOut, Monitor } from 'lucide-react'
@@ -230,10 +231,32 @@ export default function Account({
           </Form>
         )}
       </section>
-      <p className="account-local-note">
-        Your notebook and reading history stay in this browser, including after sign-out. Use Study
-        notes → Backup to export them or manually sync a copy with your account.
-      </p>
+      <section className="section">
+        <h2 className="section__title">Study privacy and backup</h2>
+        <p className="account-local-note">
+          Shared device mode associates this browser’s existing study with your account. Signed-out
+          visitors and other accounts get separate workspaces. Starting offline opens the guest
+          workspace. This is browser separation, not encryption. Use separate device profiles for
+          confidential notes.
+        </p>
+        {workspaceOwner() && workspaceOwner() !== String(account.id) ? (
+          <p>This browser uses separate study workspaces.</p>
+        ) : (
+          <label>
+            <input
+              type="checkbox"
+              checked={!!workspaceOwner()}
+              onChange={(e) => shareDevice(account.id, e.target.checked)}
+            />{' '}
+            Shared device mode
+          </label>
+        )}
+        <p>
+          <a className="il" href="/study-notes?tab=backup">
+            Export, restore or sync your study
+          </a>
+        </p>
+      </section>
       <button className="btn btn--secondary" onClick={() => router.post('/logout')}>
         <LogOut size={16} /> Sign out
       </button>

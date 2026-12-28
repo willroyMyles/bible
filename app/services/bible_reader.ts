@@ -1,13 +1,12 @@
 import { scriptureMatches } from '../../shared/scripture_search.js'
 import type { Translation } from '../../shared/reader_study.js'
-import { loadTranslationData } from '#services/translation_data'
+import { loadTranslationData } from './translation_data.js'
 import { scriptureReader, type BibleBook } from '../../shared/scripture_reader.js'
 import { scriptureParts } from '../../shared/scripture_links.js'
 import { readFile } from 'node:fs/promises'
-import app from '@adonisjs/core/services/app'
 
 const books: BibleBook[] = JSON.parse(
-  await readFile(app.makePath('resources/bible/kjv.json'), 'utf8')
+  await readFile(new URL('../../resources/bible/kjv.json', import.meta.url), 'utf8')
 )
 
 export const { bibleBooks, chapterVerseCounts, readChapter, readReference } = scriptureReader(books)

@@ -1,16 +1,18 @@
 import { crossReferences, type Connections } from '../../shared/cross_references.js'
 import { readFile } from 'node:fs/promises'
 import { gunzipSync, gzipSync } from 'node:zlib'
-import app from '@adonisjs/core/services/app'
-import { bibleBooks, readChapter, readReference } from '#services/bible_reader'
+import { bibleBooks, readChapter, readReference } from './bible_reader.js'
 
 const connections: Connections = JSON.parse(
-  gunzipSync(await readFile(app.makePath('resources/bible/cross-references.json.gz'))).toString()
+  gunzipSync(
+    await readFile(new URL('../../resources/bible/cross-references.json.gz', import.meta.url))
+  ).toString()
 )
 
 export const {
   graphBooks,
   graphEdges,
+  browseReferenceList,
   browseReferenceGraph,
   browseReferenceSelection,
   browseBookReferences,

@@ -1,3 +1,4 @@
+import { formatNumber } from '../../shared/format_number.js'
 import { useMemo, useRef, useState } from 'react'
 import { useRemember } from '@inertiajs/react'
 import AtlasBasemap, { type AtlasMarker } from '~/components/atlas_basemap'
@@ -283,7 +284,7 @@ export default function AtlasMap({
           </p>
           <p>
             {candidateLabel(selected.candidate)} · {selected.candidate.precision} locator.{' '}
-            {selected.place.candidates.length} candidate{' '}
+            {formatNumber(selected.place.candidates.length)} candidate{' '}
             {selected.place.candidates.length === 1 ? 'location' : 'locations'} in the source.
           </p>
           <a className="il" href={selected.place.url} target="_blank" rel="noreferrer">
@@ -332,8 +333,8 @@ export default function AtlasMap({
       {showBible && !narrative && (
         <>
           <p className="atlas-muted" role="status">
-            {bibleLocations.length.toLocaleString()} OpenBible locations. Select a place to focus
-            the map and read its passage links.
+            {formatNumber(bibleLocations.length)} OpenBible locations. Select a place to focus the
+            map and read its passage links.
           </p>
           <ul className="atlas-bible-places">
             {bibleLocations.slice(0, visibleBible).map(({ place, candidate, id }) => (
@@ -386,8 +387,8 @@ export default function AtlasMap({
       {(showStudy || narrative) && (
         <>
           <p className="atlas-muted" role="status">
-            {plotted.length} mapped places. Select a marker or a place below to open its study
-            entry.
+            {formatNumber(plotted.length)} mapped places. Select a marker or a place below to open
+            its study entry.
           </p>
           <ol className="atlas-place-list">
             {plotted.slice(0, visiblePlaces).map((place) => (

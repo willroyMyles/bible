@@ -19,6 +19,7 @@ export type BibleResourceChapter = {
   introduction?: string
   verses: {
     number: number
+    end?: number
     text: string
     heading?: string
     footnotes: string[]

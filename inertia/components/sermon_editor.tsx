@@ -1,3 +1,9 @@
+import { router } from '@inertiajs/react'
+import { Link } from '@adonisjs/inertia/react'
+import AddToChain from '~/components/link_dialog'
+import { noteHref } from '~/lib/notebook'
+import { useDraftSave } from '~/hooks/use_draft_save'
+import { studyLimits } from '../../shared/reader_study.js'
 import { useEffect, useRef, useState } from 'react'
 import { updateStudy, withReadVerses } from '~/hooks/use_study'
 import { downloadStudy, noteMarkdown, sanitizeNote } from '~/lib/study_export'
@@ -34,17 +40,27 @@ export default function SermonEditor({
   const [start, setStart] = useState(passage?.numbers[0] ?? 1)
   const [end, setEnd] = useState(passage?.numbers[0] ?? 1)
   const [linkOnly, setLinkOnly] = useState(false)
+  const { queue, flush, failed, dirty } = useDraftSave('sermons', sermon.id)
+  const [oversized, setOversized] = useState(false)
   const latest = useRef(sermon)
   useEffect(() => {
     if (editor.current) editor.current.innerHTML = sanitizeNote(latest.current.html)
   }, [])
   function save(patch: Partial<Sermon>, read?: Omit<SermonPassage, 'verses'>) {
+    if (patch.html !== undefined) {
+      setOversized(patch.html.length > studyLimits.html)
+      if (patch.html.length > studyLimits.html) return
+    }
     latest.current = { ...latest.current, ...patch, updatedAt: new Date().toISOString() }
     const changes = { ...patch, updatedAt: latest.current.updatedAt }
-    void updateStudy((data) => ({
+    const write = (data: import('../../shared/reader_study.js').StudyData) => ({
       ...(read ? withReadVerses(data, read, read.numbers) : data),
       sermons: data.sermons.map((s) => (s.id === sermon.id ? { ...s, ...changes } : s)),
-    }))
+    })
+    if (read) {
+      flush()
+      void updateStudy(write)
+    } else queue(Object.keys(patch).join(','), write)
   }
   function saveHtml() {
     if (editor.current) save({ html: sanitizeNote(editor.current.innerHTML) })
@@ -82,7 +98,13 @@ export default function SermonEditor({
     )
   }
   return (
-    <div className="sermon-editor">
+    <div className="sermon-editor" onBlur={flush}>
+      <AddToChain target={{ kind: 'Notebook', href: noteHref('sermons', sermon.id) }} />
+      {oversized && (
+        <p role="alert">This note exceeds the save limit. Copy the text before shortening it.</p>
+      )}
+      {failed && <button onClick={() => save(latest.current)}>Retry saving sermon</button>}
+      {dirty && <span role="status">Saving…</span>}
       <label>
         Sermon title
         <input
@@ -172,6 +194,15 @@ export default function SermonEditor({
         aria-label="Sermon notes"
         aria-multiline="true"
         onInput={saveHtml}
+        onClick={(event) => {
+          // Contenteditable links normally place the caret instead of navigating.
+          if (!(event.target instanceof Element) || !window.getSelection()?.isCollapsed) return
+          const href = event.target.closest('a')?.getAttribute('href')
+          if (!href?.startsWith('/bible?')) return
+          event.preventDefault()
+          flush()
+          router.visit(href)
+        }}
         onPaste={(e) => {
           e.preventDefault()
           document.execCommand('insertText', false, e.clipboardData.getData('text/plain'))
@@ -182,16 +213,27 @@ export default function SermonEditor({
       {selectedPassage && (
         <fieldset className="sermon-insert">
           <legend>Selected scripture</legend>
-          <blockquote className="study-annotation-quote">{selectedPassage.quote}</blockquote>
-          <p className="study-status">
-            {passageLabel(
+          <Link
+            className="notebook-passage"
+            href={passageUrl(
               selectedPassage.book,
               selectedPassage.chapter,
+              selectedPassage.translation,
               selectedPassage.start,
               selectedPassage.end
-            )}{' '}
-            · {selectedPassage.translation.toUpperCase()}
-          </p>
+            )}
+          >
+            <blockquote className="study-annotation-quote">{selectedPassage.quote}</blockquote>
+            <p className="study-status">
+              {passageLabel(
+                selectedPassage.book,
+                selectedPassage.chapter,
+                selectedPassage.start,
+                selectedPassage.end
+              )}{' '}
+              · {selectedPassage.translation.toUpperCase()}
+            </p>
+          </Link>
           <button
             type="button"
             onClick={() => {

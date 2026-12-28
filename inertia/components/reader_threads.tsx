@@ -1,3 +1,6 @@
+import AddToChain from '~/components/link_dialog'
+import { crossLink } from '~/lib/study_links'
+import { formatNumber } from '../../shared/format_number.js'
 import { useReaderState } from '~/hooks/use_reader_workspace'
 import { readingOrigin } from '~/hooks/use_reading_origin'
 import { useEffect, useState } from 'react'
@@ -44,7 +47,7 @@ function ThreadMap({ data, onVerse }: { data: ChapterThreads; onVerse: (verse: n
               key={node.verse}
               role="button"
               tabIndex={0}
-              aria-label={`Threads for verse ${node.verse}: ${node.total} connections`}
+              aria-label={`Threads for verse ${node.verse}: ${formatNumber(node.total)} connections`}
               aria-pressed={node.verse === data.verse}
               className="reader-threads-map__verse"
               onClick={() => onVerse(node.verse)}
@@ -139,7 +142,7 @@ export default function ReaderThreads({
   return (
     <div className="reader-threads">
       <div className="study-panel-heading">
-        <h2>Threads</h2>
+        <h2>Cross-references</h2>
       </div>
 
       <div className="reader-threads-controls">
@@ -191,26 +194,28 @@ export default function ReaderThreads({
       </div>
       <div className="reader-threads-title">
         <h3>{reference}</h3>
-        {!unsupported && (
-          <Link
-            className="il"
-            href={`/cross-references?${new URLSearchParams({
-              view: 'graph',
-              verse: reference,
-              direction,
-              votes,
-              from: readingOrigin({
-                book: chapter.selectedBook.id,
-                chapter: chapter.chapter,
-                translation: chapter.translation,
-                verse,
-                endVerse: chapter.verse === verse ? chapter.endVerse : undefined,
-              }),
-            })}`}
-          >
-            Show in Graph
-          </Link>
-        )}
+        {!unsupported &&
+          ['cross', 'graph'].map((view) => (
+            <Link
+              key={view}
+              className="il"
+              href={`/cross-references?${new URLSearchParams({
+                view,
+                verse: reference,
+                direction,
+                votes,
+                from: readingOrigin({
+                  book: chapter.selectedBook.id,
+                  chapter: chapter.chapter,
+                  translation: chapter.translation,
+                  verse,
+                  endVerse: chapter.verse === verse ? chapter.endVerse : undefined,
+                }),
+              })}`}
+            >
+              Show in {view === 'graph' ? 'Graph' : 'List'}
+            </Link>
+          ))}
       </div>
       <blockquote>
         {selectedText ?? 'This verse is not present in the selected translation.'}
@@ -219,8 +224,8 @@ export default function ReaderThreads({
       {mapData && <ThreadMap data={mapData} onVerse={select} />}
       {unsupported && (
         <p role="status">
-          Threads use KJV verse numbering. Cross-references are not available for this verse number
-          in this edition.
+          Cross-references use KJV verse numbering. Cross-references are not available for this
+          verse number in this edition.
         </p>
       )}
       {!unsupported && !data && !error && <p role="status">Loading threads…</p>}
@@ -240,7 +245,7 @@ export default function ReaderThreads({
       {data && (
         <>
           <p role="status">
-            {data.total} {data.total === 1 ? 'connection' : 'connections'} ·{' '}
+            {formatNumber(data.total)} {data.total === 1 ? 'connection' : 'connections'} ·{' '}
             {direction === 'outgoing'
               ? 'Points to'
               : direction === 'incoming'
@@ -260,7 +265,7 @@ export default function ReaderThreads({
                   <h4>{passage.reference}</h4>
                   <span>
                     {passage.direction === 'outgoing' ? '→ Outgoing' : '← Incoming'} ·{' '}
-                    {passage.votes} votes
+                    {formatNumber(passage.votes)} votes
                     {passage.fallback && ' · KJV fallback'}
                   </span>
                 </div>
@@ -268,6 +273,14 @@ export default function ReaderThreads({
                   {passage.text}
                   {passage.verseCount > 3 ? ' …' : ''}
                 </p>
+                <AddToChain
+                  target={crossLink(reference, passage.reference, passage.direction, passage.text, {
+                    direction,
+                    votes,
+                    page: data.page,
+                    translation: passage.fallback ? 'kjv' : chapter.translation,
+                  })}
+                />
                 {passage.chapters.map((target) => (
                   <Link
                     key={target.label}
@@ -286,7 +299,7 @@ export default function ReaderThreads({
                 Previous connections
               </button>
               <span>
-                {data.page} / {data.totalPages}
+                {formatNumber(data.page)} / {formatNumber(data.totalPages)}
               </span>
               <button
                 disabled={data.page === data.totalPages}

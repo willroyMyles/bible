@@ -28,6 +28,13 @@
     --panel: #232321f7;
     --hover: #494740;
   }
+  :root[data-palette]:not([data-palette='classic']) {
+    --white: var(--card);
+    --linen: var(--field);
+    --rust: var(--btn);
+    --panel: color-mix(in srgb, var(--card) 96%, transparent);
+    --hover: color-mix(in srgb, var(--btn) 10%, var(--card));
+  }
   [data-theme='dark'] #gl {
     filter: brightness(0.7) saturate(0.9);
   }
@@ -161,6 +168,11 @@
   border-top: 1px solid var(--line);
   margin-top: 16px;
   padding-top: 13px;
+}
+.compare select,
+.city select {
+  min-height: 40px;
+  box-sizing: border-box;
 }
 .compare select {
   margin-left: auto;

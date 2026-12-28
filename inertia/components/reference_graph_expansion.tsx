@@ -1,3 +1,4 @@
+import { formatNumber } from '../../shared/format_number.js'
 import type { ThreadFilters } from '../../shared/reader_threads.js'
 import { useOriginParams } from '~/hooks/use_reading_origin'
 import { useMemo, useState } from 'react'
@@ -225,7 +226,7 @@ export default function ReferenceGraphExpansion({
       )}
       <p className="sr-only" role="status">
         {activeNode
-          ? `${book.name} ${emphasis!.kind === 'chapter' ? activeNode.number : `${selectedChapter}:${activeNode.number}`} · ${activeNode.total} references to ${activeNode.targets.size} books${activeNode.targets.size ? `: ${[...activeNode.targets.keys()].map((index) => books[index].name).join(', ')}` : ''}`
+          ? `${book.name} ${emphasis!.kind === 'chapter' ? activeNode.number : `${selectedChapter}:${activeNode.number}`} · ${formatNumber(activeNode.total)} references to ${activeNode.targets.size} books${activeNode.targets.size ? `: ${[...activeNode.targets.keys()].map((index) => books[index].name).join(', ')}` : ''}`
           : ''}
       </p>
     </div>

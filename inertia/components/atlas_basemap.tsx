@@ -1,3 +1,5 @@
+import { useDownloadedBundles } from './offline_download'
+import { useOffline } from '~/hooks/use_offline'
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { router } from '@inertiajs/react'
 import type * as Leaflet from 'leaflet'
@@ -27,6 +29,51 @@ function studyLink(href: string, name: string) {
   return link
 }
 
+// The bundled masks are plate carrée, so use geographic coordinates instead of Web Mercator.
+async function savedMap(map: Leaflet.Map, L: typeof Leaflet, signal: AbortSignal) {
+  const attribution = '<a href="/licenses/atlas-3d.txt">The Anselm Project · Natural Earth</a>'
+  L.imageOverlay(
+    '/atlas-3d/data/wide_mask.png',
+    [
+      [12, -8],
+      [46, 56],
+    ],
+    { pane: 'tilePane', className: 'atlas-coast', attribution }
+  ).addTo(map)
+  L.imageOverlay(
+    '/atlas-3d/data/holy_mask.png',
+    [
+      [27.5, 32],
+      [34.5, 37.5],
+    ],
+    { pane: 'tilePane', className: 'atlas-coast' }
+  ).addTo(map)
+  const [rivers, modern] = await Promise.all(
+    ['rivers', 'modern'].map(async (file) => {
+      const response = await fetch('/atlas-3d/data/' + file + '.json', { signal })
+      return response.json()
+    })
+  )
+  if (signal.aborted) return
+  const renderer = L.canvas({ pane: 'tilePane' })
+  for (const river of rivers) {
+    L.polyline(
+      river.pts.map(([lng, lat]: number[]) => [lat, lng]),
+      { renderer, color: '#76aaca', weight: river.big ? 2 : 1, interactive: false }
+    ).addTo(map)
+  }
+  for (const [disputed, coords] of modern.lines) {
+    const line: Leaflet.LatLngTuple[] = []
+    for (let i = 0; i < coords.length; i += 2) line.push([coords[i + 1], coords[i]])
+    L.polyline(line, {
+      renderer,
+      color: '#958979',
+      weight: 1,
+      dashArray: disputed ? '4 4' : undefined,
+      interactive: false,
+    }).addTo(map)
+  }
+}
 export default function AtlasBasemap({
   ref,
   viewKey,
@@ -42,6 +89,10 @@ export default function AtlasBasemap({
   selectedId: string | null
   onSelect: (id: string) => void
 }) {
+  const offline = useOffline()
+  const downloaded = useDownloadedBundles()?.includes('atlas')
+  const [onlineMap, setOnlineMap] = useState(false)
+  const regional = offline || (downloaded && !onlineMap)
   const container = useRef<HTMLDivElement>(null)
   const fit = useRef<() => void>(() => {})
   const pins = useRef(new Map<string, Leaflet.Marker>())
@@ -64,25 +115,32 @@ export default function AtlasBasemap({
 
   useEffect(() => {
     let disposed = false
+    const controller = new AbortController()
     let map: Leaflet.Map | undefined
     let observer: ResizeObserver | undefined
     import('leaflet')
       .then((L) => {
         if (disposed || !container.current) return
         map = L.map(container.current, {
+          crs: regional ? L.CRS.EPSG4326 : L.CRS.EPSG3857,
           scrollWheelZoom: false,
           minZoom: 2,
           maxZoom: 18,
           zoomAnimation: false,
           fadeAnimation: false,
         }).setView([32, 35], 6)
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 19,
-          attribution:
-            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        })
-          .on('tileerror', () => setTileError(true))
-          .addTo(map)
+        if (regional) {
+          void savedMap(map, L, controller.signal).catch(() => {
+            if (!disposed) setTileError(true)
+          })
+        } else
+          L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution:
+              '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+          })
+            .on('tileerror', () => setTileError(true))
+            .addTo(map)
         L.control.scale({ imperial: false }).addTo(map)
         observer = new ResizeObserver(() => map?.invalidateSize())
         observer.observe(container.current)
@@ -94,10 +152,11 @@ export default function AtlasBasemap({
       })
     return () => {
       disposed = true
+      controller.abort()
       observer?.disconnect()
       map?.remove()
     }
-  }, [attempt])
+  }, [attempt, regional])
 
   useEffect(() => {
     if (!runtime) return
@@ -205,7 +264,16 @@ export default function AtlasBasemap({
   return (
     <>
       <div className="atlas-map-toolbar">
-        <span>Drag to explore · Use + / − to zoom</span>
+        <span>{regional ? 'Saved regional map · ' : ''}Drag to explore · Use + / − to zoom</span>
+        {downloaded && !offline && (
+          <button
+            type="button"
+            className="btn btn--secondary"
+            onClick={() => setOnlineMap(!onlineMap)}
+          >
+            {onlineMap ? 'Use saved map' : 'Use online map'}
+          </button>
+        )}
         <button
           type="button"
           className="btn btn--secondary"

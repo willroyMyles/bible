@@ -21,18 +21,26 @@ test('study plans stay in the app, remember progress, and support mobile reading
   await page.getByText('1 series · 2 lessons', { exact: true }).waitFor()
   await page.getByText('Start with Foundations (2 lessons)', { exact: true }).waitFor()
   assert.equal(
-    await page.getByRole('link', { name: 'Study Plan', exact: true }).getAttribute('aria-current'),
+    await page.getByRole('link', { name: 'Study Plans', exact: true }).getAttribute('aria-current'),
     'page'
   )
   await page.getByRole('link', { name: 'Explore plan' }).click()
   await page.getByRole('link', { name: 'Start studying' }).click()
   await page.getByRole('heading', { name: 'First lesson', exact: true }).waitFor()
   await page.getByRole('button', { name: 'Answer in notebook' }).click()
-  await page.getByLabel('Page title', { exact: true }).waitFor()
-  assert.include(
-    await page.getByLabel('Notes', { exact: true }).inputValue(),
-    'What did you learn?'
-  )
+  await page.getByText('What did you learn?', { exact: true }).waitFor()
+  await page.getByLabel('Add an answer').fill('My reflection on this lesson.')
+  await page.getByRole('button', { name: 'Save answer' }).click()
+  await page
+    .getByRole('list', { name: 'Answers' })
+    .getByText('My reflection on this lesson.', { exact: true })
+    .waitFor()
+  await page.locator('.notebook-source').click()
+  await page.getByRole('button', { name: 'Answer in notebook' }).click()
+  await page
+    .getByRole('list', { name: 'Answers' })
+    .getByText('My reflection on this lesson.', { exact: true })
+    .waitFor()
   await page.locator('.notebook-source').click()
   await page.getByRole('heading', { name: 'First lesson', exact: true }).waitFor()
   assert.equal(

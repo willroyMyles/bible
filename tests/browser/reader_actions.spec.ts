@@ -44,7 +44,7 @@ test('selection actions keep a gap, mark selected verses and preserve word conte
   const tooltip = `getComputedStyle(document.querySelector('.study-selection-popup [data-tooltip="Word study"]'), '::after')`
   assert.equal(await page.evaluate<string>(`${tooltip}.transitionDelay`), '0.25s')
   await page.waitForFunction(`${tooltip}.visibility === 'visible'`, undefined, { timeout: 2000 })
-  await page.getByLabel('Word study', { exact: true }).check()
+  await page.getByRole('button', { name: 'Word study', exact: true }).click()
   const modal = page.getByRole('dialog')
   await modal.waitFor()
   assert.equal(await modal.locator('.strong-context mark').textContent(), 'loved')
@@ -59,11 +59,15 @@ test('selection actions keep a gap, mark selected verses and preserve word conte
   await bar.waitFor({ state: 'hidden' })
   await page.getByText('Study saved in this browser', { exact: true }).waitFor()
   assert.sameMembers(await page.evaluate<number[]>(progress('john', 3, 'web')), [16, 18, 19])
-  await page.getByRole('link', { name: 'Next chapter: John 4' }).click()
+  await page.getByRole('button', { name: 'Next chapter: John 4' }).click()
+  await page.getByRole('button', { name: 'Mark as read and next chapter' }).click()
   await page.getByRole('heading', { name: 'John 4', exact: true }).waitFor()
   await page.reload()
   await page.getByText('Study saved in this browser', { exact: true }).waitFor()
-  assert.lengthOf(await page.evaluate<number[]>(progress('john', 3, 'web')), 36)
+  assert.sameMembers(
+    await page.evaluate<number[]>(progress('john', 3, 'web')),
+    Array.from({ length: 36 }, (_, index) => index + 1)
+  )
   assert.equal(
     await page.locator('.bible-chapters a[aria-label="John 3"]').getAttribute('data-read'),
     'true'
@@ -87,7 +91,7 @@ test('saving ranges and following a thread adds progress without completing the 
   await page.getByLabel('Your question', { exact: true }).fill('What did Jesus mean?')
   await page.getByRole('button', { name: 'Save question' }).click()
   await page.getByRole('button', { name: 'View 1 question on John 3:10' }).waitFor()
-  await page.getByRole('tab', { name: 'Threads', exact: true }).click()
+  await page.getByRole('tab', { name: 'Cross-references', exact: true }).click()
   await page.getByLabel('Thread verse').selectOption('8')
   await page.getByRole('heading', { name: 'John 3:8', exact: true }).waitFor()
   await page.getByText('Study saved in this browser', { exact: true }).waitFor()

@@ -1,3 +1,6 @@
+import { testSchema, sqliteFile } from '#config/database'
+import db from '@adonisjs/lucid/services/db'
+import { rm } from 'node:fs/promises'
 import { assert } from '@japa/assert'
 import app from '@adonisjs/core/services/app'
 import type { Config } from '@japa/runner/types'
@@ -31,7 +34,29 @@ export const plugins: Config['plugins'] = [
  * The teardown functions are executed after all the tests
  */
 export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
-  setup: [],
+  setup: [
+    async () => {
+      if (!testSchema) throw new Error('Missing isolated test database')
+      const schema = testSchema
+      const names = db.connection('names')
+      await names.rawQuery('CREATE SCHEMA ??', [schema])
+      async function cleanup() {
+        await names.rawQuery('DROP SCHEMA IF EXISTS ?? CASCADE', [schema])
+        await db.manager.close('sqlite')
+        await rm(sqliteFile, { force: true })
+      }
+      try {
+        const result = await names.rawQuery('SELECT current_schema() AS name')
+        if (result.rows[0]?.name !== testSchema) throw new Error('Incorrect test schema')
+        await testUtils.db('sqlite').migrate()
+        await testUtils.db('names').migrate()
+        return cleanup
+      } catch (error) {
+        await cleanup()
+        throw error
+      }
+    },
+  ],
   teardown: [],
 }
 

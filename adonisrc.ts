@@ -2,6 +2,7 @@ import { indexPages } from '@adonisjs/inertia'
 import { indexEntities } from '@adonisjs/core/generators'
 import { defineConfig } from '@adonisjs/core/app'
 import { generateRegistry } from '@tuyau/core/hooks'
+import { prepareVersion, saveVersion } from './scripts/build_version.js'
 
 export default defineConfig({
   /*
@@ -140,6 +141,7 @@ export default defineConfig({
       indexPages({ framework: 'react' }),
       generateRegistry(),
     ],
-    buildStarting: [() => import('@adonisjs/vite/build_hook')],
+    buildStarting: [{ run: prepareVersion }, () => import('@adonisjs/vite/build_hook')],
+    buildFinished: [{ run: saveVersion }],
   },
 })

@@ -3,7 +3,7 @@
   src: url('/atlas-3d/fonts/instrument-serif-v5-latin-regular.woff2') format('woff2');
   font-display: swap;
 }
-.page:has(.chronology) {
+.page:has(> .chronology) {
   padding-top: 24px;
   padding-bottom: 24px;
 }
@@ -672,5 +672,29 @@
   }
   .ct-credit {
     font-size: 11.5px;
+  }
+}
+
+.ct-inline .ct-caption {
+  color: var(--muted);
+}
+.ct-inline .ct-caption button {
+  background: none;
+  border-color: var(--line-2);
+}
+@media (min-width: 1001px) {
+  .app-workspace[data-nav-collapsed='false'] .ct-banner {
+    height: auto;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .app-workspace[data-nav-collapsed='false'] .ct-banner::before,
+  .app-workspace[data-nav-collapsed='false'] .ct-eyebrow {
+    display: none;
+  }
+  .app-workspace[data-nav-collapsed='false'] .ct-banner .ct-caption {
+    color: var(--muted);
   }
 }

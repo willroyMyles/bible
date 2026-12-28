@@ -1,3 +1,4 @@
+import { formatNumber } from '../../shared/format_number.js'
 import type { ThreadFilters } from '../../shared/reader_threads.js'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { bookColor, type GraphBook, type GraphEdge } from '../../shared/reference_graph.js'
@@ -106,7 +107,7 @@ export default function ReferenceArcGraph({
           ? 'This browser cannot draw the graph. Use the Cross tab to read the references.'
           : drawing
             ? 'Drawing verse connections…'
-            : `${edges.length.toLocaleString('en-US')} verse connections shown`}
+            : `${formatNumber(edges.length)} verse connections shown`}
       </div>
       <div
         className="reference-graph__scroll"
@@ -117,7 +118,7 @@ export default function ReferenceArcGraph({
           <canvas
             ref={canvas}
             role="img"
-            aria-label={`${edges.length.toLocaleString('en-US')} cross-reference arcs. Each line joins a source verse to the first verse of a linked passage. Choose a book or search a verse for details.`}
+            aria-label={`${formatNumber(edges.length)} cross-reference arcs. Each line joins a source verse to the first verse of a linked passage. Choose a book or search a verse for details.`}
           />
           <div className="reference-graph__books" aria-label="Choose a source book">
             {books.map((book, index) => (

@@ -1,51 +1,87 @@
-import { useEffect, useRef, useState } from 'react'
+import { NotebookVerse } from './link_passage'
+import AddToChain from '~/components/link_dialog'
+import { usePanelPresence } from '~/hooks/use_panel_presence'
+import { useDraftSave } from '~/hooks/use_draft_save'
+import { formatNumber } from '../../shared/format_number.js'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { usePage } from '@inertiajs/react'
 import { Link } from '@adonisjs/inertia/react'
-import { ArrowLeft, ArrowUpRight, Check, NotebookPen, Plus, Trash2, X } from 'lucide-react'
-import { useStudy, updateStudy } from '~/hooks/use_study'
-import { highlightColors, type NotebookPage } from '../../shared/reader_study.js'
-import { matchesSearch, searchSections } from '../../shared/global_search.js'
+import {
+  Highlighter,
+  MessageCircleQuestion,
+  ArrowUpRight,
+  Check,
+  NotebookPen,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react'
+import { newStudyId, useStudy, updateStudy } from '~/hooks/use_study'
+import {
+  highlightColors,
+  passageLabel,
+  passageUrl,
+  type Annotation,
+  type NotebookNote,
+  type NotebookSource,
+  type SelectedPassage,
+  type Translation,
+} from '../../shared/reader_study.js'
+import { matchesNotebook, notebookItems, noteHref } from '~/lib/notebook'
+import { QuestionCard, QuestionComposer } from './study_questions'
+import { useLocalSearchActivity } from '~/hooks/use_activity'
+import '../css/study.css'
 
-export function notebookSource(url: string, title: string) {
+function notebookSource(url: string, title: string) {
   return { title: title.replace(/ - Bible$/, '').slice(0, 300), href: url.slice(0, 2000) }
 }
 
-export function PageEditor({ page, onBack }: { page: NotebookPage; onBack: () => void }) {
-  const { saving, error } = useStudy()
-  const [draft, setDraft] = useState(page)
-  const [tags, setTags] = useState(page.tags.join(', '))
+function NoteEditor({
+  note,
+  onBack,
+  onNavigate,
+}: {
+  note: NotebookNote
+  onBack: () => void
+  onNavigate?: () => void
+}) {
+  const { data: study, saving, error } = useStudy()
+  const isNew = !study.notebook.some((n) => n.id === note.id)
+  const [draft, setDraft] = useState(note)
+  const [tags, setTags] = useState(note.tags.join(', '))
   const [deleting, setDeleting] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const revision = useRef(0)
-  // The same page can also be edited in Study notes or in another browser tab.
-  if (!saving && !failed && page.updatedAt > draft.updatedAt) {
-    setDraft(page)
-    setTags(page.tags.join(', '))
+  const { queue, dirty, failed, flush } = useDraftSave('notebook', note.id)
+  // A note can also be edited from another notebook view or browser tab.
+  if (!saving && !dirty && !failed && note.updatedAt > draft.updatedAt) {
+    setDraft(note)
+    setTags(note.tags.join(', '))
   }
-  const save = async (next: NotebookPage) => {
-    const current = ++revision.current
-    const ok = await updateStudy((data) => ({
+  const save = (next: NotebookNote) =>
+    queue('note', (data) => ({
       ...data,
-      notebook: data.notebook.map((n) => (n.id === next.id ? next : n)),
+      notebook:
+        isNew && !data.notebook.some((n) => n.id === next.id)
+          ? [next, ...data.notebook]
+          : data.notebook.map((n) => (n.id === next.id ? next : n)),
     }))
-    if (current === revision.current) setFailed(!ok)
-  }
-  const change = (patch: Partial<NotebookPage>) => {
+  const change = (patch: Partial<NotebookNote>) => {
     const next = { ...draft, ...patch, updatedAt: new Date().toISOString() }
     setDraft(next)
     void save(next)
   }
   return (
-    <div className="notebook-editor">
+    <div className="notebook-editor" onBlur={flush}>
       <div className="notebook-editor__toolbar">
         <button className="notebook-text-button" onClick={onBack} disabled={failed}>
-          <ArrowLeft size={14} /> All pages
+          Done
         </button>
         <span className="notebook-save" role="status">
           {failed ? (
             'Not saved'
-          ) : saving ? (
+          ) : saving || dirty ? (
             'Saving…'
+          ) : isNew ? (
+            'New note'
           ) : (
             <>
               <Check size={13} /> Saved
@@ -59,25 +95,46 @@ export function PageEditor({ page, onBack }: { page: NotebookPage; onBack: () =>
           <button onClick={() => void save(draft)}>Retry save</button>
         </p>
       )}
-      <label className="notebook-field">
-        Page title
-        <input
+      <label className="notebook-field notebook-field--writing">
+        Notes
+        <textarea
           autoFocus
+          aria-label="Notes"
+          value={draft.text}
+          maxLength={100000}
+          placeholder="What are you discovering? Write your thoughts, questions, and connections…"
+          onChange={(event) => change({ text: event.target.value })}
+        />
+      </label>
+      <label className="notebook-field">
+        Note title
+        <input
           value={draft.title}
           maxLength={300}
-          placeholder="Untitled page"
+          placeholder="Untitled note"
           onChange={(event) => change({ title: event.target.value })}
         />
       </label>
-      <Link className="notebook-source" href={draft.source.href}>
-        <ArrowUpRight size={14} />
-        <span>{draft.source.title}</span>
-      </Link>
+      {draft.source.href !== '/study-notes' && (
+        <Link className="notebook-passage" onClick={onNavigate} href={draft.source.href}>
+          <span className="notebook-source">
+            <ArrowUpRight size={14} />
+            {draft.source.title}
+          </span>
+          <NotebookVerse href={draft.source.href} quote={draft.quote} />
+        </Link>
+      )}
+      {!isNew && (
+        <AddToChain
+          target={{ kind: 'Notebook', href: noteHref('note', note.id) }}
+          onNavigate={onNavigate}
+        />
+      )}
       <fieldset className="notebook-colors">
-        <legend>Page color</legend>
+        <legend>Note color</legend>
         <button
           type="button"
-          aria-label="No page color"
+          aria-label="No note color"
           aria-pressed={draft.color === ''}
           onClick={() => change({ color: '' })}
         >
@@ -89,9 +146,9 @@ export function PageEditor({ page, onBack }: { page: NotebookPage; onBack: () =>
           <button
             key={color}
             type="button"
-            aria-label={`${color} page`}
+            aria-label={`${color} note`}
             aria-pressed={draft.color === color}
-            onClick={() => change({ color: color as NotebookPage['color'] })}
+            onClick={() => change({ color: color as NotebookNote['color'] })}
           >
             <span className="notebook-color" style={{ background: value }}>
               {draft.color === color && <Check size={13} />}
@@ -120,38 +177,391 @@ export function PageEditor({ page, onBack }: { page: NotebookPage; onBack: () =>
           }}
         />
       </label>
-      <label className="notebook-field notebook-field--writing">
-        Notes
-        <textarea
-          aria-label="Notes"
-          value={draft.text}
-          maxLength={100000}
-          placeholder="What are you discovering? Write your thoughts, questions, and connections…"
-          onChange={(event) => change({ text: event.target.value })}
-        />
-      </label>
-      <div className="notebook-delete">
+      <div className="notebook-delete" hidden={isNew}>
         {deleting ? (
           <>
-            <span>Delete this page?</span>
+            <span>Delete this note?</span>
             <button
               onClick={async () => {
                 if (
                   await updateStudy((data) => ({
                     ...data,
+                    deletedPages: [
+                      ...(data.deletedPages ?? []).filter((record) => record.id !== draft.id),
+                      { id: draft.id, updatedAt: new Date().toISOString() },
+                    ],
                     notebook: data.notebook.filter((n) => n.id !== draft.id),
                   }))
                 )
                   onBack()
               }}
             >
-              Delete page
+              Delete note
             </button>
-            <button onClick={() => setDeleting(false)}>Keep page</button>
+            <button onClick={() => setDeleting(false)}>Keep note</button>
           </>
         ) : (
           <button onClick={() => setDeleting(true)}>
-            <Trash2 size={13} /> Delete page
+            <Trash2 size={13} /> Delete note
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+type Chapter = { book: string; chapter: number; translation: Translation }
+type NotebookProps = {
+  selected: string
+  onSelect: (href: string) => void
+  visible?: boolean
+  chapter?: Chapter
+  reader?: {
+    composer: 'annotation' | 'question' | null
+    compose: (mode: 'annotation' | 'question', text: string) => void
+    annotationText: string
+    passage: SelectedPassage | null
+    editor: ReactNode
+    editAnnotation: (annotation: Annotation) => boolean
+  }
+  draft?: SelectedPassage | null
+  onCloseDraft?: () => void
+  onNavigate?: () => void
+}
+
+export function Notebook({
+  selected,
+  onSelect,
+  visible = true,
+  chapter,
+  reader,
+  draft,
+  onCloseDraft,
+  onNavigate,
+}: NotebookProps) {
+  const { url } = usePage()
+  const { data, ready, saving } = useStudy()
+  const [newNote, setNewNote] = useState<NotebookNote | null>(null)
+  const [question, setQuestion] = useState('')
+  const [asking, setAsking] = useState<NotebookSource | null>(null)
+  const [search, setSearch] = useState('')
+  const [here, setHere] = useState(!!chapter && !onNavigate)
+  const [tag, setTag] = useState('')
+  const [color, setColor] = useState('')
+  const [limit, setLimit] = useState(50)
+  const currentSource = (): NotebookSource =>
+    chapter
+      ? {
+          title: passageLabel(chapter.book, chapter.chapter),
+          href: passageUrl(chapter.book, chapter.chapter, chapter.translation),
+        }
+      : url.startsWith('/study-notes')
+        ? { title: 'Notebook', href: '/study-notes' }
+        : notebookSource(url, document.title || 'Bible study')
+  const showItems = visible || !!selected
+  const items = useMemo(() => (showItems ? notebookItems(data) : []), [data, showItems])
+  const active = items.find((n) => n.href === selected)
+  const pendingNote = newNote && selected === noteHref('note', newNote.id) ? newNote : null
+  const editing = active?.type === 'Note' ? active.note : pendingNote
+  if (pendingNote && active && !saving) setNewNote(null)
+  const tags = [...new Set(items.flatMap((n) => ('tags' in n ? n.tags : [])))].sort()
+  const filtered = items.filter((n) => {
+    if (tag && (!('tags' in n) || !n.tags.includes(tag))) return false
+    if (color && (!('color' in n) || n.color !== color)) return false
+    if (here && (chapter || onNavigate)) {
+      if (!n.source) return false
+      const href = n.source.href.split('#')[0]
+      if (chapter) {
+        const source = new URL(href, 'https://bible.local')
+        if (
+          source.pathname !== '/bible' ||
+          source.searchParams.get('book') !== chapter.book ||
+          Number(source.searchParams.get('chapter')) !== chapter.chapter
+        )
+          return false
+      } else if (href !== url.split('#')[0]) return false
+    }
+    return matchesNotebook(n, search)
+  })
+  useLocalSearchActivity(search, filtered.length, 'local', ready && visible)
+  function filterChanged() {
+    setLimit(50)
+    if (selected) onSelect('')
+  }
+  // Only seed empty drafts. Returning to a tool restores its own edits and formatting.
+  const carryText =
+    reader?.composer === 'annotation'
+      ? reader.annotationText
+      : reader?.composer === 'question'
+        ? question
+        : (editing?.text ?? '')
+  function addNote() {
+    if (editing && (!pendingNote || active || !carryText || editing.text)) {
+      onSelect(noteHref('note', editing.id))
+      return
+    }
+    const passage = reader?.passage
+    const note: NotebookNote = {
+      id: pendingNote?.id ?? newStudyId(),
+      title: '',
+      source: passage
+        ? {
+            title: passageLabel(passage.book, passage.chapter, passage.start, passage.end),
+            href: passageUrl(
+              passage.book,
+              passage.chapter,
+              passage.translation,
+              passage.start,
+              passage.end
+            ),
+          }
+        : currentSource(),
+      ...(passage && { quote: passage.quote }),
+      text: carryText,
+      tags: [],
+      color: '',
+      updatedAt: new Date().toISOString(),
+    }
+    setNewNote(note)
+    if (note.text)
+      void updateStudy((current) => ({
+        ...current,
+        notebook: [note, ...current.notebook],
+      }))
+    onSelect(noteHref('note', note.id))
+  }
+  function closeDraft() {
+    setQuestion('')
+    setAsking(null)
+    onCloseDraft?.()
+  }
+  // A link or verse marker can target an older entry beyond the visible results.
+  if (!visible && !draft && !asking && !selected && !reader?.editor) return null
+  const annotating = reader?.composer === 'annotation'
+  const questioning = reader ? reader.composer === 'question' : !!asking
+  const writing = !!editing && !annotating && !questioning
+  const entries = visible ? filtered.slice(0, limit) : []
+  if (active && !entries.includes(active)) entries.unshift(active)
+  return (
+    <div className="notebook-library">
+      {(reader || (!editing && !asking)) && (
+        <div className="notebook-actions" role="group" aria-label="Create in notebook">
+          <button
+            className={reader ? undefined : 'notebook-new'}
+            disabled={!ready || saving}
+            onClick={addNote}
+            aria-label="New note"
+            aria-pressed={reader ? writing : undefined}
+          >
+            <Plus size={16} /> {reader ? 'Note' : 'New note'}
+          </button>
+          {reader && (
+            <button
+              disabled={!ready}
+              aria-label="Annotate passage"
+              aria-pressed={annotating}
+              onClick={() => reader.compose('annotation', carryText)}
+            >
+              <Highlighter size={16} /> Annotate
+            </button>
+          )}
+          <button
+            disabled={!ready}
+            aria-label="Ask a question"
+            aria-pressed={reader ? questioning : undefined}
+            onClick={() => {
+              if (!asking && !draft && !reader?.passage) setAsking(currentSource())
+              if (reader && !question) setQuestion(carryText)
+              reader?.compose('question', carryText)
+            }}
+          >
+            <MessageCircleQuestion size={16} /> {reader ? 'Question' : 'Ask a question'}
+          </button>
+        </div>
+      )}
+      {reader?.editor && <div hidden={!annotating}>{reader.editor}</div>}
+      {(draft || asking) && (
+        <div hidden={!questioning}>
+          <QuestionComposer
+            question={question}
+            setQuestion={setQuestion}
+            availableTags={data.tags}
+            draft={draft}
+            source={asking ?? currentSource()}
+            onCancel={closeDraft}
+            onSave={(id) => {
+              closeDraft()
+              onSelect(noteHref('question', id))
+            }}
+          />
+        </div>
+      )}
+      {editing && (
+        <div hidden={!writing}>
+          <NoteEditor
+            key={editing.id}
+            note={editing}
+            onBack={() => onSelect('')}
+            onNavigate={onNavigate}
+          />
+        </div>
+      )}
+      <label className="notebook-field">
+        <span className="sr-only">Search notebook</span>
+        <input
+          type="search"
+          placeholder="Search notebook…"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value)
+            filterChanged()
+          }}
+        />
+      </label>
+      {(chapter || onNavigate) && (
+        <div className="notebook-scope" role="group" aria-label="Notebook scope">
+          <button
+            aria-pressed={!here}
+            onClick={() => {
+              setHere(false)
+              filterChanged()
+            }}
+          >
+            All <span>{formatNumber(items.length)}</span>
+          </button>
+          <button
+            aria-pressed={here}
+            onClick={() => {
+              setHere(true)
+              filterChanged()
+            }}
+          >
+            {chapter ? passageLabel(chapter.book, chapter.chapter) : 'This source'}
+          </button>
+        </div>
+      )}
+      {(tag || color || tags.length > 0 || items.some((n) => 'color' in n && n.color)) && (
+        <div className="notebook-filters">
+          <select
+            aria-label="Filter notebook by tag"
+            value={tag}
+            onChange={(e) => {
+              setTag(e.target.value)
+              filterChanged()
+            }}
+          >
+            <option value="">All tags</option>
+            {tags.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Filter notebook by color"
+            value={color}
+            onChange={(e) => {
+              setColor(e.target.value)
+              filterChanged()
+            }}
+          >
+            <option value="">All colors</option>
+            {Object.keys(highlightColors).map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+        </div>
+      )}
+      <div className="notebook-entries">
+        {ready && !entries.length && !questioning && !annotating && !editing && (
+          <div className="notebook-empty">
+            <NotebookPen size={28} strokeWidth={1.2} />
+            {search || tag || color
+              ? 'No matching notes or questions.'
+              : here
+                ? 'No notes or questions here yet.'
+                : 'Write a note or ask a question to start your notebook.'}
+          </div>
+        )}
+        {entries.map((item) => {
+          if (item.type === 'Question')
+            return (
+              <QuestionCard
+                availableTags={data.tags}
+                key={item.href}
+                question={item.question}
+                open={!reader?.composer && selected === item.href}
+                onOpen={() =>
+                  onSelect(!reader?.composer && selected === item.href ? '' : item.href)
+                }
+                onNavigate={onNavigate}
+              />
+            )
+          if (item === active) return null
+          const content = (
+            <>
+              <span className="notebook-entry__source">
+                {item.type} · {new Date(item.updated).toLocaleDateString()}
+              </span>
+              <strong>
+                {'color' in item && item.color && (
+                  <span
+                    aria-hidden
+                    className="notebook-entry__color"
+                    style={{ backgroundColor: highlightColors[item.color] }}
+                  />
+                )}
+                {item.type === 'Annotation' ? 'Edit annotation' : item.title}
+              </strong>
+              {item.text && item.text !== item.title && (
+                <span className="notebook-entry__excerpt">{item.text.slice(0, 240)}</span>
+              )}
+              {'tags' in item && item.tags.length > 0 && (
+                <span className="notebook-entry__tags">
+                  {item.tags.map((t) => (
+                    <span key={t}>#{t}</span>
+                  ))}
+                </span>
+              )}
+            </>
+          )
+          return item.type === 'Note' ? (
+            <article key={item.href} className="notebook-entry">
+              <button type="button" className="notebook-open" onClick={() => onSelect(item.href)}>
+                {content}
+              </button>
+              {item.source.href !== '/study-notes' && (
+                <Link className="notebook-passage" href={item.source.href} onClick={onNavigate}>
+                  <span className="notebook-entry__source">{item.source.title}</span>
+                  <NotebookVerse href={item.source.href} quote={item.quote} />
+                </Link>
+              )}
+            </article>
+          ) : (
+            <article className="notebook-entry" key={item.href}>
+              <Link
+                href={item.href}
+                onClick={(event) => {
+                  if (item.type === 'Annotation' && reader?.editAnnotation(item.annotation)) {
+                    event.preventDefault()
+                  } else onNavigate?.()
+                }}
+              >
+                {content}
+              </Link>
+              {item.type === 'Annotation' && (
+                <Link className="notebook-passage" href={item.source.href} onClick={onNavigate}>
+                  <span className="notebook-entry__source">
+                    {item.title} · {item.annotation.translation.toUpperCase()}
+                  </span>
+                  <blockquote className="study-annotation-quote">{item.quote}</blockquote>
+                </Link>
+              )}
+              <AddToChain target={{ kind: 'Notebook', href: item.href }} onNavigate={onNavigate} />
+            </article>
+          )
+        })}
+        {filtered.length > limit && (
+          <button className="notebook-text-button" onClick={() => setLimit(limit + 50)}>
+            Show more
           </button>
         )}
       </div>
@@ -167,57 +577,36 @@ export default function GlobalNotebook({
 }: {
   open: boolean
   selectedId: string
-  onSelect: (id: string) => void
+  onSelect: (href: string) => void
   onClose: () => void
 }) {
-  const { url, component, props } = usePage()
-  const { selectedBook, chapter } = props as { selectedBook?: { id: string }; chapter?: number }
+  const { component, props } = usePage()
+  const { selectedBook, chapter, translation } = props as {
+    selectedBook?: { id: string }
+    chapter?: number
+    translation?: Translation
+  }
   const book = selectedBook?.id
-  const { data, ready, saving, error } = useStudy()
+  const { data, ready, error } = useStudy()
+  const context =
+    component === 'bible' && book && chapter && translation
+      ? { book, chapter, translation }
+      : undefined
+  const drawer = useRef<HTMLElement>(null)
+  const present = usePanelPresence(open, drawer)
   const annotationCount =
-    component === 'bible'
+    present && context
       ? data.annotations.filter((a) => a.book === book && a.chapter === chapter).length
       : 0
-  const [search, setSearch] = useState('')
-  const [scope, setScope] = useState('all')
-  const [tag, setTag] = useState('')
-  const [color, setColor] = useState('')
-  const drawer = useRef<HTMLElement>(null)
   useEffect(() => {
     if (open) drawer.current?.focus()
   }, [open])
-  const selected = data.notebook.find((n) => n.id === selectedId)
-  const sourceTitle =
-    searchSections.find((s) => url.split('?')[0].startsWith(s.href))?.title ?? 'Bible study'
-  const currentHref = url.split('#')[0]
-  const pages = data.notebook
-    .filter(
-      (n) =>
-        (scope === 'all' || n.source.href.split('#')[0] === currentHref) &&
-        (!tag || n.tags.includes(tag)) &&
-        (!color || n.color === color) &&
-        matchesSearch(`${n.title} ${n.text} ${n.tags.join(' ')} ${n.source.title}`, search)
-    )
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-  const addPage = async () => {
-    const source = notebookSource(url, document.title || sourceTitle)
-    const page: NotebookPage = {
-      id: crypto.randomUUID(),
-      title: source.title,
-      source,
-      text: '',
-      tags: [],
-      color: '',
-      updatedAt: new Date().toISOString(),
-    }
-    if (await updateStudy((current) => ({ ...current, notebook: [page, ...current.notebook] })))
-      onSelect(page.id)
-  }
   return (
     <aside
       id="global-notebook"
       className="global-notebook"
       inert={!open}
+      aria-hidden={!open}
       aria-label="Global notebook"
       tabIndex={-1}
       ref={drawer}
@@ -229,17 +618,14 @@ export default function GlobalNotebook({
       }}
     >
       <header className="global-notebook__header">
-        <div>
-          <span className="notebook-eyebrow">Your study, connected</span>
-          <h2>
-            <NotebookPen size={19} /> Global notebook
-          </h2>
-        </div>
+        <h2>
+          <NotebookPen size={19} /> Notebook
+        </h2>
         <button className="app-icon-button" aria-label="Close global notebook" onClick={onClose}>
           <X size={19} />
         </button>
       </header>
-      {error && !selected && (
+      {error && (
         <p className="notebook-error" role="alert">
           {error}
         </p>
@@ -249,116 +635,26 @@ export default function GlobalNotebook({
           Loading your notebook…
         </p>
       )}
-      {selected ? (
-        <PageEditor key={selected.id} page={selected} onBack={() => onSelect('')} />
-      ) : (
-        <div className="notebook-library">
-          <button
-            className="notebook-new"
-            disabled={!ready || saving}
-            onClick={() => void addPage()}
-          >
-            <Plus size={17} /> New page from here
-          </button>
-          <p className="notebook-hint">
-            Keep a thought from {sourceTitle}, and return to it from any tab.
-          </p>
-          {annotationCount > 0 && book && chapter && (
-            <Link
-              className="il"
-              href={
-                '/study-notes?' +
-                new URLSearchParams({ tab: 'annotations', book, chapter: String(chapter) })
-              }
-              onClick={onClose}
-            >
-              {annotationCount} {annotationCount === 1 ? 'annotation' : 'annotations'} in this
-              chapter
-            </Link>
-          )}
-          <label className="notebook-field">
-            <span className="sr-only">Search notebook</span>
-            <input
-              type="search"
-              placeholder="Search pages and tags…"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </label>
-          <div className="notebook-scope" role="group" aria-label="Notebook scope">
-            <button aria-pressed={scope === 'all'} onClick={() => setScope('all')}>
-              All pages <span>{data.notebook.length}</span>
-            </button>
-            <button aria-pressed={scope === 'here'} onClick={() => setScope('here')}>
-              This page
-            </button>
-          </div>
-          <div className="notebook-filters">
-            <label>
-              <span className="sr-only">Filter notebook by tag</span>
-              <select
-                aria-label="Filter notebook by tag"
-                value={tag}
-                onChange={(event) => setTag(event.target.value)}
-              >
-                <option value="">All tags</option>
-                {[...new Set(data.notebook.flatMap((n) => n.tags))].sort().map((name) => (
-                  <option key={name}>{name}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="sr-only">Filter notebook by color</span>
-              <select
-                aria-label="Filter notebook by color"
-                value={color}
-                onChange={(event) => setColor(event.target.value)}
-              >
-                <option value="">All colors</option>
-                {Object.keys(highlightColors).map((name) => (
-                  <option key={name}>{name}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="notebook-pages">
-            {ready && !pages.length && (
-              <div className="notebook-empty">
-                <NotebookPen size={28} strokeWidth={1.2} />
-                <h3>
-                  {data.notebook.length ? 'No matching pages' : 'One notebook. Every discovery.'}
-                </h3>
-                <p>
-                  {data.notebook.length
-                    ? 'Try another search or clear your filters.'
-                    : 'Collect notes from anywhere in your library. Give each page a color and tags to connect your ideas.'}
-                </p>
-              </div>
-            )}
-            {pages.map((page) => (
-              <button className="notebook-page" key={page.id} onClick={() => onSelect(page.id)}>
-                <strong>
-                  {page.color && (
-                    <span
-                      aria-hidden
-                      className="notebook-page__color"
-                      style={{ backgroundColor: highlightColors[page.color] }}
-                    />
-                  )}
-                  {page.title || 'Untitled page'}
-                </strong>
-                <span className="notebook-page__excerpt">{page.text || 'Start writing…'}</span>
-                <span className="notebook-page__tags">
-                  {page.tags.map((t) => (
-                    <span key={t}>#{t}</span>
-                  ))}
-                </span>
-                <span className="notebook-page__source">{page.source.title}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+      {annotationCount > 0 && book && chapter && (
+        <Link
+          className="il notebook-chapter"
+          href={
+            '/study-notes?' +
+            new URLSearchParams({ tab: 'annotations', book, chapter: String(chapter) })
+          }
+          onClick={onClose}
+        >
+          {formatNumber(annotationCount)} {annotationCount === 1 ? 'annotation' : 'annotations'} in
+          this chapter
+        </Link>
       )}
+      <Notebook
+        chapter={context}
+        visible={present}
+        selected={selectedId}
+        onSelect={onSelect}
+        onNavigate={onClose}
+      />
       <footer className="global-notebook__footer">
         <Link onClick={onClose} href="/study-notes">
           All notes

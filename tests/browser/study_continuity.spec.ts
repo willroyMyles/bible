@@ -22,7 +22,7 @@ test('reader keeps a range through translation, dashboard, atlas and a fresh vis
   await page.waitForURL(/translation=webu&verse=16&endVerse=18/)
   await page.goto('/bible')
   await page.waitForURL(/translation=webu&verse=16&endVerse=18/)
-  await page.getByRole('link', { name: 'Cross References', exact: true }).click()
+  await page.getByRole('link', { name: 'Cross-references', exact: true }).click()
   await page.getByRole('link', { name: 'Graph', exact: true }).click()
   const graph = page.url()
   await page.evaluate('localStorage.clear()')
@@ -34,7 +34,7 @@ test('reader keeps a range through translation, dashboard, atlas and a fresh vis
   await page.locator('#verse-37').waitFor()
 }).timeout(30000)
 
-test('mobile opens directly on Scripture and a notebook page survives a round trip', async ({
+test('mobile opens directly on Scripture and a notebook note survives a round trip', async ({
   browserContext,
   assert,
 }) => {
@@ -44,16 +44,16 @@ test('mobile opens directly on Scripture and a notebook page survives a round tr
   const verse = await page.locator('#verse-1').boundingBox()
   assert.isBelow(verse!.y + verse!.height, 844)
   await page.getByRole('button', { name: 'Global notebook' }).click()
-  await page.getByRole('button', { name: 'New page from here' }).click()
-  await page.getByLabel('Page title', { exact: true }).fill('Morning reflection')
+  await page.getByRole('button', { name: 'New note' }).click()
+  await page.getByLabel('Note title', { exact: true }).fill('Morning reflection')
   await page.getByText('Saved', { exact: true }).waitFor()
   await page.getByRole('link', { name: 'All notes', exact: true }).click()
-  await page.getByRole('link', { name: 'Morning reflection' }).click()
-  await page.waitForURL(/tab=pages&note=/)
+  await page.getByRole('button', { name: /Morning reflection/ }).click()
+  await page.waitForURL(/\?note=/)
   await page.reload()
-  await page.getByLabel('Page title', { exact: true }).waitFor()
+  await page.getByLabel('Note title', { exact: true }).waitFor()
   assert.equal(
-    await page.getByLabel('Page title', { exact: true }).inputValue(),
+    await page.getByLabel('Note title', { exact: true }).inputValue(),
     'Morning reflection'
   )
   await page.getByRole('tab', { name: 'Backup' }).click()

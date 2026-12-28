@@ -1,16 +1,15 @@
 import { loadTranslationData } from '#services/translation_data'
 import { isTranslation } from '../../shared/reader_study.js'
-import { readChapterThreads } from '#services/bible_cross_references'
 import { threadDirection } from '../../shared/reader_threads.js'
 import type { HttpContext } from '@adonisjs/core/http'
 import { readChapter, readReference } from '#services/bible_reader'
 import { passageEntries } from '#services/study_atlas'
 import { esvEnabled, esvVerseCounts, fetchEsv } from '#services/esv'
 import { readTranslation } from '#services/reader_translations'
-import { readPassageAnalysis } from '#services/passage_analysis'
 
 export default class BibleController {
   async analysis({ request, response }: HttpContext) {
+    const { readPassageAnalysis } = await import('#services/passage_analysis')
     const result = readPassageAnalysis(
       request.input('book'),
       request.input('chapter'),
@@ -127,6 +126,7 @@ export default class BibleController {
 
   async threads({ request, response }: HttpContext) {
     const code = request.input('translation')
+    const { readChapterThreads } = await import('#services/bible_cross_references')
     const result = readChapterThreads(
       request.input('book'),
       request.input('chapter'),

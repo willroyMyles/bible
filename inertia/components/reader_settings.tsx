@@ -1,9 +1,84 @@
+import { useRef } from 'react'
 import {
   defaultPreferences,
+  readingPaces,
   readerThemes,
   type ReaderPreferences,
 } from '../../shared/reader_study.js'
 import { updateStudy } from '~/hooks/use_study'
+
+function ReadingSlider({
+  label,
+  min,
+  max,
+  step,
+  unit,
+  value,
+  onChange,
+}: {
+  label: string
+  min: number
+  max: number
+  step: number
+  unit: string
+  value: number
+  onChange: (value: number) => void
+}) {
+  const output = useRef<HTMLOutputElement>(null)
+  const last = useRef<{ x: number; time: number } | null>(null)
+  const settle = useRef<number>(undefined)
+  const reset = () => {
+    window.clearTimeout(settle.current)
+    last.current = null
+    output.current?.style.removeProperty('rotate')
+  }
+  return (
+    <label>
+      {label}
+      <span className="reading-slider">
+        <output ref={output} style={{ left: `${(100 * (value - min)) / (max - min)}%` }}>
+          {value}
+          {unit}
+        </output>
+      </span>
+      <input
+        type="range"
+        aria-label={label}
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        onPointerDown={(event) => {
+          if (
+            !event.isPrimary ||
+            event.button !== 0 ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          )
+            return
+          event.currentTarget.setPointerCapture(event.pointerId)
+          last.current = { x: event.clientX, time: event.timeStamp }
+        }}
+        onPointerMove={(event) => {
+          if (!event.isPrimary || !last.current || !output.current) return
+          const elapsed = Math.max(1, event.timeStamp - last.current.time)
+          const velocity = (event.clientX - last.current.x) / elapsed
+          last.current = { x: event.clientX, time: event.timeStamp }
+          output.current.style.rotate = Math.max(-16, Math.min(16, -velocity * 12)) + 'deg'
+          window.clearTimeout(settle.current)
+          settle.current = window.setTimeout(
+            () => output.current?.style.removeProperty('rotate'),
+            100
+          )
+        }}
+        onPointerUp={reset}
+        onPointerCancel={reset}
+        onLostPointerCapture={reset}
+        onBlur={reset}
+      />
+    </label>
+  )
+}
 
 export default function ReaderSettings({ preferences: p }: { preferences: ReaderPreferences }) {
   const change = (patch: Partial<ReaderPreferences>) =>
@@ -19,6 +94,19 @@ export default function ReaderSettings({ preferences: p }: { preferences: Reader
           <option value="verse">Verse by verse</option>
           <option value="fluid">Flowing paragraphs</option>
           <option value="passage">One passage at a time</option>
+        </select>
+      </label>
+      <label>
+        Reading pace
+        <select
+          value={p.readingPace}
+          onChange={(e) => change({ readingPace: Number(e.target.value) })}
+        >
+          {readingPaces.map((speed) => (
+            <option key={speed} value={speed}>
+              {speed} words per minute
+            </option>
+          ))}
         </select>
       </label>
       <label>
@@ -52,21 +140,16 @@ export default function ReaderSettings({ preferences: p }: { preferences: Reader
           ['wordSpacing', 'Word spacing', 0, 0.5, 0.05, 'em'],
         ] as const
       ).map(([key, label, min, max, step, unit]) => (
-        <label key={key}>
-          {label}{' '}
-          <output>
-            {p[key]}
-            {unit}
-          </output>
-          <input
-            type="range"
-            min={min}
-            max={max}
-            step={step}
-            value={p[key]}
-            onChange={(e) => change({ [key]: Number(e.target.value) })}
-          />
-        </label>
+        <ReadingSlider
+          key={key}
+          label={label}
+          min={min}
+          max={max}
+          step={step}
+          unit={unit}
+          value={p[key]}
+          onChange={(value) => change({ [key]: value })}
+        />
       ))}
       <label>
         Reader theme
@@ -155,6 +238,14 @@ export default function ReaderSettings({ preferences: p }: { preferences: Reader
           </label>
         </>
       )}
+      <label className="study-check">
+        <input
+          type="checkbox"
+          checked={p.autoMarkVerses}
+          onChange={(e) => change({ autoMarkVerses: e.target.checked })}
+        />
+        Mark verses read as they pass the reading line
+      </label>
       <label className="study-check">
         <input
           type="checkbox"

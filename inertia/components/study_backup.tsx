@@ -1,10 +1,12 @@
-import { useState } from 'react'
-import { usePage } from '@inertiajs/react'
+import { workspaceKey, workspaceOwner } from '~/lib/workspace'
+import { useState, useContext } from 'react'
+import { ReaderSession } from '~/hooks/use_update_toast'
 import { Link } from '@adonisjs/inertia/react'
 import { downloadStudy, studyMarkdown } from '~/lib/study_export'
 import { updateStudy, useStudy } from '~/hooks/use_study'
 import { STUDY_PLAN_STORAGE, parsePlanProgress } from '../../shared/study_plans.js'
 import {
+  accountCopyLimit,
   parsePlaces,
   parseBackup,
   mergeBackup,
@@ -17,17 +19,20 @@ function capture(study: StudyData): StudyBackup {
   return {
     version: 2,
     study,
-    plans: parsePlanProgress(localStorage.getItem(STUDY_PLAN_STORAGE)),
-    places: parsePlaces(JSON.parse(localStorage.getItem(atlasKey) ?? '{}')),
+    plans: parsePlanProgress(localStorage.getItem(workspaceKey(STUDY_PLAN_STORAGE))),
+    places: parsePlaces(JSON.parse(localStorage.getItem(workspaceKey(atlasKey)) ?? '{}')),
   }
 }
 function summary({ study, places, plans }: StudyBackup) {
   return [
-    study.notebook.length + ' pages',
+    study.chains.filter((chain) => chain.links.length).length + ' link chains',
+    study.notebook.length + ' notes',
     study.annotations.length + ' annotations',
     study.questions.length + ' questions',
     study.sermons.length + ' sermons',
     study.history.length + ' reading entries',
+    study.readingItems.filter((item) => item.kind === 'bookmark').length + ' bookmarks',
+    study.readingItems.filter((item) => item.kind === 'queue').length + ' queued passages',
     Object.keys(plans).length + ' plans',
     Object.keys(places).length + ' saved places',
   ].join(' · ')
@@ -36,9 +41,9 @@ async function restore(merged: StudyBackup, preferences: boolean) {
   const changes = [
     [STUDY_PLAN_STORAGE, JSON.stringify(merged.plans)],
     [atlasKey, JSON.stringify(merged.places)],
-  ].map(([key, next]) => ({ key, next, before: localStorage.getItem(key) }))
+  ].map(([key, next]) => ({ key, next, before: localStorage.getItem(workspaceKey(key)) }))
   try {
-    for (const { key, next } of changes) localStorage.setItem(key, next)
+    for (const { key, next } of changes) localStorage.setItem(workspaceKey(key), next)
     const saved = await updateStudy(
       (current) =>
         parseStudyBackup({
@@ -50,16 +55,22 @@ async function restore(merged: StudyBackup, preferences: boolean) {
     if (!saved) throw new Error('Could not save this backup. Check available browser storage.')
   } catch (error) {
     for (const { key, next, before } of changes) {
-      if (localStorage.getItem(key) !== next) continue
-      if (before === null) localStorage.removeItem(key)
-      else localStorage.setItem(key, before)
+      if (localStorage.getItem(workspaceKey(key)) !== next) continue
+      if (before === null) localStorage.removeItem(workspaceKey(key))
+      else localStorage.setItem(workspaceKey(key), before)
     }
     throw error
   }
-  localStorage.removeItem('bible-reader:last-passage')
-  window.dispatchEvent(new StorageEvent('storage', { key: STUDY_PLAN_STORAGE }))
+  localStorage.removeItem(workspaceKey('bible-reader:last-passage'))
+  window.dispatchEvent(new StorageEvent('storage', { key: workspaceKey(STUDY_PLAN_STORAGE) }))
 }
-type Preview = { copy: StudyBackup | null; revision: string | null; userId: number; local: string }
+type Preview = {
+  size: number
+  copy: StudyBackup | null
+  revision: string | null
+  userId: number
+  local: string
+}
 async function accountRequest(method: string = 'GET', body?: object) {
   const token = document.cookie
     .split('; ')
@@ -84,11 +95,25 @@ async function accountRequest(method: string = 'GET', body?: object) {
 
 export default function BackupPanel() {
   const { data, saving } = useStudy()
-  const { account } = usePage().props
+  const { account } = useContext(ReaderSession)
   const [backup, setBackup] = useState<StudyBackup | null>(null)
   const [preferences, setPreferences] = useState(false)
   const [preview, setPreview] = useState<Preview | null>(null)
   const [message, setMessage] = useState('')
+  const [lastBackup, setLastBackup] = useState(() => {
+    try {
+      return localStorage.getItem(workspaceKey('bible-last-backup'))
+    } catch {
+      return null
+    }
+  })
+  function backedUp(kind: string) {
+    const value = kind + ' · ' + new Date().toLocaleString()
+    setLastBackup(value)
+    try {
+      localStorage.setItem(workspaceKey('bible-last-backup'), value)
+    } catch {}
+  }
   const [busy, setBusy] = useState(false)
   async function run(action: () => Promise<void>) {
     setMessage('')
@@ -105,7 +130,16 @@ export default function BackupPanel() {
     <fieldset className="study-backup study-fieldset" disabled={busy || saving}>
       <h2>Keep a copy of your study</h2>
       <p>
-        JSON includes notebook pages, annotations, questions and answers, sermons, history, reading
+        {account?.email ?? 'Signed out'} ·{' '}
+        {workspaceOwner()
+          ? account
+            ? 'Separate account workspace'
+            : 'Guest workspace'
+          : 'Shared browser workspace'}
+      </p>
+      <p>Last backup on this device · {lastBackup ?? 'No recorded export or sync'}</p>
+      <p>
+        JSON includes links, notes, annotations, questions and answers, sermons, history, reading
         preferences, study plans and saved 3D Atlas places. Activity statistics stay in this
         browser. Use Markdown for a readable copy of your notes.
       </p>
@@ -117,6 +151,7 @@ export default function BackupPanel() {
               if (new Blob([json]).size > 20 * 1024 * 1024)
                 throw new Error('This backup exceeds the 20 MB restore limit.')
               downloadStudy(json, 'bible-study-backup.json', 'application/json')
+              backedUp('JSON export requested')
             })
           }
         >
@@ -182,9 +217,15 @@ export default function BackupPanel() {
       )}
       <h3>Manual account sync</h3>
       <p>
-        Study data stays in this browser after sign-out. Only sync on a personal device. Sync merges
-        all study data listed above with a copy stored on the server. It keeps this browser’s
-        reading preferences and can bring back deleted items.
+        Study workspace size before merging ·{' '}
+        {(new Blob([JSON.stringify(data)]).size / 1048576).toFixed(2)} MiB. Account copies include
+        plans and places and can be up to {accountCopyLimit / 1048576} MiB.
+      </p>
+      <p>
+        Use Shared device mode in Account settings to separate work after sign-out. Sync merges all
+        study data listed above with a copy stored on the server. It keeps this browser’s reading
+        preferences. Deleted notes stay removed unless edited later. Cleared marks stay cleared
+        until marked again. Other deleted items may return when merged.
       </p>
       {account ? (
         <>
@@ -197,10 +238,15 @@ export default function BackupPanel() {
                 const remote = await accountRequest()
                 if (remote.userId !== account.id)
                   throw new Error('Your sign-in changed. Refresh before continuing.')
+                const copy = remote.copy ? parseBackup(remote.copy) : null
+                const size = new Blob([
+                  copy ? JSON.stringify(mergeBackup(JSON.parse(local), copy)) : local,
+                ]).size
                 setPreview({
+                  size,
                   userId: account.id,
                   revision: remote.revision,
-                  copy: remote.copy ? parseBackup(remote.copy) : null,
+                  copy,
                   local,
                 })
               })
@@ -217,6 +263,7 @@ export default function BackupPanel() {
                 <strong>{account.email}</strong> ·{' '}
                 {preview.copy ? summary(preview.copy) : 'No saved copy'}
               </p>
+              <p>Combined size · {(preview.size / 1048576).toFixed(2)} MiB</p>
               <button
                 className="study-primary"
                 onClick={() =>
@@ -227,10 +274,7 @@ export default function BackupPanel() {
                     const merged = preview.copy ? mergeBackup(local, preview.copy) : local
                     const payload = JSON.stringify(merged)
                     const request = { userId: account.id, revision: preview.revision, payload }
-                    if (
-                      new Blob([payload]).size > 768 * 1024 ||
-                      new Blob([JSON.stringify(request)]).size > 1000000
-                    )
+                    if (new Blob([payload]).size > accountCopyLimit)
                       throw new Error('This study is too large for account sync. Use a JSON file.')
                     await accountRequest('POST', request)
                     setPreview(null)
@@ -241,6 +285,7 @@ export default function BackupPanel() {
                         'Account copy saved. Local restore failed. Free up browser storage and sync again.'
                       )
                     }
+                    backedUp('Account sync')
                     setMessage('Study synced with ' + account.email + '.')
                   })
                 }

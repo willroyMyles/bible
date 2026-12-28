@@ -32,7 +32,14 @@ test('KJV word study preserves text, opens multiple entries and restores keyboar
 }) => {
   const page = await browserContext.visit('/bible?book=john&chapter=3&verse=16')
   const before = await page.locator('#verse-16 .study-verse-text').textContent()
-  await page.getByLabel('Strong’s word study', { exact: true }).check()
+  const wordStudy = page.getByRole('button', { name: 'Strong’s word study', exact: true })
+  assert.equal(await wordStudy.getAttribute('aria-pressed'), 'false')
+  await wordStudy.click()
+  assert.equal(await wordStudy.getAttribute('aria-pressed'), 'true')
+  await wordStudy.press('Space')
+  assert.equal(await wordStudy.getAttribute('aria-pressed'), 'false')
+  assert.equal(await page.locator('.strong-word').count(), 0)
+  await wordStudy.press('Enter')
   assert.equal(await page.locator('#verse-16 .study-verse-text').textContent(), before)
   const loved = page
     .locator('#verse-16')
@@ -102,7 +109,7 @@ test('different KJV wording opens explicit source phrases without guessed inline
   browserContext,
 }) => {
   const page = await browserContext.visit('/bible?book=genesis&chapter=4&verse=22')
-  await page.getByLabel('Strong’s word study', { exact: true }).check()
+  await page.getByRole('button', { name: 'Strong’s word study', exact: true }).click()
   await page.getByRole('button', { name: 'Word study (Genesis 4:22)', exact: true }).click()
   const modal = page.getByRole('dialog')
   await modal.getByRole('region', { name: 'CrossWire source wording' }).waitFor()
@@ -117,7 +124,7 @@ test('Berean word study links Hebrew and Greek forms and keeps different wording
   const page = await browserContext.visit('/bible?book=psalms&chapter=23&verse=1&translation=bsb')
   await page.setViewportSize({ width: 390, height: 844 })
   const before = await page.locator('#verse-1 .study-verse-text').textContent()
-  await page.getByLabel('Word study', { exact: true }).check()
+  await page.getByRole('button', { name: 'Word study', exact: true }).click()
   assert.equal(await page.locator('#verse-1 .study-verse-text').textContent(), before)
   await page.locator('#verse-1').getByRole('button', { name: 'Study want: H2637' }).click()
   const modal = page.getByRole('dialog')
@@ -149,7 +156,7 @@ test('other translations let readers choose a Berean phrase with retry and no fa
   assert,
 }) => {
   const page = await browserContext.visit('/bible?book=john&chapter=3&verse=16&translation=web')
-  await page.getByLabel('Word study', { exact: true }).check()
+  await page.getByRole('button', { name: 'Word study', exact: true }).click()
   assert.equal(await page.locator('.strong-word').count(), 0)
   await page.route('**/concordance/verse?**', (route) => route.fulfill({ status: 503, body: '' }))
   await page.getByRole('button', { name: 'Word study (John 3:16)' }).click()
@@ -171,7 +178,7 @@ test('word study distinguishes different numbering from an empty interlinear ver
   browserContext,
 }) => {
   const page = await browserContext.visit('/bible?book=romans&chapter=14&verse=26&translation=web')
-  await page.getByLabel('Word study', { exact: true }).check()
+  await page.getByRole('button', { name: 'Word study', exact: true }).click()
   await page.getByRole('button', { name: 'Word study (Romans 14:26)' }).click()
   await page.getByText(/numbers the passage differently/).waitFor()
   await page.keyboard.press('Escape')

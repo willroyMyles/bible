@@ -28,10 +28,11 @@ test('Q&A selection saves a question, multiple answers, verse markers and restor
   await page.evaluate(scriptureSelection(17, 35, 16, 4))
   const actions = page.getByRole('group', { name: 'Selected scripture actions' })
   await actions.waitFor()
-  assert.equal(await actions.getByRole('button').count(), 8)
+  await actions.getByRole('button', { name: 'Add to queue' }).waitFor()
+  await actions.getByRole('button', { name: 'Save selected scripture for later' }).waitFor()
   await page.screenshot({ path: 'tmp/qa-selection-popup.png', fullPage: false })
   await actions.getByRole('button', { name: 'Ask a question about selected scripture' }).click()
-  const pane = page.getByRole('tabpanel', { name: 'Q&A', exact: true })
+  const pane = page.getByRole('tabpanel', { name: 'Notebook', exact: true })
   await pane.waitFor()
   assert.isTrue(
     await page.evaluate<boolean>(
@@ -45,8 +46,11 @@ test('Q&A selection saves a question, multiple answers, verse markers and restor
   await pane
     .getByLabel('Your question', { exact: true })
     .fill('What does this passage teach about love?')
+  await pane.getByRole('button', { name: 'Annotate passage' }).click()
+  assert.equal(await pane.getByLabel('Selected passage').textContent(), quote)
+  await pane.getByRole('button', { name: 'Ask a question', exact: true }).click()
   await page.getByRole('tab', { name: 'Sermon notes', exact: true }).click()
-  await page.getByRole('tab', { name: 'Q&A', exact: true }).click()
+  await page.getByRole('tab', { name: 'Notebook', exact: true }).click()
   assert.equal(
     await pane.getByLabel('Your question', { exact: true }).inputValue(),
     'What does this passage teach about love?'
@@ -71,20 +75,20 @@ test('Q&A selection saves a question, multiple answers, verse markers and restor
   assert.equal(await pane.locator('blockquote').textContent(), quote)
   await page.screenshot({ path: 'tmp/qa-desktop.png', fullPage: false })
   await page.goto('/bible?book=genesis&chapter=1')
-  await page.getByRole('tab', { name: 'Q&A', exact: true }).click()
-  await pane.getByText('0 questions', { exact: true }).waitFor()
+  await page.getByRole('tab', { name: 'Notebook', exact: true }).click()
+  await pane.getByText('No notes or questions here yet.', { exact: true }).waitFor()
   assert.equal(await pane.locator('.study-question-card').count(), 0)
   await page.goto('/bible?book=john&chapter=4')
-  await page.getByRole('tab', { name: 'Q&A', exact: true }).click()
-  await pane.getByText('0 questions', { exact: true }).waitFor()
+  await page.getByRole('tab', { name: 'Notebook', exact: true }).click()
+  await pane.getByText('No notes or questions here yet.', { exact: true }).waitFor()
   await page.goto('/study-notes')
-  await page.getByRole('tab', { name: 'Q&A', exact: true }).click()
-  const library = page.getByRole('tabpanel', { name: 'Q&A', exact: true })
-  await library.getByLabel('Search Q&A').fill('whole world')
+  const library = page.getByRole('tabpanel', { name: 'All notes', exact: true })
+  assert.equal(await page.getByRole('tab', { name: /^(Pages|Q&A|Questions)$/ }).count(), 0)
+  await library.getByLabel('Search notebook').fill('whole world')
   await library.getByText('What does this passage teach about love?', { exact: true }).waitFor()
-  await library.getByLabel('Search Q&A').fill('no matching question')
-  await library.getByText('No questions match your search.', { exact: true }).waitFor()
-  await library.getByLabel('Search Q&A').fill('')
+  await library.getByLabel('Search notebook').fill('no matching question')
+  await library.getByText('No matching notes or questions.', { exact: true }).waitFor()
+  await library.getByLabel('Search notebook').fill('')
   await library.getByRole('button', { name: /What does this passage/ }).click()
   await library
     .getByLabel('Add an answer', { exact: true })
@@ -95,8 +99,6 @@ test('Q&A selection saves a question, multiple answers, verse markers and restor
     .getByText('Saved in this browser · Export a backup to keep a copy.', { exact: true })
     .waitFor()
   await page.reload()
-  await page.getByRole('tab', { name: 'Q&A', exact: true }).click()
-  await library.getByRole('button', { name: /What does this passage/ }).click()
   await library.getByText('An answer from the study library.', { exact: true }).waitFor()
   await page.setViewportSize({ width: 390, height: 844 })
   assert.isTrue(
@@ -233,14 +235,179 @@ test('Q&A follows a selected chapter in continuous reading', async ({ browserCon
   await page.getByRole('button', { name: 'Ask a question about selected scripture' }).click()
   await page.getByLabel('Your question', { exact: true }).fill('Who is Gaius?')
   await page.getByRole('button', { name: 'Save question', exact: true }).click()
-  const pane = page.getByRole('tabpanel', { name: 'Q&A', exact: true })
+  const pane = page.getByRole('tabpanel', { name: 'Notebook', exact: true })
   await pane.getByRole('button', { name: /Who is Gaius/ }).waitFor()
-  await pane
-    .getByText('Your questions from 3 John 1, saved in this browser.', { exact: true })
-    .waitFor()
+  await pane.getByRole('button', { name: '3 John 1', exact: true, pressed: true }).waitFor()
   assert.equal(await pane.locator('.study-question-card').count(), 1)
   await page.getByText('Study saved in this browser', { exact: true }).waitFor()
   await page.goto('/bible?book=2-john&chapter=1')
-  await page.getByRole('tab', { name: 'Q&A', exact: true }).click()
-  await pane.getByText('0 questions', { exact: true }).waitFor()
+  await page.getByRole('tab', { name: 'Notebook', exact: true }).click()
+  await pane.getByText('No notes or questions here yet.', { exact: true }).waitFor()
 })
+
+test('Notebook keeps the passage and drafts across all three tools and saves question highlights', async ({
+  browserContext,
+  assert,
+}) => {
+  const page = await browserContext.visit('/bible?book=john&chapter=3&verse=16')
+  await page.setViewportSize({ width: 1440, height: 950 })
+  await page.getByText('Study saved in this browser', { exact: true }).waitFor()
+  await page.evaluate(scriptureSelection(16, 4, 17, 22))
+  await page.getByRole('button', { name: 'Annotate selected scripture' }).click()
+  const pane = page.getByRole('tabpanel', { name: 'Notebook', exact: true })
+  const actions = pane.getByRole('group', { name: 'Create in notebook' })
+  const annotation = pane.getByLabel('Verse note', { exact: true })
+  const question = pane.getByLabel('Your question', { exact: true })
+  const quote = await pane.getByLabel('Selected passage').textContent()
+  await annotation.fill('A reflection in progress')
+  await actions.getByRole('button', { name: 'Ask a question' }).click()
+  assert.equal(await pane.getByLabel('Question passage').textContent(), quote)
+  assert.equal(await question.inputValue(), 'A reflection in progress')
+  await question.fill('What does it mean to give?')
+  await pane.getByRole('button', { name: 'blue highlight' }).click()
+  await actions.getByRole('button', { name: 'New note' }).click()
+  assert.equal(
+    await pane.getByLabel('Notes', { exact: true }).inputValue(),
+    'What does it mean to give?'
+  )
+  await pane.getByLabel('Notes', { exact: true }).fill('A linked note')
+  await pane.getByRole('link', { name: 'John 3:16–17' }).waitFor()
+  await pane.getByText('Saved', { exact: true }).waitFor()
+  await actions.getByRole('button', { name: 'Annotate passage' }).click()
+  assert.equal(await annotation.inputValue(), 'A reflection in progress')
+  await actions.getByRole('button', { name: 'Ask a question' }).click()
+  assert.equal(await question.inputValue(), 'What does it mean to give?')
+  await pane.getByRole('button', { name: 'Save question' }).click()
+  await pane.locator('.study-question-title mark').waitFor()
+  await pane.getByRole('button', { name: /What does it mean to give/ }).click()
+  assert.equal(await pane.locator('.study-question-card .notebook-verse').textContent(), quote)
+  assert.equal(await pane.locator('.notebook-entry .notebook-verse').textContent(), quote)
+  const verseColor = (verse: number) =>
+    page.evaluate<string>(
+      `document.querySelector('#verse-${verse} .verse-body').style.backgroundColor`
+    )
+  assert.equal(await verseColor(16), 'rgba(163, 200, 237, 0.35)')
+  assert.equal(await verseColor(17), 'rgba(163, 200, 237, 0.35)')
+  assert.equal(await verseColor(18), '')
+  await page.reload()
+  await page.getByRole('button', { name: 'View 1 question on John 3:17' }).click()
+  await pane.getByRole('button', { name: 'blue highlight', pressed: true }).waitFor()
+  await pane.getByRole('button', { name: 'green highlight' }).click()
+  await pane.getByRole('button', { name: 'green highlight', pressed: true }).waitFor()
+  assert.equal(await verseColor(16), 'rgba(169, 212, 161, 0.35)')
+  await pane.getByLabel('Filter notebook by color').selectOption('green')
+  await pane.locator('.study-question-title mark').waitFor()
+  assert.equal(await pane.locator('.notebook-entry').count(), 0)
+  await pane.getByRole('button', { name: /What does it mean to give/ }).click()
+  await pane.getByRole('button', { name: 'None', exact: true }).click()
+  await pane.locator('.study-question-title mark').waitFor({ state: 'hidden' })
+  assert.equal(await verseColor(16), '')
+})
+
+test('overlapping question and annotation tags blend and only appear at their range ends', async ({
+  browserContext,
+  assert,
+}) => {
+  const page = await browserContext.visit('/bible?book=john&chapter=3&verse=16')
+  await page.setViewportSize({ width: 1440, height: 950 })
+  await page.getByText('Study saved in this browser', { exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Annotate John 3:16', exact: true }).click()
+  const pane = page.getByRole('tabpanel', { name: 'Notebook', exact: true })
+  await pane.getByLabel('Through verse').selectOption('17')
+  await pane.getByLabel('New tag').fill('Grace')
+  await pane.getByRole('button', { name: 'Add tag' }).click()
+  await pane.getByRole('button', { name: 'Save annotation' }).click()
+  await pane.getByRole('region', { name: 'Verse annotation' }).waitFor({ state: 'hidden' })
+  await page.locator('#verse-17 .study-verse-tag').scrollIntoViewIfNeeded()
+  await page.evaluate(scriptureSelection(17, 4, 18, 18))
+  await page.getByRole('button', { name: 'Ask a question about selected scripture' }).click()
+  const form = pane.getByRole('form', { name: 'New question' })
+  await form.getByLabel('Your question').fill('Who receives this gift?')
+  await form.getByLabel('New tag').fill('Love')
+  await form.getByLabel('Tag color').fill('#ffd398')
+  await form.getByRole('button', { name: 'Add tag' }).click()
+  await form.getByRole('button', { name: 'Save question' }).click()
+  await pane.getByLabel('Add an answer').waitFor()
+  await page.reload()
+  const chips = (n: number) => page.locator(`#verse-${n} .study-verse-tag`)
+  const style = (n: number, key: string) =>
+    page.evaluate<string>(`document.querySelector('#verse-${n} .verse-body').style.${key}`)
+  await chips(18).waitFor()
+  assert.equal(await chips(16).count(), 0)
+  assert.deepEqual(await chips(17).allTextContents(), ['Grace'])
+  assert.deepEqual(await chips(18).allTextContents(), ['Love'])
+  assert.equal(await style(16, 'backgroundColor'), 'rgba(169, 212, 161, 0.35)')
+  assert.include(await style(17, 'backgroundImage'), 'linear-gradient')
+  assert.include(await style(17, 'backgroundImage'), 'rgba(169, 212, 161, 0.35)')
+  assert.include(await style(17, 'backgroundImage'), 'rgba(255, 211, 152, 0.35)')
+  assert.equal(await style(18, 'backgroundColor'), 'rgba(255, 211, 152, 0.35)')
+  await chips(18).click()
+  const body = pane.locator('.study-question-body')
+  await body.getByRole('button', { name: 'Grace' }).click()
+  await chips(18).filter({ hasText: 'Grace' }).waitFor()
+  assert.equal(await style(18, 'backgroundImage'), await style(17, 'backgroundImage'))
+  assert.equal(await chips(17).count(), 1)
+  await page.getByText('Study saved in this browser', { exact: true }).waitFor()
+  await page.reload()
+  await chips(18).nth(1).waitFor()
+  assert.deepEqual(await chips(18).allTextContents(), ['Grace', 'Love'])
+  await page.evaluate("document.querySelector('#verse-17').scrollIntoView({block:'center'})")
+  await page.screenshot({ path: 'tmp/reader-tag-overlap.png' })
+  await chips(17).click()
+  await pane.getByRole('heading', { name: 'Edit annotation' }).waitFor()
+}).timeout(30000)
+
+test('phone can tap Bible immediately after saving a question and return to the same verse', async ({
+  browser,
+  assert,
+  cleanup,
+}) => {
+  const page = await browser.newPage({
+    baseURL: `http://${process.env.HOST}:${process.env.PORT}`,
+    viewport: { width: 390, height: 700 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  cleanup(() => page.close())
+  await page.goto('/bible?book=john&chapter=3&verse=16')
+  await page.getByText('Study saved in this browser', { exact: true }).waitFor()
+  const verse = page.locator('#verse-16')
+  await page.evaluate("document.querySelector('#verse-16').scrollIntoView({block:'center'})")
+  const before = (await verse.boundingBox())!.y
+  await page.evaluate(scriptureSelection(16, 0, 16, 32))
+  await page.getByRole('button', { name: 'Ask a question about selected scripture' }).click()
+  const pane = page.locator('#study-tool-panel-qa')
+  await pane.getByLabel('Your question').fill('What does love mean?')
+  await pane.getByRole('button', { name: 'Save question' }).click()
+  await pane.getByLabel('Add an answer').waitFor()
+  await page.screenshot({ path: 'tmp/phone-after-question.png' })
+  const tab = page.locator('.study-mobile-tabs button')
+  const box = (await tab.boundingBox())!
+  assert.isAtLeast(box.y, 60)
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+  await verse.waitFor({ timeout: 2000 })
+  await page.waitForFunction(
+    `Math.abs(document.querySelector('#verse-16').getBoundingClientRect().y - ${before}) < 3`,
+    undefined,
+    { timeout: 2000 }
+  )
+}).timeout(30000)
+
+test('a note typed immediately before switching fills empty question and annotation drafts', async ({
+  browserContext,
+  assert,
+}) => {
+  const page = await browserContext.visit('/bible?book=john&chapter=3')
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await page.getByRole('tab', { name: 'Notebook', exact: true }).click()
+  const pane = page.locator('#study-tool-panel-qa')
+  await pane.getByRole('button', { name: 'New note' }).click()
+  await pane.getByLabel('Notes', { exact: true }).fill('Carry this text')
+  await pane.getByRole('button', { name: 'Ask a question', exact: true }).click()
+  assert.equal(await pane.getByLabel('Your question').inputValue(), 'Carry this text')
+  await pane.getByRole('button', { name: 'Annotate passage' }).click()
+  assert.equal(await pane.getByLabel('Verse note').inputValue(), 'Carry this text')
+  await pane.getByLabel('Verse note').fill('Different draft')
+  await pane.getByRole('button', { name: 'New note' }).click()
+  assert.equal(await pane.getByLabel('Notes', { exact: true }).inputValue(), 'Carry this text')
+}).timeout(30000)

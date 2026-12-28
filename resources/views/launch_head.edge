@@ -1,0 +1,50 @@
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/bible-192.png" />
+<link rel="icon" type="image/svg+xml" href="/icons/bible.svg" />
+<meta name="apple-mobile-web-app-title" content="Bible" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#f5f5f6" />
+<script>
+  const appearance = document.documentElement.dataset
+  try {
+    appearance.theme = localStorage.getItem('app_theme') || appearance.theme
+    appearance.palette = localStorage.getItem('app_palette') || appearance.palette
+  } catch {}
+  if (appearance.theme === 'system') {
+    appearance.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  }
+</script>
+<style>
+  .app-launch {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 20px;
+    background: var(--paper, #f5f5f6);
+  }
+  [data-theme="dark"] .app-launch { background: var(--paper, #333); }
+  #app:not(:empty) + .app-launch { display: none; }
+  .app-launch::before {
+    content: "";
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+    background: url('/apple-touch-icon.png') center / cover;
+  }
+  .app-launch::after {
+    content: "";
+    width: 20px;
+    height: 20px;
+    border: 2px solid #8884;
+    border-top-color: var(--ink, #181a20);
+    border-radius: 50%;
+  }
+  @keyframes launch-spin { to { transform: rotate(1turn); } }
+  @media (prefers-reduced-motion: no-preference) {
+    .app-launch::after { animation: launch-spin 800ms linear infinite; }
+  }
+</style>

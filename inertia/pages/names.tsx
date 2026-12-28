@@ -1,3 +1,7 @@
+import { useContext } from 'react'
+import { ReaderSession } from '~/hooks/use_update_toast'
+import { useOffline } from '~/hooks/use_offline'
+import { formatNumber } from '../../shared/format_number.js'
 import type { JSONDataTypes } from '@adonisjs/core/types/transformers'
 import { useState } from 'react'
 import { router } from '@inertiajs/react'
@@ -127,7 +131,7 @@ function References({
   return (
     <details className="names-references" onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>
-        {refs.length.toLocaleString()} {refs.length === 1 ? 'reference' : 'references'}
+        {formatNumber(refs.length)} {refs.length === 1 ? 'reference' : 'references'}
       </summary>
       {!open && <p className="names-meta">{referenceLink(refs[0])}</p>}
       {open && (
@@ -142,6 +146,8 @@ function References({
 }
 
 export default function Names(props: Props) {
+  const offline = useOffline()
+  const { canImport } = useContext(ReaderSession)
   const [reference, setReference] = useState<string | null>(null)
   const {
     names,
@@ -167,18 +173,21 @@ export default function Names(props: Props) {
       title="Names"
       description="Explore Bible names, their Hebrew spellings, and suggested meanings."
       actions={
-        <Form route="names.sync">
-          {({ processing }) => (
-            <button
-              className="btn btn--primary"
-              type="submit"
-              disabled={processing || databaseError}
-            >
-              <RefreshCw size={15} />
-              {processing ? 'Syncing…' : 'Sync names'}
-            </button>
-          )}
-        </Form>
+        canImport &&
+        !offline && (
+          <Form route="names.sync">
+            {({ processing }) => (
+              <button
+                className="btn btn--primary"
+                type="submit"
+                disabled={processing || databaseError}
+              >
+                <RefreshCw size={15} />
+                {processing ? 'Syncing…' : 'Sync names'}
+              </button>
+            )}
+          </Form>
+        )
       }
     >
       <p className="atlas-names-link">
@@ -202,7 +211,7 @@ export default function Names(props: Props) {
           <div className="names-toolbar">
             <div>
               <strong>
-                {total.toLocaleString()} names
+                {formatNumber(total)} names
                 {translation && <span className="names-translation">{translation}</span>}
               </strong>
               <p className="names-meta">
@@ -346,7 +355,7 @@ export default function Names(props: Props) {
                         </td>
                         <td className="names-verses">
                           {typeof record.data.verseCount === 'number'
-                            ? record.data.verseCount.toLocaleString()
+                            ? formatNumber(record.data.verseCount)
                             : '—'}
                         </td>
                         <td>
@@ -359,9 +368,9 @@ export default function Names(props: Props) {
               </div>
               <div className="names-pagination">
                 <span>
-                  {((page - 1) * 50 + 1).toLocaleString()}–
-                  {Math.min(page * 50, filteredTotal).toLocaleString()} of{' '}
-                  {filteredTotal.toLocaleString()}
+                  {formatNumber((page - 1) * 50 + 1)}–
+                  {formatNumber(Math.min(page * 50, filteredTotal))} of{' '}
+                  {formatNumber(filteredTotal)}
                   {search ? (filteredTotal === 1 ? ' match' : ' matches') : ' names'}
                 </span>
                 <div>
@@ -396,7 +405,9 @@ export default function Names(props: Props) {
                   ? exact
                     ? `No name matches “${search}” exactly. Try searching all details.`
                     : `No names or details match “${search}”. Try another search.`
-                  : 'Sync names from BibleAsk to build your library. Your names will be saved for your next visit.'}
+                  : canImport
+                    ? 'Sync names from BibleAsk to build your library.'
+                    : 'A library operator can import the names collection from BibleAsk.'}
               </p>
             </div>
           )}

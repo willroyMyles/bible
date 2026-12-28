@@ -18,8 +18,9 @@ export function captureReadingPosition(reader: HTMLElement | null) {
   const y = verse.getBoundingClientRect().top
   if (y > bottom || verse.getBoundingClientRect().bottom < top) return
   return () => {
-    if (!verse.getClientRects().length) return
-    const delta = verse.getBoundingClientRect().top - y
+    const anchor = verse.isConnected ? verse : document.getElementById(verse.id)
+    if (!anchor?.getClientRects().length || !reader.contains(anchor)) return
+    const delta = anchor.getBoundingClientRect().top - y
     if (window.matchMedia('(max-width: 720px)').matches) window.scrollBy(0, delta)
     else reader.scrollBy(0, delta)
   }

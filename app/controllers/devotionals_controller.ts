@@ -1,24 +1,34 @@
+import { canImport } from '#services/accounts'
 import { validReferences } from '#services/bible_reader'
 import type { HttpContext } from '@adonisjs/core/http'
 import {
   devotionalSettings,
   listDevotionals,
   parsePreferences,
-  saveDevotionalPreferences,
   syncDevotionals,
 } from '#services/devotionals'
 
+const cookie = 'devotional-display'
+function display(request: HttpContext['request']) {
+  try {
+    return parsePreferences(request.cookie(cookie))
+  } catch {
+    return undefined
+  }
+}
 export default class DevotionalsController {
   async index({ request, inertia }: HttpContext) {
-    const data = await listDevotionals(request.qs())
+    const data = await listDevotionals(request.qs(), display(request))
     return inertia.render('devotionals', {
       ...data,
       references: validReferences(data.devotionals.flatMap((entry) => entry.scripture)),
     })
   }
 
-  async settings({ inertia }: HttpContext) {
-    return inertia.render('settings', { settings: await devotionalSettings() })
+  async settings({ inertia, request }: HttpContext) {
+    return inertia.render('settings', {
+      settings: { ...(await devotionalSettings()), ...display(request) },
+    })
   }
 
   async update({ request, session, response }: HttpContext) {
@@ -27,14 +37,21 @@ export default class DevotionalsController {
       preferences = parsePreferences(request.only(['pageSize', 'previewLength', 'showImages']))
     } catch {
       session.flash('error', 'Choose one of the available display options and try again.')
-      return response.redirect().toRoute('settings.index')
+      return response.redirect().toPath('/settings?tab=devotionals')
     }
-    await saveDevotionalPreferences(preferences)
+    response.cookie(cookie, preferences, {
+      path: '/',
+      maxAge: '365 days',
+      httpOnly: true,
+      sameSite: 'lax',
+    })
     session.flash('success', 'Devotional display settings saved.')
-    return response.redirect().toRoute('settings.index')
+    return response.redirect().toPath('/settings?tab=devotionals')
   }
 
-  async sync({ request, session, response, logger }: HttpContext) {
+  async sync({ account, request, session, response, logger }: HttpContext) {
+    if (!canImport(account))
+      return response.forbidden({ message: 'Only library operators can import.' })
     const mode = request.input('mode')
     if (mode !== 'latest' && mode !== 'archive')
       return response.badRequest({ message: 'Choose latest or archive.' })
@@ -56,6 +73,6 @@ export default class DevotionalsController {
       const query = new URLSearchParams(filters)
       return response.redirect().toPath(`/devotionals?${query}`)
     }
-    return response.redirect().toRoute('settings.index')
+    return response.redirect().toPath('/settings?tab=devotionals')
   }
 }

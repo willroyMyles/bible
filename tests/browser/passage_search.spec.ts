@@ -54,6 +54,13 @@ test('passage suggestions respect omitted verse numbers in the selected translat
   await search.press('Enter')
   await page.waitForURL(/book=acts&chapter=8&translation=rv&verse=40/)
   await page.locator('#verse-40').waitFor()
+  await page.getByText('Study saved in this browser', { exact: true }).waitFor()
+  await page.goto('/')
+  await page.getByRole('link', { name: /Continue Acts 8/ }).waitFor()
+  await search.fill('Acts 8:37')
+  await page.getByText('No matching passage. Try John 3:16.').waitFor()
+  await search.fill('Acts 8:40')
+  await page.getByRole('option', { name: 'Acts 8:40' }).waitFor()
 }).timeout(30000)
 
 test('pane header controls align and the reader fits narrow screens', async ({
@@ -62,7 +69,7 @@ test('pane header controls align and the reader fits narrow screens', async ({
 }) => {
   const page = await browserContext.visit('/bible?book=john&chapter=3')
   await page.getByText('Study saved in this browser', { exact: true }).waitFor()
-  await page.getByRole('tab', { name: 'Threads', exact: true }).click()
+  await page.getByRole('tab', { name: 'Cross-references', exact: true }).click()
   for (const width of [1440, 1920, 1280]) {
     await page.setViewportSize({ width, height: 1000 })
     const controls = [
@@ -70,7 +77,7 @@ test('pane header controls align and the reader fits narrow screens', async ({
       page.getByLabel('Translation', { exact: true }),
       page.getByRole('searchbox', { name: 'Search chapter' }),
       page.locator('.strong-toggle'),
-      page.getByRole('tab', { name: 'Threads', exact: true }),
+      page.getByRole('tab', { name: 'Cross-references', exact: true }),
       page.getByRole('button', { name: 'Collapse study pane' }),
     ]
     const boxes = await Promise.all(controls.map((control) => control.boundingBox()))
@@ -80,7 +87,7 @@ test('pane header controls align and the reader fits narrow screens', async ({
   assert.equal(
     await page
       .locator('.study-reader-toolbar')
-      .getByRole('button', { name: 'Threads', exact: true })
+      .getByRole('button', { name: 'Cross-references', exact: true })
       .count(),
     0
   )

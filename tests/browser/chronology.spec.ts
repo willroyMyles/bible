@@ -16,7 +16,7 @@ test('explore years, preview a passage, and locate people across eras', async ({
   await page.locator('dialog.reference-modal').waitFor({ state: 'detached' })
   await page.keyboard.press('Escape')
   await button('Zoom in').click()
-  assert.notEqual(await page.locator('.ct-chart output').innerText(), '4004 BC – 2300 BC')
+  assert.notEqual(await page.locator('.ct-chart output').innerText(), '4,004 BC – 2,300 BC')
   await button('Later years').click()
   await button('Reset timeline').click()
   await button('The Flood').click()
@@ -107,4 +107,21 @@ test('horizontal trackpad gestures pan time and follow eras without taking over 
   await page.mouse.move(x + width / 2, y + 100)
   await page.mouse.wheel(width * 0.8, 0)
   await selected('Exile & Return')
+})
+
+test('lifespans and reigns keep the active atlas passage and other chronology models', async ({
+  browserContext,
+  assert,
+}) => {
+  const page = await browserContext.visit('/atlas?passage=Acts%2016&scope=passage')
+  await page.getByRole('link', { name: 'Bible history' }).click()
+  await page.getByRole('link', { name: 'Lifespans & reigns' }).click()
+  await page.getByRole('region', { name: 'Bible timeline' }).waitFor()
+  const route = new URL(page.url())
+  assert.equal(route.pathname, '/atlas')
+  assert.equal(route.searchParams.get('view'), 'lifespans')
+  assert.equal(route.searchParams.get('scope'), 'passage')
+  await page.getByRole('link', { name: 'Return to Acts 16' }).waitFor()
+  await page.getByRole('link', { name: 'Events', exact: true }).click()
+  await page.getByLabel('Chronology model').waitFor()
 })

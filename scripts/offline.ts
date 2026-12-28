@@ -1,12 +1,15 @@
-import { familyCatalog } from '../app/services/family_catalog.js'
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
-import type { Manifest, Plugin } from 'vite'
+import { build, type Manifest, type Plugin } from 'vite'
+import { appleTouchIcon } from '../app/services/apple_touch_icon.js'
+import { indexWords } from '../shared/concordance.js'
 import { translations } from '../shared/reader_study.js'
 import {
   offlinePrefix,
+  atlasPath,
+  libraryPath,
   type OfflineConfig,
   type OfflineEdition,
   type OfflineCatalog,
@@ -18,7 +21,8 @@ const source = (file: string) => readFileSync(join('resources/bible', file))
 const edition = (file: string): OfflineEdition => JSON.parse(gunzipSync(source(file)).toString())
 
 // Prepare the public text once per build. No user pages, session state or remote resources.
-function writeEditions(dir: string) {
+async function writeEditions(dir: string) {
+  const { familyCatalog } = await import('../app/services/family_catalog.js')
   const save = (key: string, value: unknown) => {
     const bytes = Buffer.isBuffer(value) ? value : gzipSync(JSON.stringify(value))
     const name = `offline-${key}-${hash(bytes)}.bin`
@@ -33,6 +37,7 @@ function writeEditions(dir: string) {
   const catalog: OfflineCatalog = {
     books: kjv.map(({ chapters, ...book }) => ({ ...book, chapterCount: chapters.length })),
     translations: [],
+    ranges: {},
   }
   const editions = {} as OfflineConfig['editions']
   for (const version of translations) {
@@ -77,8 +82,33 @@ function writeEditions(dir: string) {
     })
     editions[code] = save(code, data)
   }
+  const { data, lexicon } = await import('../app/services/strong_data.js')
+  // Each gzip member contains one chapter. Slice the cached blob before decompressing.
+  const berean = source('berean/chapters.gz')
+  const { ranges, sha256 } = JSON.parse(source('berean/source.json').toString())
+  if (createHash('sha256').update(berean).digest('hex') !== sha256)
+    throw new Error('Invalid Berean snapshot')
+  const positions = JSON.parse(gunzipSync(source('berean/positions.json.gz')).toString())
+  const blocks: Buffer[] = []
+  let offset = 0
+  for (const book of kjv)
+    book.chapters.forEach((chapter, index) => {
+      const key = book.id + ':' + (index + 1)
+      const tags = Object.fromEntries(
+        chapter.map((_, i) => [i + 1, data.verses[key + ':' + (i + 1)]])
+      )
+      const words = JSON.parse(gunzipSync(berean.subarray(...ranges[key])).toString())
+      if (words.some((row: unknown[], i: number) => row.length !== positions[key]?.[i]?.length))
+        throw new Error('Missing positions for ' + key)
+      const block = gzipSync(JSON.stringify({ tags, words, positions: positions[key] }))
+      blocks.push(block)
+      catalog.ranges[key] = [offset, (offset += block.length)]
+    })
   return {
     editions,
+    words: save('words', Buffer.concat(blocks)),
+    concordance: save('concordance', indexWords(lexicon, data.verses)),
+    plans: save('plans', source('study-plans.json.gz')),
     catalog: save('catalog', catalog),
     connections: save('cross-references', source('cross-references.json.gz')),
     commentary: save('commentary', source('analysis/commentary.json.gz')),
@@ -86,65 +116,87 @@ function writeEditions(dir: string) {
   }
 }
 
-export function offlineBuild(): Plugin {
+// A restarted worker must be able to handle the first navigation before any
+// app chunks are available. Keep its entire dependency graph in the registration.
+async function bundleWorker() {
+  const result = await build({
+    configFile: false,
+    publicDir: false,
+    build: {
+      write: false,
+      lib: { entry: 'inertia/offline/worker.ts', formats: ['iife'], name: 'BibleWorker' },
+    },
+  })
+  const output = Array.isArray(result) ? result[0] : result
+  if (!('output' in output) || output.output.length !== 1 || output.output[0].type !== 'chunk') {
+    throw new Error('Expected one self-contained offline worker')
+  }
+  return output.output[0].code
+}
+
+export function offlineBuild(version: string): Plugin {
   return {
     name: 'offline-bible',
     apply: 'build',
-    writeBundle({ dir }) {
+    async writeBundle({ dir }) {
       if (!dir) throw new Error('Missing Vite output directory')
       const manifest: Manifest = JSON.parse(readFileSync(join(dir, '.vite/manifest.json'), 'utf8'))
       const entry = manifest['inertia/app.tsx']
-      const worker = manifest['inertia/offline/worker.ts']
+      const worker = await bundleWorker()
       const files = new Set<string>()
-      function include(key: string) {
-        const chunk = manifest[key]
-        const path = '/assets/' + chunk.file
-        if (files.has(path)) return
-        files.add(path)
-        for (const css of chunk.css ?? []) files.add('/assets/' + css)
-        for (const dependency of chunk.imports ?? []) include(dependency)
+      // Include lazy pages and dynamic dependencies such as Leaflet, even on a cold start.
+      for (const chunk of Object.values(manifest)) {
+        for (const file of [chunk.file, ...(chunk.css ?? []), ...(chunk.assets ?? [])])
+          files.add('/assets/' + file)
       }
-      include('inertia/app.tsx')
-      for (const page of [
-        'bible',
-        'study_notes',
-        'dashboard',
-        'downloads',
-        'offline',
-        'reference',
-        'cross_references',
-        'reference_graph',
-        'family_tree',
-      ]) {
-        include(`inertia/pages/${page}.tsx`)
+      const data = await writeEditions(dir)
+      const { bundledLibrary } = await import('../app/services/inventory.js')
+      writeFileSync(join(dir, 'inventory.json'), JSON.stringify(await bundledLibrary()))
+      writeFileSync(
+        join(dir, 'reader-index.json'),
+        JSON.stringify({ words: data.words, catalog: data.catalog })
+      )
+      const { editions, ...packs } = data
+      for (const path of [...Object.values(packs), ...Object.values(editions)]) files.add(path)
+      const staticFiles = [
+        '/palettes.css',
+        '/timeline-valley.jpg',
+        '/manifest.webmanifest',
+        '/apple-touch-icon.png',
+      ]
+      for (const folder of ['atlas-3d', 'fonts', 'licenses', 'icons']) {
+        for (const item of readdirSync(join('public', folder), {
+          recursive: true,
+          withFileTypes: true,
+        })) {
+          if (item.isFile() && !item.name.startsWith('.'))
+            staticFiles.push('/' + join(item.parentPath, item.name).slice('public/'.length))
+        }
       }
-      const data = writeEditions(dir)
+      for (const path of staticFiles) files.add(path)
+      const hashes = Object.fromEntries(
+        [...files].map((path) => [
+          path,
+          hash(
+            readFileSync(
+              path.startsWith('/assets/') ? join(dir, path.slice(8)) : join('public', path)
+            )
+          ),
+        ])
+      )
       const config = {
+        version,
+        appleTouchIcon,
         script: '/assets/' + entry.file,
         styles: (entry.css ?? []).map((css) => '/assets/' + css),
-        files: [
-          ...files,
-          '/fonts/atkinson-regular.ttf',
-          '/fonts/opendyslexic-regular.otf',
-          '/licenses/kjv.txt',
-          '/licenses/scripture-scribbles.txt',
-          '/licenses/thiagobodruk-bible.txt',
-          '/licenses/atkinson-hyperlegible.txt',
-          '/licenses/opendyslexic.txt',
-          '/licenses/trekhleb-bible-cross-references.txt',
-          '/licenses/passage-analysis.txt',
-          data.connections,
-          data.commentary,
-          data.family,
-          data.catalog,
-          ...Object.values(data.editions),
-        ],
+        files: [...files, atlasPath, libraryPath],
+        hashes,
         ...data,
       }
-      const cache = offlinePrefix + hash(worker.file + JSON.stringify(config))
+      const cache = offlinePrefix + hash(worker + JSON.stringify(config))
       writeFileSync(
         join(dir, 'offline-worker.js'),
-        `import "/assets/${worker.file}";\nself.offlineConfig = ${JSON.stringify({ cache, ...config })};\n`
+        `self.offlineConfig = ${JSON.stringify({ cache, ...config })};\n${worker}`
       )
     },
   }

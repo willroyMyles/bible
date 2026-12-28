@@ -1,3 +1,5 @@
+import { chainTitle, linkLibrary, resolveLink } from './study_links'
+import { questionSource } from './notebook'
 import { recordActivity } from '~/hooks/use_activity'
 import { passageLabel, passageUrl, type StudyData } from '../../shared/reader_study.js'
 
@@ -87,19 +89,42 @@ export function noteMarkdown(html: string): string {
 
 export function studyMarkdown(data: StudyData): string {
   const escape = (text: string) => text.replace(/([\\`*_\[\]<>#])/g, '\\$1')
-  const questions = data.questions
+  const library = linkLibrary(data)
+  const tagLine = (tags?: string[]) =>
+    tags?.length ? 'Tags: ' + tags.map(escape).join(', ') + '\n\n' : ''
+  const chains = data.chains
+    .filter((chain) => chain.links.length)
     .map(
-      (q) =>
-        `## ${escape(q.question)}\n\n${passageLabel(q.book, q.chapter, q.start, q.end)} (${q.translation.toUpperCase()})\n\n> ${escape(q.quote).split('\n').join('\n> ')}\n\n${q.answers.map((a, index) => `### Answer ${index + 1}\n\n${escape(a.text)}\n`).join('\n')}\n[Read passage](${passageUrl(q.book, q.chapter, q.translation, q.start, q.end)})\n`
+      (chain) =>
+        `## ${escape(chainTitle(chain, library))}\n\n${tagLine(chain.tags)}` +
+        chain.links
+          .map((link, i) => {
+            const item = resolveLink(link.target, library)
+            const title = escape(link.name ?? item.title)
+            const href = item.href.replace(/\(/g, '%28').replace(/\)/g, '%29')
+            return `### ${i + 1}. ${href ? '[' + title + '](' + href + ')' : title}\n\n${tagLine(link.tags)}${escape(link.reflection)}`
+          })
+          .join('\n\n')
     )
+    .join('\n\n---\n\n')
+  const questions = data.questions
+    .map((q) => {
+      const source = questionSource(q)
+      const context =
+        'book' in q
+          ? `${source.title} (${q.translation.toUpperCase()})\n\n> ${escape(q.quote).split('\n').join('\n> ')}`
+          : escape(source.title)
+      const tags = tagLine(q.tags)
+      return `## ${escape(q.question)}\n\n${context}\n\n${tags}${q.answers.map((a, index) => `### Answer ${index + 1}\n\n${escape(a.text)}\n`).join('\n')}\n[${'book' in q ? 'Read passage' : 'Open source'}](${source.href.replace(/\(/g, '%28').replace(/\)/g, '%29')})\n`
+    })
     .join('\n---\n\n')
   const notebook = data.notebook
     .map(
-      (page) =>
-        `## ${escape(page.title || 'Untitled page')}\n\n${escape(page.text)}\n\nTags: ${page.tags.map(escape).join(', ')}\n\nColor: ${page.color || 'none'}\n\n[${escape(page.source.title)}](${page.source.href.replace(/\(/g, '%28').replace(/\)/g, '%29')})\n`
+      (note) =>
+        `## ${escape(note.title || 'Note')}\n\n${escape(note.text)}\n\nTags: ${note.tags.map(escape).join(', ')}\n\nColor: ${note.color || 'none'}\n\n[${escape(note.source.title)}](${note.source.href.replace(/\(/g, '%28').replace(/\)/g, '%29')})\n`
     )
     .join('\n---\n\n')
-  return `# Global notebook\n\n${notebook}\n# Bible study notes\n\n${data.annotations.map((a) => `## ${passageLabel(a.book, a.chapter, a.start, a.end)} (${a.translation.toUpperCase()})\n\nSet: ${escape(a.set)}\n\n> ${a.quote.split('\n').join('\n> ')}\n\n${escape(a.note)}\n\n${a.tags.map((t) => `#${t.replace(/\s+/g, '-')}`).join(' ')}\n\n[Read passage](${passageUrl(a.book, a.chapter, a.translation, a.start, a.end)})\n`).join('\n---\n\n')}\n# Sermon notes\n\n${data.sermons.map((s) => `## ${escape(s.title || 'Untitled sermon')}\n\n${escape(s.date)} · ${escape(s.speaker)}\n\n${noteMarkdown(s.html)}\n`).join('\n---\n\n')}\n# Questions & answers\n\n${questions}`
+  return `# Notebook\n\n${notebook}\n# Bible study notes\n\n${data.annotations.map((a) => `## ${passageLabel(a.book, a.chapter, a.start, a.end)} (${a.translation.toUpperCase()})\n\nSet: ${escape(a.set)}\n\n> ${a.quote.split('\n').join('\n> ')}\n\n${escape(a.note)}\n\n${a.tags.map((t) => `#${t.replace(/\s+/g, '-')}`).join(' ')}\n\n[Read passage](${passageUrl(a.book, a.chapter, a.translation, a.start, a.end)})\n`).join('\n---\n\n')}\n# Sermon notes\n\n${data.sermons.map((s) => `## ${escape(s.title || 'Untitled sermon')}\n\n${escape(s.date)} · ${escape(s.speaker)}\n\n${noteMarkdown(s.html)}\n`).join('\n---\n\n')}\n# Questions & answers\n\n${questions}${chains ? `\n\n# Links\n\n${chains}` : ''}`
 }
 
 export function downloadStudy(content: string, name: string, mime: string) {

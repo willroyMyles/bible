@@ -1,3 +1,5 @@
+import type { HebrewName } from './hebrew_names.js'
+
 /** The imported hierarchy is kept intact; equal names are distinct entries. */
 export type FamilySource = {
   name: string
@@ -26,7 +28,7 @@ export type FamilyPerson = {
 }
 
 export type FamilyPersonDetails = FamilyPerson & {
-  nameMeanings: { name: string; text: string; sources: string[] }[]
+  nameMeanings: { name: string; text?: string; sources: string[]; hebrew: HebrewName[] }[]
 }
 
 export function normalizeFamilyTree(source: FamilySource): FamilyPerson[] {

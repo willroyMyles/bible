@@ -12,7 +12,7 @@ export default class FamilyTreeController {
       person: people.some((p) => p.id === request.input('person'))
         ? request.input('person')
         : people[0].id,
-      view: request.input('view') === 'graph' ? 'graph' : 'fan',
+      view: ['graph', 'timeline'].includes(request.input('view')) ? request.input('view') : 'fan',
     })
   }
 }

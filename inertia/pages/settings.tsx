@@ -1,3 +1,10 @@
+import { preferencesPath } from '../../shared/offline.js'
+import { useContext } from 'react'
+import { ReaderSession } from '~/hooks/use_update_toast'
+import { useOffline } from '~/hooks/use_offline'
+import { useDownload } from '~/components/offline_download'
+import { useState } from 'react'
+import { formatNumber } from '../../shared/format_number.js'
 import { Form, Link } from '@adonisjs/inertia/react'
 import { router } from '@inertiajs/react'
 import { ExternalLink, RefreshCw } from 'lucide-react'
@@ -10,6 +17,55 @@ const savedDate = (date: string | null) =>
   date ? new Date(date).toLocaleString() : 'Not imported yet'
 
 export default function Settings({ settings }: { settings: DevotionalSettings }) {
+  const offline = useOffline()
+  const { canImport } = useContext(ReaderSession)
+  const { saved } = useDownload()
+  const [notice, setNotice] = useState('')
+  const fields = (processing: boolean) => (
+    <div className="section__body devotional-preferences">
+      <div className="devotional-preferences-fields">
+        <label className="field" htmlFor="page-size">
+          <span className="field__label">Results per page</span>
+          <select
+            className="field__input"
+            name="pageSize"
+            id="page-size"
+            defaultValue={settings.pageSize}
+          >
+            {[12, 24, 48].map((size) => (
+              <option key={size} value={size}>
+                {size} devotionals
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field" htmlFor="preview-length">
+          <span className="field__label">Preview length</span>
+          <select
+            className="field__input"
+            name="previewLength"
+            id="preview-length"
+            defaultValue={settings.previewLength}
+          >
+            <option value="160">Short · 160 characters</option>
+            <option value="240">Standard · 240 characters</option>
+            <option value="360">Long · 360 characters</option>
+          </select>
+        </label>
+      </div>
+      {!offline && (
+        <label className="devotional-checkbox">
+          <input type="checkbox" name="showImages" defaultChecked={settings.showImages} />
+          Show source images in previews
+        </label>
+      )}
+      <div>
+        <button className="btn btn--primary" type="submit" disabled={processing}>
+          {processing ? 'Saving…' : 'Save display settings'}
+        </button>
+      </div>
+    </div>
+  )
   return (
     <div className="devotional-settings">
       <section className="section" aria-labelledby="source-title">
@@ -40,9 +96,9 @@ export default function Settings({ settings }: { settings: DevotionalSettings })
             <div>
               <dt>Saved previews</dt>
               <dd>
-                {settings.total.toLocaleString()}
+                {formatNumber(settings.total)}
                 {settings.sourceTotal !== null
-                  ? ` of ${settings.sourceTotal.toLocaleString()} at last import`
+                  ? ` of ${formatNumber(settings.sourceTotal)} at last import`
                   : ''}
               </dd>
             </div>
@@ -61,7 +117,11 @@ export default function Settings({ settings }: { settings: DevotionalSettings })
               <p>{settings.lastError}</p>
             </div>
           )}
-          {settings.syncing ? (
+          {offline ? (
+            <p>Reconnect to import new previews.</p>
+          ) : !canImport ? (
+            <p>Library operators manage imports.</p>
+          ) : settings.syncing ? (
             <div className="devotional-notice" role="status">
               <p>An import is running. Saved previews remain available.</p>
               <button className="btn btn--secondary" onClick={() => router.reload()}>
@@ -100,8 +160,8 @@ export default function Settings({ settings }: { settings: DevotionalSettings })
           )}
           <p className="section__description">
             Titles, excerpts, dates, authors, scripture references, categories, tags, and source
-            links are saved here. Full articles open on Impactus. Imports run when you choose; there
-            is no automatic schedule.
+            links are saved here. Full articles open on Impactus. Operators can refresh this
+            library. There is no automatic schedule.
           </p>
           <Link className="il" href="/devotionals">
             Browse devotionals
@@ -114,57 +174,42 @@ export default function Settings({ settings }: { settings: DevotionalSettings })
             Preview display
           </h2>
           <p className="section__description">
-            These settings apply to this app’s shared devotional library.
+            {offline
+              ? 'Changes apply to your offline copy in this browser.'
+              : 'Changes apply to previews in this browser.'}
           </p>
         </div>
-        <Form
-          route="settings.devotionals.update"
-          key={`${settings.pageSize}-${settings.previewLength}-${settings.showImages}`}
-        >
-          {({ processing }) => (
-            <div className="section__body devotional-preferences">
-              <div className="devotional-preferences-fields">
-                <label className="field" htmlFor="page-size">
-                  <span className="field__label">Results per page</span>
-                  <select
-                    className="field__input"
-                    name="pageSize"
-                    id="page-size"
-                    defaultValue={settings.pageSize}
-                  >
-                    {[12, 24, 48].map((size) => (
-                      <option key={size} value={size}>
-                        {size} devotionals
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="field" htmlFor="preview-length">
-                  <span className="field__label">Preview length</span>
-                  <select
-                    className="field__input"
-                    name="previewLength"
-                    id="preview-length"
-                    defaultValue={settings.previewLength}
-                  >
-                    <option value="160">Short · 160 characters</option>
-                    <option value="240">Standard · 240 characters</option>
-                    <option value="360">Long · 360 characters</option>
-                  </select>
-                </label>
-              </div>
-              <label className="devotional-checkbox">
-                <input type="checkbox" name="showImages" defaultChecked={settings.showImages} />
-                Show source images in previews
-              </label>
-              <div>
-                <button className="btn btn--primary" type="submit" disabled={processing}>
-                  {processing ? 'Saving…' : 'Save display settings'}
-                </button>
-              </div>
-            </div>
-          )}
-        </Form>
+        {offline ? (
+          <form
+            onSubmit={async (event) => {
+              event.preventDefault()
+              const values = new FormData(event.currentTarget)
+              try {
+                if (!saved) throw new Error()
+                await saved.cache.put(
+                  preferencesPath,
+                  Response.json({
+                    pageSize: Number(values.get('pageSize')),
+                    previewLength: Number(values.get('previewLength')),
+                  })
+                )
+                setNotice('Display settings saved offline.')
+              } catch {
+                setNotice('Could not save offline settings.')
+              }
+            }}
+          >
+            {fields(!saved)}
+            <p role="status">{notice}</p>
+          </form>
+        ) : (
+          <Form
+            route="settings.devotionals.update"
+            key={`${settings.pageSize}-${settings.previewLength}-${settings.showImages}`}
+          >
+            {({ processing }) => fields(processing)}
+          </Form>
+        )}
       </section>
       <p className="devotional-source-note">
         Content belongs to Impactus and its authors.{' '}

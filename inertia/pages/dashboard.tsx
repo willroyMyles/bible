@@ -1,10 +1,15 @@
+import { usePage } from '@inertiajs/react'
+import { readReaderState } from '~/hooks/use_reader_workspace'
+import { planUrl } from '../../shared/reading_plan.js'
+import ReadingMap from '~/components/reading_map'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from '@adonisjs/inertia/react'
 import { ArrowUpRight, BookOpen, Download, Clock3, NotebookPen, Activity } from 'lucide-react'
+import LogReading from '~/components/log_reading'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
-import { notebookItems, noteHref } from '~/lib/notebook'
-import { usePlanProgress } from '~/hooks/use_plan_progress'
+import { latestNote, noteHref, questionSource } from '~/lib/notebook'
+import { latestPlan, usePlanProgress } from '~/hooks/use_plan_progress'
 import { useStudy } from '~/hooks/use_study'
 import { recordActivity, useActivity } from '~/hooks/use_activity'
 import { downloadStudy } from '~/lib/study_export'
@@ -23,7 +28,7 @@ import {
 import { passageLabel, passageUrl } from '../../shared/reader_study.js'
 import '~/css/dashboard.css'
 
-const number = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 })
+const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format
 function format(metric: Pick<Metric, 'value' | 'unit'>) {
   if (metric.value === null) return 'Unavailable'
   if (metric.unit === 'percent') return `${number(metric.value)}%`
@@ -34,7 +39,7 @@ function format(metric: Pick<Metric, 'value' | 'unit'>) {
   if (metric.unit === 'seconds') {
     const seconds = Math.floor(metric.value)
     return seconds >= 3600
-      ? `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`
+      ? `${number(Math.floor(seconds / 3600))}h ${Math.floor((seconds % 3600) / 60)}m`
       : seconds >= 60
         ? `${Math.floor(seconds / 60)}m ${seconds % 60}s`
         : `${seconds}s`
@@ -77,7 +82,11 @@ function Distribution({
             <li key={item.label}>
               <span>{item.label}</span>
               <strong>{number(item.value)}</strong>
-              <progress max={max} value={item.value} aria-label={`${item.label}: ${item.value}`} />
+              <progress
+                max={max}
+                value={item.value}
+                aria-label={`${item.label}: ${number(item.value)}`}
+              />
             </li>
           ))}
         </ul>
@@ -94,7 +103,9 @@ const views = ['Overview', 'Reading', 'Notebook', 'Activity', 'Library'] as cons
 export default function Dashboard({ library }: { library: DashboardLibrary }) {
   const study = useStudy()
   const activity = useActivity()
-  const [view, setView] = useState<(typeof views)[number]>('Overview')
+  const initialPlan =
+    new URL(usePage().url, 'https://bible.local').searchParams.get('reading') === 'chronological'
+  const [view, setView] = useState<(typeof views)[number]>(initialPlan ? 'Reading' : 'Overview')
   const [range, setRange] = useState(30)
   const [bookSearch, setBookSearch] = useState('')
   const [bookFilter, setBookFilter] = useState('all')
@@ -108,12 +119,12 @@ export default function Dashboard({ library }: { library: DashboardLibrary }) {
     () => activityMetrics(activity.data, range, now),
     [activity.data, range, now]
   )
-  const latest = personal.recent[0]
+  const latest = study.lastVisit
+  const inPlan =
+    latest && readReaderState('last-passage', '') === planUrl(latest, latest.translation)
   const progress = usePlanProgress()
-  const activePlan = Object.entries(progress.data)
-    .filter(([, v]) => v.lastLesson)
-    .sort(([, a], [, b]) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))[0]
-  const recentNote = useMemo(() => notebookItems(study.data)[0], [study.data])
+  const activePlan = latestPlan(progress.data)
+  const recentNote = useMemo(() => latestNote(study.data), [study.data])
   const unanswered = study.data.questions.find((q) => !q.answers.length)
   const period = range ? `Last ${range} days` : 'All recorded time'
   const chapterMetric = personal.groups[0].metrics.find((m) => m.label === 'Chapters completed')!
@@ -321,29 +332,39 @@ export default function Dashboard({ library }: { library: DashboardLibrary }) {
       title="Study dashboard"
       description="Your reading, reflections, and discoveries — gathered in one place."
       actions={
-        <Link
-          className="btn btn--primary"
-          href={
-            latest
-              ? passageUrl(
-                  latest.book,
-                  latest.chapter,
-                  latest.translation,
-                  latest.verse,
-                  latest.endVerse
-                )
-              : '/bible'
-          }
-        >
-          <BookOpen size={15} />
-          {latest
-            ? 'Continue reading · ' +
-              passageLabel(latest.book, latest.chapter, latest.verse, latest.endVerse) +
-              ' · ' +
-              latest.translation.toUpperCase()
-            : 'Open Bible'}
-          <ArrowUpRight size={14} />
-        </Link>
+        <>
+          <LogReading
+            editions={library.translations}
+            book={latest?.book ?? 'genesis'}
+            chapter={latest?.chapter ?? 1}
+            translation={latest?.translation ?? 'kjv'}
+          />
+          <Link
+            className="btn btn--primary"
+            href={
+              inPlan
+                ? planUrl(latest, latest.translation)
+                : latest
+                  ? passageUrl(
+                      latest.book,
+                      latest.chapter,
+                      latest.translation,
+                      latest.verse,
+                      latest.endVerse
+                    )
+                  : '/bible'
+            }
+          >
+            <BookOpen size={15} />
+            {latest
+              ? 'Continue reading · ' +
+                passageLabel(latest.book, latest.chapter, latest.verse, latest.endVerse) +
+                ' · ' +
+                latest.translation.toUpperCase()
+              : 'Open Bible'}
+            <ArrowUpRight size={14} />
+          </Link>
+        </>
       }
     >
       <div className="dashboard">
@@ -397,19 +418,16 @@ export default function Dashboard({ library }: { library: DashboardLibrary }) {
             </select>
           </label>
         </div>
+        {view === 'Reading' && study.ready && (
+          <ReadingMap editions={library.translations} initialPlan={initialPlan} />
+        )}
         {view === 'Overview' && (
           <>
             <section className="study-next" aria-label="Continue studying">
               {activePlan ? (
-                <Link
-                  href={
-                    '/study-plans/' +
-                    activePlan[0] +
-                    (activePlan[1].resume ? '/' + activePlan[1].resume : '')
-                  }
-                >
+                <Link href={activePlan.href}>
                   <span>Continue plan</span>
-                  <strong>{activePlan[1].resumeTitle || activePlan[0].replaceAll('-', ' ')}</strong>
+                  <strong>{activePlan.title}</strong>
                 </Link>
               ) : (
                 <Link href="/study-plans">
@@ -419,10 +437,10 @@ export default function Dashboard({ library }: { library: DashboardLibrary }) {
               )}
               <Link href={recentNote?.href ?? '/study-notes'}>
                 <span>{recentNote ? 'Recent note' : 'Notebook'}</span>
-                <strong>{recentNote?.title ?? 'Open study notes'}</strong>
+                <strong>{recentNote?.title ?? 'Open notebook'}</strong>
               </Link>
               {unanswered ? (
-                <Link href={noteHref('qa', unanswered.id)}>
+                <Link href={noteHref('question', unanswered.id)}>
                   <span>Open question</span>
                   <strong>{unanswered.question}</strong>
                 </Link>
@@ -466,7 +484,7 @@ export default function Dashboard({ library }: { library: DashboardLibrary }) {
                       )
                     : '—'}
                 </strong>
-                <p>Pages, passage notes, sermons & questions</p>
+                <p>Notes, annotations, sermons & questions</p>
               </article>
               <article>
                 <Activity size={18} />
@@ -476,7 +494,7 @@ export default function Dashboard({ library }: { library: DashboardLibrary }) {
                   <small>days</small>
                 </strong>
                 <p>
-                  {recorded.activeDays} active days · {period.toLowerCase()}
+                  {number(recorded.activeDays)} active days · {period.toLowerCase()}
                 </p>
               </article>
             </section>
@@ -586,10 +604,10 @@ export default function Dashboard({ library }: { library: DashboardLibrary }) {
                 <ul className="dashboard-recent">
                   {personal.unanswered.map((q) => (
                     <li key={q.id}>
-                      <Link href={passageUrl(q.book, q.chapter, q.translation, q.start, q.end)}>
+                      <Link href={noteHref('question', q.id)}>
                         <span>
                           <strong>{q.question}</strong>
-                          <small>{passageLabel(q.book, q.chapter, q.start, q.end)}</small>
+                          <small>{questionSource(q).title}</small>
                         </span>
                         <ArrowUpRight size={16} />
                       </Link>
@@ -603,7 +621,7 @@ export default function Dashboard({ library }: { library: DashboardLibrary }) {
                 </p>
               )}
               <Link className="il" href="/study-notes">
-                Open study notes <ArrowUpRight size={14} />
+                Open notebook <ArrowUpRight size={14} />
               </Link>
             </section>
           </div>
@@ -722,12 +740,12 @@ export default function Dashboard({ library }: { library: DashboardLibrary }) {
                       <th scope="row">
                         <Link href={passageUrl('genesis', 1, t.code)}>{t.name}</Link>
                       </th>
-                      <td>{t.opened}</td>
+                      <td>{number(t.opened)}</td>
                       <td>
                         {number(t.verses)} / {number(t.total)}
                       </td>
                       <td>{number(t.percent)}%</td>
-                      <td>{t.annotations}</td>
+                      <td>{number(t.annotations)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -787,9 +805,9 @@ export default function Dashboard({ library }: { library: DashboardLibrary }) {
                     {recorded.usage.map((tool) => (
                       <tr key={tool.id}>
                         <th scope="row">{tool.label}</th>
-                        <td>{tool.views}</td>
+                        <td>{number(tool.views)}</td>
                         <td>{format({ value: tool.seconds, unit: 'seconds' })}</td>
-                        <td>{tool.searches}</td>
+                        <td>{number(tool.searches)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -819,7 +837,9 @@ export default function Dashboard({ library }: { library: DashboardLibrary }) {
               </ol>
             </section>
             <details className="dashboard-panel">
-              <summary>Daily activity ledger ({recorded.selected.length} recorded days)</summary>
+              <summary>
+                Daily activity ledger ({number(recorded.selected.length)} recorded days)
+              </summary>
               <div
                 className="dashboard-table-scroll"
                 tabIndex={0}
@@ -842,10 +862,10 @@ export default function Dashboard({ library }: { library: DashboardLibrary }) {
                       <tr key={date}>
                         <th scope="row">{date}</th>
                         <td>{format({ value: day.counts.seconds ?? 0, unit: 'seconds' })}</td>
-                        <td>{day.counts.views ?? 0}</td>
-                        <td>{day.counts.sessions ?? 0}</td>
-                        <td>{day.counts.searches ?? 0}</td>
-                        <td>{day.counts.versesMarked ?? 0}</td>
+                        <td>{number(day.counts.views ?? 0)}</td>
+                        <td>{number(day.counts.sessions ?? 0)}</td>
+                        <td>{number(day.counts.searches ?? 0)}</td>
+                        <td>{number(day.counts.versesMarked ?? 0)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -910,7 +930,7 @@ export default function Dashboard({ library }: { library: DashboardLibrary }) {
             <p>
               Personal data and activity stay in this browser. Nothing here is sent to an analytics
               service. Clearing browser data removes them. A metrics report is not a restorable
-              notebook backup; use Study notes → Backup to preserve your notes.
+              notebook backup; use Notebook → Backup to preserve your notes.
             </p>
             <p>
               Notebook totals describe what is saved now, including imports. Activity counts begin{' '}

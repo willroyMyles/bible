@@ -89,6 +89,17 @@ test.group('Accounts', (group) => {
     return address
   }
 
+  test('visitors and ordinary accounts cannot refresh shared libraries', async ({ assert }) => {
+    const visitor = client()
+    await visitor.request('/login')
+    for (const account of [false, true]) {
+      if (account) await signup(visitor)
+      for (const url of ['/names/sync', '/settings/devotionals/sync']) {
+        const result = await visitor.request(url, 'POST', { mode: 'invalid' })
+        assert.equal(result.status, 403)
+      }
+    }
+  })
   test('account study copies require a matching owner and current revision', async ({ assert }) => {
     const first = client()
     const second = client()
@@ -109,7 +120,23 @@ test.group('Accounts', (group) => {
     assert.equal(created.status, 200)
     const { revision } = (await created.json()) as { revision: string }
     await expectStatus(first.request(endpoint, 'POST', input), 409)
-    const saved = await first.request(endpoint, 'POST', { ...input, revision })
+    const largeStudy = {
+      ...emptyStudy(),
+      notebook: Array.from({ length: 12 }, (_, i) => ({
+        id: String(i),
+        title: 'Study',
+        text: 'a'.repeat(99000),
+        tags: [],
+        color: '',
+        source: { title: 'Home', href: '/' },
+        updatedAt: new Date().toISOString(),
+      })),
+    }
+    const saved = await first.request(endpoint, 'POST', {
+      ...input,
+      revision,
+      payload: JSON.stringify(largeStudy),
+    })
     assert.equal(saved.status, 200)
     const next = (await saved.json()) as { revision: string }
     await expectStatus(first.request(endpoint, 'POST', { ...input, revision }), 409)

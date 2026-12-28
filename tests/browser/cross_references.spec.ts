@@ -5,7 +5,7 @@ test('Cross References supports verse lookup, context, following links, history 
   assert,
 }) => {
   const page = await browserContext.visit('/dashboard')
-  await page.getByRole('link', { name: 'Cross References', exact: true }).click()
+  await page.getByRole('link', { name: 'Cross-references', exact: true }).click()
   await page.getByRole('heading', { name: 'Find a Bible verse', exact: true }).waitFor()
   assert.equal(await page.getByRole('searchbox', { name: 'Bible verse' }).inputValue(), '')
   assert.equal(
@@ -104,6 +104,7 @@ test('Recent references retain ten unique searches and clicked passages only in 
   await page.getByRole('dialog').getByRole('heading', { name: 'John 6', exact: true }).waitFor()
   assert.equal(await page.getByRole('dialog').locator('[aria-current="location"]').count(), 29)
   await page.keyboard.press('Escape')
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
   await page.getByRole('searchbox', { name: 'Bible verse' }).fill('John 3:999')
   await page.getByRole('button', { name: 'Find connections' }).click()
   await page.getByRole('alert').filter({ hasText: 'Enter a single Bible verse' }).waitFor()

@@ -54,3 +54,26 @@ test('branches retain complete generations and graph positions stay finite and i
     }
   }
 })
+
+test('family details pair Hebrew forms with each name and keep source chronology intact', async ({
+  assert,
+}) => {
+  const { familyCatalog } = await import('#services/family_catalog')
+  const { formatSourceNumber } = await import('../../shared/format_number.js')
+  const people = familyCatalog(
+    await readFile(new URL('../../doc:bible/family-tree.json', import.meta.url), 'utf8')
+  )
+  const kenan = people.find((person) => person.name === 'Kenan')!
+  assert.equal(kenan.nameMeanings[0].hebrew[0].id, 'H7018')
+  assert.equal(kenan.nameMeanings[0].hebrew[0].meaning, 'possession')
+  assert.include(kenan.nameMeanings[0].text!, 'Possibly')
+  assert.equal(kenan.birth, '3599')
+  assert.equal(formatSourceNumber(kenan.birth), '3,599')
+  assert.equal(formatSourceNumber(kenan.age), '910')
+  assert.equal(formatSourceNumber('??'), '??')
+  const abraham = people.find((person) => person.name === 'Abram/Abraham')!
+  assert.deepEqual(
+    abraham.nameMeanings.map((item) => item.hebrew[0].id),
+    ['H87', 'H85']
+  )
+})

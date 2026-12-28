@@ -27,6 +27,7 @@ function zoomAt(camera: Camera, factor: number, anchor: Point, destination = anc
 export default function FamilyTreeCanvas({
   width,
   height,
+  transitioning,
   radial,
   heading,
   trail,
@@ -34,6 +35,7 @@ export default function FamilyTreeCanvas({
 }: {
   width: number
   height: number
+  transitioning: boolean
   radial: boolean
   heading: ReactNode
   trail: ReactNode
@@ -50,6 +52,12 @@ export default function FamilyTreeCanvas({
     const scale = Math.min(1, (size.width - 32) / width, (size.height - 32) / height)
     return { scale, x: (size.width - width * scale) / 2, y: (size.height - height * scale) / 2 }
   }, [width, height, size])
+  // A generation change refits the existing camera without remounting the SVG.
+  const [lastSize, setLastSize] = useState({ width, height })
+  if (lastSize.width !== width || lastSize.height !== height) {
+    setLastSize({ width, height })
+    setOverride(null)
+  }
   const camera = override || fitted
   const center = { x: size.width / 2, y: size.height / 2 }
 
@@ -244,6 +252,8 @@ export default function FamilyTreeCanvas({
         >
           <g
             className="family-camera"
+            data-transitioning={transitioning || undefined}
+            data-fitted={!override || undefined}
             transform={`translate(${camera.x}, ${camera.y}) scale(${camera.scale})`}
           >
             {children}

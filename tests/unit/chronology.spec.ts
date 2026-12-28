@@ -51,5 +51,5 @@ test('era selection follows the center, with a single transition in each overlap
   const panned = windowAt(-2757.25, 1704)
   assert.equal(panned.start, -2757.25)
   assert.equal(visibleEra(panned).name, 'Patriarchs')
-  assert.equal(dateRange(panned), '2757 BC – 1053 BC')
+  assert.equal(dateRange(panned), '2,757 BC – 1,053 BC')
 })

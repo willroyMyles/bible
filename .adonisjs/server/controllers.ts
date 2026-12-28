@@ -14,6 +14,7 @@ export const controllers = {
   Devotionals: () => import('#controllers/devotionals_controller'),
   FamilyTree: () => import('#controllers/family_tree_controller'),
   Names: () => import('#controllers/names_controller'),
+  Offline: () => import('#controllers/offline_controller'),
   References: () => import('#controllers/references_controller'),
   Search: () => import('#controllers/search_controller'),
   StudyCopies: () => import('#controllers/study_copies_controller'),

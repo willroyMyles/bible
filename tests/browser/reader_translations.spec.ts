@@ -24,7 +24,8 @@ test('additional translations switch, retain navigation and show their source on
       await page.getByRole('link', { name: 'Text source', exact: true }).getAttribute('href'),
       translationSourceUrl(code)
     )
-    await page.getByRole('link', { name: 'Next chapter: Acts 9', exact: true }).click()
+    await page.getByRole('button', { name: 'Next chapter: Acts 9', exact: true }).click()
+    await page.getByRole('link', { name: 'Next chapter', exact: true }).click()
     await page.getByRole('heading', { name: 'Acts 9', exact: true }).waitFor()
     assert.include(page.url(), `translation=${code}`)
     await page.reload()

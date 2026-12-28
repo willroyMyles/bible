@@ -1,3 +1,5 @@
+import { workspaceKey } from '~/lib/workspace'
+import { formatNumber } from '../../shared/format_number.js'
 import { useEffect, useRef, useState } from 'react'
 import {
   gradeQuiz,
@@ -23,7 +25,7 @@ export default function StudyQuizPlayer({
   useEffect(() => {
     function load() {
       try {
-        setProgress(parseQuizProgress(localStorage.getItem(key), quiz))
+        setProgress(parseQuizProgress(localStorage.getItem(workspaceKey(key)), quiz))
         setReady(true)
         setError('')
       } catch {
@@ -42,7 +44,7 @@ export default function StudyQuizPlayer({
   }, [key, quiz])
   function save(next: QuizProgress) {
     try {
-      localStorage.setItem(key, JSON.stringify(next))
+      localStorage.setItem(workspaceKey(key), JSON.stringify(next))
       setProgress(next)
       setError('')
       return true
@@ -75,8 +77,9 @@ export default function StudyQuizPlayer({
       )}
       {progress.attempts.length > 0 && (
         <p className="study-quiz-history">
-          {progress.attempts.length} saved {progress.attempts.length === 1 ? 'attempt' : 'attempts'}{' '}
-          · Best score: {best}/{score.total}
+          {formatNumber(progress.attempts.length)} saved{' '}
+          {progress.attempts.length === 1 ? 'attempt' : 'attempts'} · Best score: {best}/
+          {score.total}
         </p>
       )}
       {progress.submitted && (

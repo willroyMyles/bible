@@ -1,7 +1,7 @@
-import { nameKey } from '#services/name_meanings'
-import { strongEntries, strongEntry } from '#services/strongs'
-import type { StrongSense } from '../../shared/strongs.js'
-import type { HebrewName } from '../../shared/hebrew_names.js'
+import { nameKey } from './name_meanings.js'
+import { data, lexicon } from './strong_data.js'
+import { normalizeStrongId, type StrongSense } from '../../shared/strongs.js'
+import { explicitNameMeaning, nameLine, type HebrewName } from '../../shared/hebrew_names.js'
 
 // TBESH distinguishes people, locations, gentilic names and titles. Do not
 // transfer a person's meaning to a place with the same English spelling.
@@ -16,10 +16,6 @@ const categories: Record<string, string> = {
   'N-M-T': 'pagan-god',
   'N-F-T': 'pagan-god',
   'N--T': 'title',
-}
-
-function nameLine(sense: StrongSense) {
-  return sense.definition.match(/^(?:§ )?([A-Z][^="\n]*?)\s*=\s*(.+)$/m)
 }
 
 // Short glosses from the linked Strong’s or STEP definitions that do not
@@ -53,22 +49,13 @@ const glosses: Record<string, string> = {
 }
 
 function form(id: string, sense: StrongSense, greekId?: string): HebrewName {
-  // The sense gloss is usually an English name. Only extract explicit
-  // meanings, never the accompanying biography or a description of a verse.
-  const equation = nameLine(sense)?.[2] ?? sense.definition.match(/^§ [A-Z][\w-]*,? (".+")$/m)?.[1]
-  const quoted = equation?.match(/"[^"\n]+"(?: or "[^"\n]+")*/)?.[0]
-  const explicit = sense.definition.match(/^This name means (.+)$/m)?.[1].replace(/,$/, '')
-  const origin = sense.definition.match(
-    /^(?:§ )?[A-Z][^"\n]*?, of ([^"\n]+) ("[^"\n]+"(?: or "[^"\n]+")*)$/m
-  )
-  const meaning = origin ? `of ${origin[1]} (${origin[2]})` : (quoted ?? explicit)
   // For Levite the STEP lemma is the short form, while its transliteration
   // corresponds to the full spelling in Strong’s.
   return {
     id,
-    spelling: id === 'H3881' ? strongEntry(id)!.lemma : sense.lemma,
+    spelling: id === 'H3881' ? data.entries[id].lemma : sense.lemma,
     transliteration: sense.transliteration,
-    meaning: meaning?.replaceAll('"', '') ?? glosses[id] ?? null,
+    meaning: explicitNameMeaning(sense) ?? glosses[id] ?? null,
     ...(greekId && { greekId }),
   }
 }
@@ -81,12 +68,12 @@ type Candidate = {
   rendering: boolean
 }
 const index = new Map<string, Candidate[]>()
-for (const entry of strongEntries()) {
+for (const entry of lexicon) {
   if (entry.language === 'Aramaic') continue
   // Follow only an explicit, single Hebrew origin for Greek names.
   const greek = entry.language === 'Greek'
   const origin = greek && entry.derivation.match(/^of Hebrew origin \((H\d+)\);?$/)
-  const hebrew = greek ? origin && strongEntry(origin[1]) : entry
+  const hebrew = greek ? origin && data.entries[normalizeStrongId(origin[1])!] : entry
   if (!hebrew || hebrew.language !== 'Hebrew') continue
 
   const renderings = entry.renderings
@@ -179,7 +166,7 @@ export function findHebrewNames(name: string, record: Record<string, unknown> = 
   const links = related[`${category}:${key}`]
   if (links) {
     return links.map(([id, greekId, meaning]) => {
-      const sense = strongEntry(id)?.stepBible?.senses[0]
+      const sense = data.entries[id]?.stepBible?.senses[0]
       if (sense?.language !== 'hebrew') throw new Error(`Missing Hebrew lexicon entry ${id}`)
       const result = form(id, sense, greekId)
       return meaning ? { ...result, meaning } : result

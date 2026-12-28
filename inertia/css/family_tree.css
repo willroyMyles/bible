@@ -8,8 +8,11 @@
 .family-controls {
   margin-top: 0;
 }
-.family-search {
-  flex: 1;
+.family-controls .family-search {
+  flex: 2 1 240px;
+}
+.family-controls .field:has(select) {
+  flex: 0 1 200px;
 }
 .family-shortcuts {
   display: flex;
@@ -309,7 +312,7 @@
   }
   .family-controls > .btn {
     align-self: end;
-    height: 42px;
+    height: var(--control-height);
   }
   .family-viewport {
     height: 420px;
@@ -321,6 +324,46 @@
     padding: 16px;
   }
   .family-page .reference-tabs {
-    gap: 20px;
+    gap: 10px;
+  }
+  .family-page .reference-tabs a {
+    flex: 1;
+    flex-direction: column;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.3;
+    padding-inline: 0;
+  }
+}
+
+.family-meaning + .family-meaning {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 14px;
+}
+.family-meaning .names-hebrew {
+  margin-bottom: 10px;
+}
+
+.family-camera [data-exiting] {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .family-camera[data-transitioning][data-fitted],
+  .family-camera[data-transitioning] .family-node {
+    transition:
+      transform 240ms var(--ease-out),
+      opacity 180ms var(--ease-out);
+  }
+  .family-camera[data-transitioning] .family-edge {
+    transition:
+      d 240ms var(--ease-out),
+      opacity 180ms var(--ease-out);
+  }
+  @starting-style {
+    .family-camera[data-transitioning] :is(.family-node, .family-edge) {
+      opacity: 0;
+    }
   }
 }

@@ -45,6 +45,15 @@ export function crossReferences(
   const graphEdges = Object.entries(connections).flatMap(([source, targets]) =>
     targets.map(([start, end, votes]) => [Number(source), start, end, votes] as const)
   )
+  function browseReferenceList(input: Record<string, unknown>) {
+    const filters = threadFilters(input.direction, input.votes)
+    const scope = referenceScope(input.verse, input.book, input.chapter, filters)
+    return {
+      ...browseCrossReferences(input.verse, input.testament, input.page, scope.edges),
+      ...selectionFor(scope),
+      filters,
+    }
+  }
   function browseReferenceGraph(
     reference: unknown,
     book: unknown,
@@ -359,6 +368,7 @@ export function crossReferences(
   return {
     graphBooks,
     graphEdges,
+    browseReferenceList,
     browseReferenceGraph,
     browseReferenceSelection,
     browseBookReferences,

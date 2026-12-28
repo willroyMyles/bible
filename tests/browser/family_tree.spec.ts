@@ -173,3 +173,51 @@ test('all generations render in both views and the canvas supports drag, anchore
   })()`)
   )
 })
+
+test('family timeline keeps the selected branch, controls, and accessible heading', async ({
+  browserContext,
+  assert,
+}) => {
+  const page = await browserContext.visit('/family-tree')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  page.setDefaultTimeout(6000)
+  const heading = page.getByRole('heading', { name: 'Family tree', exact: true })
+  await heading.waitFor()
+  const compactTitle = await heading.boundingBox()
+  assert.equal(compactTitle?.height, 1)
+  await page.getByRole('button', { name: 'Collapse navigation' }).click()
+  const fullTitle = await heading.boundingBox()
+  assert.isAbove(fullTitle!.height, 1)
+  await page.getByRole('button', { name: 'Select Kenan', exact: true }).click()
+  await page.locator('.family-details').getByText('קֵינָן').waitFor()
+  await page.getByRole('link', { name: 'Strong’s H7018' }).waitFor()
+  assert.deepEqual(await page.locator('.family-details dd').allTextContents(), [
+    '3,599',
+    '2,689',
+    '910',
+  ])
+  const generations = page.getByLabel('Generations to show')
+  await generations.selectOption('5')
+  await page.getByRole('link', { name: 'Chronological timeline' }).click()
+  await page.getByRole('region', { name: 'Bible timeline' }).waitFor()
+  assert.include(page.url(), '/family-tree?view=timeline')
+  await page.getByRole('searchbox', { name: 'Search timeline' }).fill('4004')
+  await page.getByText('Creation', { exact: true }).waitFor()
+  await page.getByRole('link', { name: 'Graphical view' }).click()
+  await page.getByRole('heading', { name: 'Kenan', exact: true }).waitFor()
+  assert.equal(await generations.inputValue(), '5')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.evaluate(`document.querySelector('.family-canvas').addEventListener('transitionrun', event => {
+    if (event.propertyName === 'opacity' && event.target.matches('.family-node')) {
+      event.currentTarget.dataset[event.target.hasAttribute('data-exiting') ? 'exit' : 'enter'] = 'true'
+    }
+  })`)
+  await generations.selectOption('3')
+  await page.locator('.family-canvas[data-exit]').waitFor()
+  await page.locator('.family-node[data-exiting]').first().waitFor({ state: 'detached' })
+  await generations.selectOption('4')
+  await page.locator('.family-canvas[data-enter]').waitFor()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await generations.selectOption('1')
+  assert.equal(await page.locator('.family-node').count(), 1)
+})

@@ -1,3 +1,4 @@
+import { formatNumber } from '../../shared/format_number.js'
 import type { ThreadFilters } from '../../shared/reader_threads.js'
 import { useOriginParams } from '~/hooks/use_reading_origin'
 import { Link } from '@adonisjs/inertia/react'
@@ -28,7 +29,7 @@ export default function ReferenceExplorer({
   const { books, selectedBook, selectedChapter, chapterVerses, connectedBooks } = selection
   const book = books.find((entry) => entry.id === selectedBook)
   const href = (bookId: string, chapter?: number, verse?: number) => {
-    const params = new URLSearchParams({ ...origin, view, book: bookId })
+    const params = new URLSearchParams({ ...origin, ...filters, view, book: bookId })
     if (chapter) params.set('chapter', String(chapter))
     if (verse) params.set('verse', `${book!.name} ${chapter}:${verse}`)
     return `/cross-references?${params}`
@@ -37,7 +38,10 @@ export default function ReferenceExplorer({
   return (
     <section className="reference-explorer" aria-label="Browse cross references">
       {showBooks && (
-        <details open={!book} className="reference-explorer__books">
+        <details
+          open={!book && !window.matchMedia('(max-width:720px)').matches}
+          className="reference-explorer__books"
+        >
           <summary>{book ? `Source book · ${book.name}` : 'Choose a book'}</summary>
           <nav className="reference-explorer__choices" aria-label="Source books">
             {books.map((entry) => (
@@ -131,8 +135,7 @@ export default function ReferenceExplorer({
                 openOnHover={view !== 'graph'}
                 className="reference-explorer__target"
               >
-                {target.name}{' '}
-                <span className="names-meta">{target.count.toLocaleString('en-US')}</span>
+                {target.name} <span className="names-meta">{formatNumber(target.count)}</span>
               </ReferenceBookPreview>
             ))}
             {!connectedBooks.length && (

@@ -2,6 +2,11 @@ import app from '@adonisjs/core/services/app'
 import env from '#start/env'
 import { defineConfig } from '@adonisjs/lucid'
 
+// Test runs get their own SQLite file and PostgreSQL schema, including
+// migration bookkeeping. Never fall through to the public search path.
+export const testSchema =
+  env.get('NODE_ENV') === 'test' ? 'bible_test_' + process.pid + '_' + Date.now() : undefined
+export const sqliteFile = app.tmpPath(testSchema ? testSchema + '.sqlite3' : 'db.sqlite3')
 const dbConfig = defineConfig({
   /**
    * Default connection used for all queries.
@@ -11,6 +16,7 @@ const dbConfig = defineConfig({
   connections: {
     names: {
       client: 'pg',
+      ...(testSchema ? { searchPath: [testSchema] } : {}),
       connection: {
         host: env.get('NAMES_DB_HOST'),
         port: env.get('NAMES_DB_PORT'),
@@ -31,7 +37,7 @@ const dbConfig = defineConfig({
         /**
          * Database file location.
          */
-        filename: app.tmpPath('db.sqlite3'),
+        filename: sqliteFile,
       },
 
       /**

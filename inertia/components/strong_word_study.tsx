@@ -20,7 +20,7 @@ export type WordSelection = {
   positions?: number[]
   choices?: WordSelection[]
   source?: StrongVerse
-  origin?: 'interlinear'
+  origin?: 'interlinear' | 'comparison'
   word?: {
     transliteration: string | null
     gloss: string | null
@@ -113,6 +113,14 @@ export function StrongVerseText({
   )
 }
 
+export function useVerseWords(selection: WordSelection) {
+  return useResource<{ words: VerseWord[] }>(
+    selection.verseText && !selection.outsideNumbering
+      ? '/concordance/verse?reference=' + encodeURIComponent(selection.reference)
+      : null
+  )
+}
+
 export function StrongWordModal({
   selection: initial,
   onClose,
@@ -125,11 +133,7 @@ export function StrongWordModal({
   const [picked, setPicked] =
     useState<Pick<WordSelection, 'ids' | 'phrase' | 'positions'>>(selection)
   const { ids, positions, phrase } = picked
-  const verse = useResource<{ words: VerseWord[] }>(
-    selection.verseText && !selection.outsideNumbering
-      ? '/concordance/verse?reference=' + encodeURIComponent(selection.reference)
-      : null
-  )
+  const verse = useVerseWords(selection)
   const words = verse.data?.words
   // A KJV tag can identify several forms in the same verse. Only Berean
   // links have exact positions in the local interlinear.
@@ -251,6 +255,12 @@ export function StrongWordModal({
               text={selection.verseText}
               spans={selection.highlight ? [selection.highlight] : []}
             />
+            {picked === selection && selection.origin === 'comparison' && (
+              <p className="strong-muted">
+                This match comes from the Berean translation of the verse. The selected text has no
+                direct word link.
+              </p>
+            )}
             {picked === selection && selection.linkedPhrase && (
               <p className="strong-muted">
                 The first and last words of this phrase share one original verb. “Not” is tagged

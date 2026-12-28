@@ -24,7 +24,8 @@
   background: var(--field);
   color: var(--ink);
   border: 1px solid var(--line-2);
-  padding: 9px 12px;
+  height: var(--control-height);
+  padding: 0 12px;
   border-radius: var(--r);
   font: inherit;
   max-width: 100%;
@@ -270,9 +271,6 @@
 }
 .strong-instructions svg {
   vertical-align: middle;
-}
-.strong-toggle input {
-  accent-color: var(--ok);
 }
 .study-verse .strong-verse-action {
   font: 500 12px var(--sans);

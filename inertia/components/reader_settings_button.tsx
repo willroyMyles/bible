@@ -1,14 +1,33 @@
+import OfflineDownload from './offline_download'
+import Appearance from '~/components/appearance'
 import { useModal } from '~/hooks/use_modal'
-import OfflineDownload from '~/components/offline_download'
+import ReaderPanelSettings from './reader_panel_settings'
 import { useState } from 'react'
 import { SlidersHorizontal, X } from 'lucide-react'
 import ReaderSettings from './reader_settings'
 import { useStudy } from '~/hooks/use_study'
 import '../css/study.css'
 
+export function ReadingPreferences() {
+  const { data, ready, error } = useStudy()
+  return (
+    <div className="study-workspace">
+      {error && (
+        <p className="study-error" role="alert">
+          {error}
+        </p>
+      )}
+      <Appearance />
+      <fieldset className="study-fieldset" disabled={!ready}>
+        <ReaderSettings preferences={data.preferences} />
+      </fieldset>
+      <ReaderPanelSettings />
+    </div>
+  )
+}
 function SettingsModal({ onClose }: { onClose: () => void }) {
   const { dialog, close } = useModal(onClose)
-  const { data, ready, saving, error } = useStudy()
+  const { ready, saving, error } = useStudy()
 
   return (
     <dialog
@@ -37,15 +56,8 @@ function SettingsModal({ onClose }: { onClose: () => void }) {
           </button>
         </header>
         <div className="reader-settings-modal__body">
-          {error && (
-            <p className="study-error" role="alert">
-              {error}
-            </p>
-          )}
-          <OfflineDownload />
-          <fieldset className="study-fieldset" disabled={!ready}>
-            <ReaderSettings preferences={data.preferences} />
-          </fieldset>
+          <ReadingPreferences />
+          <OfflineDownload onUpdateAvailable={close} />
         </div>
         <footer className="reader-settings-modal__footer" role="status">
           {error

@@ -1,6 +1,5 @@
 import { readFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
-import app from '@adonisjs/core/services/app'
 import type {
   AtlasEntity,
   AtlasEvent,
@@ -14,9 +13,9 @@ export const theographic: {
   relationships: AtlasRelationship[]
   events: AtlasEvent[]
 } = JSON.parse(
-  gunzipSync(await readFile(app.makePath('resources/bible/theographic/atlas.json.gz'))).toString(
-    'utf8'
-  )
+  gunzipSync(
+    await readFile(new URL('../../resources/bible/theographic/atlas.json.gz', import.meta.url))
+  ).toString('utf8')
 )
 // Retain source cautions in reader-facing language. The original issue ledger
 // and identifiers remain in the imported data for maintainers.

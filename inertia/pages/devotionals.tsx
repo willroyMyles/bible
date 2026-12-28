@@ -1,3 +1,10 @@
+import { useDownload } from '~/components/offline_download'
+import { savedArticles } from '~/offline/articles'
+import { useState, useEffect } from 'react'
+import { useContext } from 'react'
+import { ReaderSession } from '~/hooks/use_update_toast'
+import { useOffline } from '~/hooks/use_offline'
+import { formatNumber } from '../../shared/format_number.js'
 import ScriptureLinks from '~/components/scripture_links'
 import { Form, Link } from '@adonisjs/inertia/react'
 import { router } from '@inertiajs/react'
@@ -45,6 +52,22 @@ export default function Devotionals({
   lastPage,
   pageSize,
 }: Props) {
+  const offline = useOffline()
+  const { canImport } = useContext(ReaderSession)
+  const { saved } = useDownload()
+  const [articles, setArticles] = useState<Record<string, string[]>>({})
+  useEffect(() => {
+    let active = true
+    if (saved)
+      void savedArticles(saved.cache)
+        .then((rows) => {
+          if (active) setArticles(rows)
+        })
+        .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [saved])
   const query = (changes: Record<string, string | number>) =>
     new URLSearchParams(
       Object.entries({ ...filters, ...changes })
@@ -55,9 +78,13 @@ export default function Devotionals({
   return (
     <Page
       title="Devotionals"
-      description="Find encouragement for today. Explore a preview, then continue reading with Impactus."
+      description={
+        offline
+          ? 'Read downloaded devotionals and follow their Scripture references.'
+          : 'Find encouragement for today. Explore a preview, then continue reading with Impactus.'
+      }
       actions={
-        <Link href="/settings" className="btn btn--secondary">
+        <Link href="/settings?tab=devotionals" className="btn btn--secondary">
           <SettingsIcon size={15} />
           Manage sources
         </Link>
@@ -170,9 +197,9 @@ export default function Devotionals({
       </form>
       <div className="devotional-results-heading">
         <p aria-live="polite">
-          {total.toLocaleString()} {total === 1 ? 'devotional' : 'devotionals'}
+          {formatNumber(total)} {total === 1 ? 'devotional' : 'devotionals'}
           {total !== libraryTotal
-            ? ` · ${libraryTotal.toLocaleString()} in library`
+            ? ` · ${formatNumber(libraryTotal)} in library`
             : ' in your library'}
         </p>
         <div className="devotional-refresh">
@@ -192,7 +219,7 @@ export default function Devotionals({
               'No imports yet'
             )}
           </span>
-          {syncing ? (
+          {offline || !canImport ? null : syncing ? (
             <button className="btn btn--secondary" onClick={() => router.reload()}>
               <RefreshCw size={15} /> Importing… Check status
             </button>
@@ -216,7 +243,7 @@ export default function Devotionals({
           <div className="devotional-list">
             {devotionals.map((entry) => (
               <article className="devotional-preview" key={entry.id}>
-                {entry.imageUrl && (
+                {!offline && entry.imageUrl && (
                   <img
                     className="devotional-preview-image"
                     src={entry.imageUrl}
@@ -243,9 +270,13 @@ export default function Devotionals({
                     )}
                   </p>
                   <h2>
-                    <a href={entry.sourceUrl} target="_blank" rel="noreferrer">
-                      {entry.title}
-                    </a>
+                    {offline ? (
+                      entry.title
+                    ) : (
+                      <a href={entry.sourceUrl} target="_blank" rel="noreferrer">
+                        {entry.title}
+                      </a>
+                    )}
                   </h2>
                   {entry.theme && <p className="devotional-theme">{entry.theme}</p>}
                   <p className="devotional-excerpt">
@@ -275,22 +306,43 @@ export default function Devotionals({
                       ))}
                     </details>
                   )}
-                  <a
-                    className="il devotional-inline-link"
-                    href={entry.sourceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Read full article on Impactus <ExternalLink size={14} />
-                  </a>
+                  {saved && articles[entry.sourceUrl] ? (
+                    <details className="devotional-reading">
+                      <summary className="il">Read saved devotional</summary>
+                      <p>
+                        This article first appeared on{' '}
+                        <a className="il" href={entry.sourceUrl} target="_blank" rel="noreferrer">
+                          impactus.org
+                        </a>
+                        .
+                      </p>
+                      {articles[entry.sourceUrl].map((line, i) => (
+                        <p key={i}>{line}</p>
+                      ))}
+                    </details>
+                  ) : offline ? (
+                    <Link href="/downloads" className="il">
+                      Save full devotionals when connected
+                    </Link>
+                  ) : null}
+                  {!offline && (
+                    <a
+                      className="il devotional-inline-link"
+                      href={entry.sourceUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Read full article on Impactus <ExternalLink size={14} />
+                    </a>
+                  )}
                 </div>
               </article>
             ))}
           </div>
           <nav className="devotional-pagination" aria-label="Devotional pages">
             <span>
-              {((page - 1) * pageSize + 1).toLocaleString()}–
-              {Math.min(page * pageSize, total).toLocaleString()} of {total.toLocaleString()}
+              {formatNumber((page - 1) * pageSize + 1)}–
+              {formatNumber(Math.min(page * pageSize, total))} of {formatNumber(total)}
             </span>
             <div>
               {page > 1 ? (
@@ -324,19 +376,31 @@ export default function Devotionals({
           <p>
             {libraryTotal
               ? 'Try a broader search or reset your filters.'
-              : 'Import previews from Impactus in Settings to browse by topic, scripture, date, and author.'}
+              : canImport
+                ? 'Import previews from Impactus in Settings to browse by topic, scripture, date, and author.'
+                : 'Devotionals will appear after a library operator imports previews.'}
           </p>
-          <Link className="btn btn--primary" href={libraryTotal ? '/devotionals' : '/settings'}>
-            {libraryTotal ? 'Reset filters' : 'Set up devotional sources'}
+          <Link
+            className="btn btn--primary"
+            href={libraryTotal ? '/devotionals' : '/settings?tab=devotionals'}
+          >
+            {libraryTotal
+              ? 'Reset filters'
+              : canImport
+                ? 'Set up devotional sources'
+                : 'Preview settings'}
           </Link>
         </div>
       )}
       <p className="devotional-source-note">
-        Previews from{' '}
+        Devotionals from{' '}
         <a className="il" href="https://www.impactus.org/" target="_blank" rel="noreferrer">
           Impactus
         </a>
-        . Full articles open on the source website in a new tab.
+        .{' '}
+        <Link className="il" href="/downloads">
+          {offline ? 'View offline downloads' : 'Manage devotional downloads'}
+        </Link>
       </p>
     </Page>
   )

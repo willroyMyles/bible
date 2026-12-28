@@ -137,7 +137,13 @@ export async function saveNames(payload: unknown) {
   return names.length
 }
 
-export async function syncNames() {
+let syncing: ReturnType<typeof importNames> | undefined
+export function syncNames() {
+  return (syncing ??= importNames().finally(() => {
+    syncing = undefined
+  }))
+}
+async function importNames() {
   const records: SourceRecord[] = []
   let totalPages = 1
   let metadata: SourceRecord = {}

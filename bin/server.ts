@@ -34,6 +34,29 @@ new Ignitor(APP_ROOT, { importer: IMPORTER })
     app.booting(async () => {
       await import('#start/env')
     })
+    app.ready(async () => {
+      const { VITE_LAN_HTTPS_URL, LAN_TLS_DIR } = process.env
+      if (!app.inDev || !VITE_LAN_HTTPS_URL || !LAN_TLS_DIR) return
+
+      // Keep HTTP for local development and serve the same app over HTTPS on Wi-Fi.
+      const { readFile } = await import('node:fs/promises')
+      const { createServer } = await import('node:https')
+      const server = await app.container.make('server')
+      const { hostname, port } = new URL(VITE_LAN_HTTPS_URL)
+      const https = createServer(
+        {
+          key: await readFile(`${LAN_TLS_DIR}/server.key`),
+          cert: await readFile(`${LAN_TLS_DIR}/server.pem`),
+        },
+        server.handle.bind(server)
+      )
+      https.on('error', (error) => console.error('LAN HTTPS unavailable', error))
+      https.listen(Number(port) || 443, hostname)
+      app.terminating(() => {
+        https.close()
+        https.closeAllConnections()
+      })
+    })
     app.listen('SIGTERM', () => app.terminate())
     app.listenIf(app.managedByPm2, 'SIGINT', () => app.terminate())
   })

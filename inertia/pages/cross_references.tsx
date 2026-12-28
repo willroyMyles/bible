@@ -1,12 +1,12 @@
+import AddToChain from '~/components/link_dialog'
+import { crossLink, crossAnchor } from '~/lib/study_links'
+import { formatNumber } from '../../shared/format_number.js'
 import { useOriginParams } from '~/hooks/use_reading_origin'
 import { useState } from 'react'
 import { Link } from '@adonisjs/inertia/react'
 import { router } from '@inertiajs/react'
 import { ArrowRight, Search } from 'lucide-react'
-import type {
-  browseCrossReferences,
-  browseReferenceSelection,
-} from '../../app/services/bible_cross_references.js'
+import type { browseReferenceList } from '../../app/services/bible_cross_references.js'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 import ReferenceModal, { referenceHref } from '~/components/reference_modal'
@@ -14,7 +14,7 @@ import useReferenceHistory from '~/hooks/use_reference_history'
 import ReferenceTabs from '~/components/reference_tabs'
 import ReferenceExplorer from '~/components/reference_explorer'
 
-type Props = ReturnType<typeof browseCrossReferences> & ReturnType<typeof browseReferenceSelection>
+type Props = ReturnType<typeof browseReferenceList>
 
 export default function CrossReferences({
   query,
@@ -26,13 +26,14 @@ export default function CrossReferences({
   passages,
   page,
   totalPages,
+  filters,
   ...selection
 }: Props) {
   const [preview, setPreview] = useState<string | null>(null)
   const { history, remember } = useReferenceHistory()
   const origin = useOriginParams()
   const href = (verse = query, filter = testament, nextPage = 1) =>
-    `/cross-references?${new URLSearchParams({ ...origin, verse, testament: filter, page: String(nextPage) })}`
+    `/cross-references?${new URLSearchParams({ ...origin, ...filters, verse, testament: filter, page: String(nextPage) })}`
   const openPassage = (reference: string, label: string) => (
     <a
       className="il"
@@ -55,12 +56,56 @@ export default function CrossReferences({
       description="See how Scripture connects. Start with a verse and follow its connections through the Bible."
     >
       <ReferenceTabs
+        filters={filters}
         view="cross"
         query={query}
         selectedBook={selection.selectedBook}
         selectedChapter={selection.selectedChapter}
       />
+      <div className="reference-lookup">
+        <h2>Start with a verse</h2>
+        <p className="names-meta">Connections across all 66 books</p>
+        <form
+          className="reference-search"
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const data = new FormData(event.currentTarget)
+            router.get(
+              '/cross-references',
+              { ...origin, ...filters, verse: String(data.get('verse') ?? '') },
+              {
+                preserveState: true,
+                onSuccess: (result) => {
+                  const selected = (result.props as unknown as Props).source
+                  if (selected) remember(selected.reference, 'connections')
+                },
+              }
+            )
+          }}
+        >
+          <label className="names-search__field">
+            <Search size={16} aria-hidden="true" />
+            <span className="sr-only">Bible verse</span>
+            <input
+              key={query}
+              name="verse"
+              type="search"
+              defaultValue={query}
+              placeholder="Enter a Bible verse"
+              maxLength={100}
+              required
+              aria-describedby={error ? 'verse-error' : undefined}
+              aria-invalid={!!error}
+            />
+          </label>
+          <button className="btn btn--secondary btn--sm" type="submit">
+            Find connections
+          </button>
+        </form>
+      </div>
       <ReferenceExplorer
+        filters={filters}
         selection={selection}
         query={query}
         view="cross"
@@ -73,48 +118,6 @@ export default function CrossReferences({
       />
       <div className="reference-workspace">
         <aside className="reference-categories" aria-label="Find cross references">
-          <div className="reference-categories__header">
-            <h2>Start with a verse</h2>
-            <p className="names-meta">Connections across all 66 books</p>
-            <form
-              className="reference-search"
-              role="search"
-              onSubmit={(event) => {
-                event.preventDefault()
-                const data = new FormData(event.currentTarget)
-                router.get(
-                  '/cross-references',
-                  { ...origin, verse: String(data.get('verse') ?? '') },
-                  {
-                    preserveState: true,
-                    onSuccess: (result) => {
-                      const selected = (result.props as unknown as Props).source
-                      if (selected) remember(selected.reference, 'connections')
-                    },
-                  }
-                )
-              }}
-            >
-              <label className="names-search__field">
-                <Search size={16} aria-hidden="true" />
-                <span className="sr-only">Bible verse</span>
-                <input
-                  key={query}
-                  name="verse"
-                  type="search"
-                  defaultValue={query}
-                  placeholder="Enter a Bible verse"
-                  maxLength={100}
-                  required
-                  aria-describedby={error ? 'verse-error' : undefined}
-                  aria-invalid={!!error}
-                />
-              </label>
-              <button className="btn btn--secondary btn--sm" type="submit">
-                Find connections
-              </button>
-            </form>
-          </div>
           <div className="reference-categories__header">
             <h2>Recent references</h2>
             <p className="names-meta">Last 10 · Saved in this browser</p>
@@ -176,14 +179,16 @@ export default function CrossReferences({
                   ))}
                 </nav>
                 <p className="names-meta" role="status">
-                  {filteredTotal} {filteredTotal === 1 ? 'connection' : 'connections'}
-                  {testament !== 'all' ? ` of ${total}` : ''} · Ranked by community votes
+                  {formatNumber(filteredTotal)} {filteredTotal === 1 ? 'connection' : 'connections'}
+                  {testament !== 'all' ? ` of ${formatNumber(total)}` : ''} · Ranked by community
+                  votes
                 </p>
               </header>
               <div className="reference-passages">
                 {passages.map((passage) => (
                   <article
                     className="reference-passage"
+                    id={crossAnchor(passage.reference, passage.direction)}
                     key={passage.reference}
                     aria-label={passage.reference}
                   >
@@ -193,7 +198,9 @@ export default function CrossReferences({
                           ? openPassage(passage.chapters[0].reference, passage.reference)
                           : passage.reference}
                       </h3>
-                      <span className="names-meta">{passage.testament}</span>
+                      <span className="names-meta">
+                        {passage.testament} · {passage.direction} · {passage.votes} votes
+                      </span>
                     </header>
                     <div className="reference-passage__text">
                       {passage.verses.map((verse) => (
@@ -205,10 +212,20 @@ export default function CrossReferences({
                     </div>
                     {passage.verseCount > passage.verses.length && (
                       <p className="names-meta">
-                        Showing the first {passage.verses.length} of {passage.verseCount} verses.
+                        Showing the first {passage.verses.length} of{' '}
+                        {formatNumber(passage.verseCount)} verses.
                       </p>
                     )}
                     <div className="reference-related">
+                      <AddToChain
+                        target={crossLink(
+                          source.reference,
+                          passage.reference,
+                          passage.direction,
+                          passage.verses.map((v) => v.text).join(' '),
+                          { ...filters, testament, page }
+                        )}
+                      />
                       {passage.chapters.map((chapter) => (
                         <span key={chapter.reference}>
                           {openPassage(
@@ -263,7 +280,7 @@ export default function CrossReferences({
                     <span />
                   )}
                   <span className="names-meta">
-                    Page {page} of {totalPages}
+                    Page {formatNumber(page)} of {formatNumber(totalPages)}
                   </span>
                   {page < totalPages ? (
                     <Link

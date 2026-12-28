@@ -1,4 +1,4 @@
-import { usePage } from '@inertiajs/react'
+import { useUpdateToast } from '~/hooks/use_update_toast'
 import Logo from '~/components/logo'
 import { type ReactNode } from 'react'
 import { Link } from '@adonisjs/inertia/react'
@@ -6,7 +6,7 @@ import FlashToasts from '~/components/flash_toasts'
 import ThemeToggle from '~/components/theme_toggle'
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {
-  const { account } = usePage().props
+  const { account } = useUpdateToast()
   return (
     <>
       <a className="skip-link" href="#main-content">

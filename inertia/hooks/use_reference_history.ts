@@ -1,3 +1,4 @@
+import { workspaceKey } from '~/lib/workspace'
 import { recordActivity } from './use_activity'
 import { useEffect, useState } from 'react'
 
@@ -5,7 +6,7 @@ type HistoryEntry = { reference: string; kind: 'connections' | 'passage' }
 const storageKey = 'bible.cross-reference-history'
 
 function readHistory(): HistoryEntry[] {
-  const stored: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
+  const stored: unknown = JSON.parse(localStorage.getItem(workspaceKey(storageKey)) ?? '[]')
   if (!Array.isArray(stored)) return []
   const seen = new Set<string>()
   return stored
@@ -38,7 +39,7 @@ export default function useReferenceHistory() {
     }
     restore()
     const sync = (event: StorageEvent) => {
-      if (event.key === storageKey || event.key === null) restore()
+      if (event.key === workspaceKey(storageKey) || event.key === null) restore()
     }
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
@@ -63,7 +64,7 @@ export default function useReferenceHistory() {
     ].slice(0, 10)
     setHistory(next)
     try {
-      localStorage.setItem(storageKey, JSON.stringify(next))
+      localStorage.setItem(workspaceKey(storageKey), JSON.stringify(next))
     } catch {
       /* Browsing still works without storage. */
     }

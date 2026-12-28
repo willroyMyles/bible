@@ -27,10 +27,11 @@ export default function ChapterMenu({
   useLayoutEffect(() => {
     const node = menu.current!
     const position = () => {
-      node.style.left =
-        Math.max(8, Math.min(target.x, window.innerWidth - node.offsetWidth - 8)) + 'px'
-      node.style.top =
-        Math.max(8, Math.min(target.y, window.innerHeight - node.offsetHeight - 8)) + 'px'
+      const left = Math.max(8, Math.min(target.x, window.innerWidth - node.offsetWidth - 8))
+      const top = Math.max(8, Math.min(target.y, window.innerHeight - node.offsetHeight - 8))
+      node.style.left = left + 'px'
+      node.style.top = top + 'px'
+      node.style.transformOrigin = `${target.x - left}px ${target.y - top}px`
     }
     node.showPopover()
     position()

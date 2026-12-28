@@ -38,7 +38,7 @@ test('chapter search finds whole words, clears, resets on navigation, and fits m
   await page.getByRole('status').filter({ hasText: 'matches in' }).waitFor()
   assert.equal(await page.locator('.study-verse').count(), 3)
   assert.equal(await page.locator('mark.study-search-match').count(), 5)
-  await page.getByLabel('Strong’s word study').check()
+  await page.getByRole('button', { name: 'Strong’s word study', exact: true }).click()
   assert.equal(await page.locator('mark.study-search-match').count(), 5)
   await search.fill('love')
   await page.getByText('No matching words in John 3', { exact: true }).waitFor()
@@ -56,19 +56,36 @@ test('chapter search finds whole words, clears, resets on navigation, and fits m
     assert.isTrue(
       await page.evaluate<boolean>('document.documentElement.scrollWidth <= window.innerWidth')
     )
-    const translation = await page.getByLabel('Translation', { exact: true }).boundingBox()
-    const input = await search.boundingBox()
+    // Wait for the responsive reader to finish switching panes, then measure
+    // both controls in the same frame. A late header resize moves both.
+    await page.waitForFunction(`()=>{
+      const version=document.querySelector('#reader-translation')?.getBoundingClientRect()
+      const input=document.querySelector('.study-chapter-search input')?.getBoundingClientRect()
+      return version?.width && input?.width && (innerWidth===320?input.y>=version.bottom:Math.abs(input.y-version.y)<=1)
+    }`)
+    const [translation, input] = await page.evaluate<
+      { x: number; y: number; width: number; height: number }[]
+    >(
+      `['#reader-translation','.study-chapter-search input'].map(selector=>document.querySelector(selector).getBoundingClientRect().toJSON())`
+    )
     assert.isNotNull(translation)
     assert.isNotNull(input)
-    assert.approximately(input!.y, translation!.y, 1)
-    assert.isAbove(input!.x, translation!.x)
+    if (width === 320) {
+      // The parallel, bookmark and queue controls leave a full second row for search.
+      assert.isAtLeast(input!.y, translation!.y + translation!.height)
+      assert.isAbove(input!.width, translation!.width)
+    } else {
+      assert.approximately(input!.y, translation!.y, 1)
+      assert.isAbove(input!.x, translation!.x)
+    }
   }
   await search.scrollIntoViewIfNeeded()
   await page.screenshot({ path: 'tmp/chapter-search-mobile.png' })
   await search.press('Escape')
   assert.equal(await search.inputValue(), '')
   await search.fill('world')
-  await page.getByRole('link', { name: 'Next chapter: John 4', exact: true }).click()
+  await page.getByRole('button', { name: 'Next chapter: John 4', exact: true }).click()
+  await page.getByRole('link', { name: 'Next chapter', exact: true }).click()
   await page.getByRole('heading', { name: 'John 4', exact: true }).waitFor()
   assert.equal(await search.inputValue(), '')
   assert.equal(await page.locator('.study-verse').count(), 54)

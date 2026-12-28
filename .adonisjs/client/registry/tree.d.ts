@@ -2,6 +2,10 @@
 import type { routes } from './index.ts'
 
 export interface ApiDefinition {
+  offline: {
+    library: typeof routes['offline.library']
+    atlas: typeof routes['offline.atlas']
+  }
   home: typeof routes['home']
   downloads: typeof routes['downloads']
   dashboard: typeof routes['dashboard']
@@ -19,7 +23,11 @@ export interface ApiDefinition {
   concordance: {
     index: typeof routes['concordance.index']
     lookup: typeof routes['concordance.lookup']
+    chapter: typeof routes['concordance.chapter']
     verse: typeof routes['concordance.verse']
+  }
+  links: {
+    index: typeof routes['links.index']
   }
   studyNotes: {
     index: typeof routes['studyNotes.index']

@@ -1,6 +1,7 @@
 import { mergeStudyBackup, parseStudyBackup, type StudyData } from './reader_study.js'
 import { parsePlanProgress, type PlanProgress } from './study_plans.js'
 
+export const accountCopyLimit = 8 * 1024 * 1024
 export type Places = Record<string, { text: string; marked: boolean }>
 export type StudyBackup = {
   version: 2

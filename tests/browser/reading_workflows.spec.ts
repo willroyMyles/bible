@@ -13,13 +13,38 @@ test('home jump, mobile picker, annotations and focus keep the reader on the sam
   await page.waitForFunction(
     "document.getElementById('verse-16')?.getBoundingClientRect().top < 550"
   )
-  await page.getByRole('button', { name: 'Expand books panel', exact: true }).click()
+  const row = page.locator('.study-tools-header')
+  const chapters = row.getByRole('button', { name: 'Expand books panel' })
+  const bible = row.getByRole('button', { name: 'Bible', exact: true })
+  await chapters.waitFor()
+  assert.equal(await bible.count(), 0)
+  await chapters.click()
   await page.locator('#bible-books-list [aria-current=page]:focus').waitFor()
+  assert.equal(await chapters.count(), 0)
   await page.getByRole('link', { name: 'John 3', exact: true }).click()
   await page.locator('#bible-books-list').waitFor({ state: 'hidden' })
   await page.getByRole('heading', { name: 'John 3', exact: true }).waitFor()
   await page.waitForFunction("location.search.indexOf('verse=') < 0")
   await page.waitForFunction("document.querySelector('.bible-books').getAnimations().length === 0")
+  const chapterX = (await chapters.boundingBox())!.x
+  await row.getByRole('button', { name: 'Expand study pane' }).click()
+  assert.equal((await chapters.boundingBox())!.x, chapterX)
+  const bibleX = (await bible.boundingBox())!.x
+  assert.isAbove(bibleX, chapterX)
+  await page.evaluate("document.querySelector('.study-tools-tabs').scrollLeft = 500")
+  assert.equal((await bible.boundingBox())!.x, bibleX)
+  assert.isTrue(
+    await page.evaluate<boolean>(`[...document.querySelectorAll(
+    '.header--bar .header__right > button, .study-tools-header button, .study-reader-toolbar button, .parallel-picker'
+  )].every(button => getComputedStyle(button).borderWidth === '0px')`)
+  )
+  await chapters.click()
+  assert.equal(await chapters.count(), 0)
+  assert.equal((await bible.boundingBox())!.x, chapterX)
+  await page.locator('.bible-books').getByRole('button', { name: 'Collapse books panel' }).click()
+  await row.getByRole('button', { name: 'Collapse study pane' }).click()
+  assert.equal(await bible.count(), 0)
+  assert.equal((await chapters.boundingBox())!.x, chapterX)
   await page.evaluate("document.querySelector('#verse-16').scrollIntoView({block:'center'})")
   await page.waitForFunction(
     "document.getElementById('verse-16').getBoundingClientRect().top > 200 && document.getElementById('verse-16').getBoundingClientRect().top < 550"
@@ -72,7 +97,7 @@ test('word study explains split verbs and offers background separately', async (
   assert,
 }) => {
   const page = await browserContext.visit('/bible?book=john&chapter=3&verse=16')
-  await page.getByLabel('Strong’s word study').check()
+  await page.getByRole('button', { name: 'Strong’s word study', exact: true }).click()
   const verse = page.locator('#verse-16')
   const dialog = page.getByRole('dialog')
   for (const word of ['should', 'perish']) {

@@ -1,3 +1,4 @@
+import { workspaceKey } from '~/lib/workspace'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { usePage } from '@inertiajs/react'
 import {
@@ -26,7 +27,7 @@ const publish = (update: Partial<Snapshot>) => {
 }
 function db() {
   database ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open('bible-activity', 1)
+    const request = indexedDB.open(workspaceKey('bible-activity'), 1)
     request.onupgradeneeded = () => request.result.createObjectStore('activity')
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error)
@@ -53,7 +54,7 @@ function start() {
   startup ??= load()
     .then(() => {
       if (typeof BroadcastChannel !== 'undefined') {
-        channel = new BroadcastChannel('bible-activity')
+        channel = new BroadcastChannel(workspaceKey('bible-activity'))
         channel.onmessage = () => {
           queue = queue.then(load).catch(() => {
             publish({ error: 'Activity could not be refreshed. Reload to retry.' })
@@ -134,7 +135,14 @@ export function recordActivity(input: ActivityInput | ActivityInput[]) {
 
 export function useActivityTracker() {
   const { component, url, props } = usePage()
-  const tool = Object.hasOwn(tools, component) ? (component as StudyTool) : undefined
+  const timeline =
+    (component === 'family_tree' && props.view === 'timeline') ||
+    (component === 'atlas' && props.view === 'lifespans')
+  const tool = timeline
+    ? 'timeline'
+    : Object.hasOwn(tools, component)
+      ? (component as StudyTool)
+      : undefined
   useEffect(() => {
     currentTool = tool
     if (!tool) return

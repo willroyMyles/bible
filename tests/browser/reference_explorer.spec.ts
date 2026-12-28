@@ -55,7 +55,7 @@ for (const view of ['cross', 'graph']) {
     await page.getByRole('navigation', { name: 'Matthew 4 verses' }).waitFor()
     await page
       .getByRole('navigation', { name: 'Reference views' })
-      .getByRole('link', { name: view === 'graph' ? 'Cross' : 'Graph', exact: true })
+      .getByRole('link', { name: view === 'graph' ? 'List' : 'Graph', exact: true })
       .click()
     await page.getByRole('navigation', { name: 'Matthew 4 verses' }).waitFor()
     await page.goBack()

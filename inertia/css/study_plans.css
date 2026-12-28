@@ -388,3 +388,25 @@
   color: var(--muted);
   font-size: 13px;
 }
+.chronological-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 22px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-lg);
+  background: var(--card);
+  margin-bottom: 20px;
+}
+.chronological-link h2 {
+  font: 400 25px/1.3 var(--serif);
+}
+.chronological-link p {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 4px;
+}
+.chronological-link:hover {
+  border-color: var(--muted);
+}

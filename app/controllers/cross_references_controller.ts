@@ -1,8 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import {
-  browseCrossReferences,
+  browseReferenceList,
   browseReferenceGraph,
-  browseReferenceSelection,
   browseBookReferences,
   compressedGraphPayload,
   graphPayload,
@@ -23,18 +22,7 @@ export default class CrossReferencesController {
         )
       )
     }
-    return inertia.render('cross_references', {
-      ...browseCrossReferences(
-        request.input('verse'),
-        request.input('testament'),
-        request.input('page')
-      ),
-      ...browseReferenceSelection(
-        request.input('verse'),
-        request.input('book'),
-        request.input('chapter')
-      ),
-    })
+    return inertia.render('cross_references', browseReferenceList(request.qs()))
   }
 
   async bookReferences({ request }: HttpContext) {

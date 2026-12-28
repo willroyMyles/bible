@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { readerEntityMatches } from '../../shared/reader_entities.js'
+import { bereanEntityMatch, readerEntityMatches } from '../../shared/reader_entities.js'
 import type { ReaderAtlasEntry } from '../../shared/study_atlas.js'
 
 function entry(id: string, terms: string[], verses = [1]): ReaderAtlasEntry {
@@ -61,4 +61,19 @@ test('a lowercase noun is not a divine name even when the source lists it as an 
     readerEntityMatches(text, entries, 1).map(({ start, end }) => text.slice(start, end)),
     ['Father', 'God', 'LORD']
   )
+})
+
+test('Berean comparisons require a whole phrase with one unambiguous number', ({ assert }) => {
+  const word = (gloss: string, id: string) => ({
+    gloss,
+    id,
+    text: '',
+    language: 'hebrew' as const,
+    transliteration: null,
+    parsing: null,
+  })
+  assert.equal(bereanEntityMatch('Eden', [word('in Eden', 'H5731')]), 'H5731')
+  assert.isNull(bereanEntityMatch('Eden', [word('Edenite', 'H5731')]))
+  assert.isNull(bereanEntityMatch('God', [word('[God] said', 'H559')]))
+  assert.isNull(bereanEntityMatch('God', [word('God', 'H430'), word('God', 'H410')]))
 })

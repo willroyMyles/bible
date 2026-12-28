@@ -1,0 +1,347 @@
+.reader-settings-modal.saved-reading {
+  width: min(510px, calc(100% - 24px));
+}
+.saved-reading .reading-lists {
+  padding: 20px 24px;
+}
+.reading-lists {
+  min-width: 0;
+  font: 14px/1.45 var(--sans);
+  color: var(--ink);
+}
+.reading-switch,
+.reading-line,
+.reading-entries li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.reading-line {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.reading-switch {
+  position: relative;
+  --travel: calc(50% + 1.5px);
+  --pill-radius: 6px;
+  background: var(--line);
+  padding: 3px;
+  border-radius: 8px;
+  gap: 3px;
+}
+.reading-switch::before {
+  background: var(--card);
+}
+.reading-switch button {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.reading-switch [aria-pressed='true'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.reading-add {
+  display: grid;
+  gap: 14px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+.reading-line label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.reading-line input[type='text'] {
+  flex: 1 1 160px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line-2);
+  background: var(--field);
+  color: var(--ink);
+  border-radius: 6px;
+}
+.reading-add .btn:has(.bookmark-heart) {
+  margin-left: auto;
+  min-width: 164px;
+}
+.reading-add .btn:has(.bookmark-heart[data-filled='true']) {
+  opacity: 1;
+  background: var(--line);
+  color: var(--ink);
+  transition: none;
+}
+.bookmark-heart__level {
+  transform: translateY(24px);
+}
+.bookmark-heart[data-filled='true'] .bookmark-heart__level {
+  transform: translateY(1px);
+}
+.bookmark-heart[data-filled='true'] .bookmark-heart__wave {
+  transform: translateX(-24px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bookmark-heart__level {
+    transition: transform 280ms linear;
+  }
+  .bookmark-heart__wave {
+    transition: transform 280ms var(--ease-drawer);
+  }
+}
+.reading-hint {
+  margin: 20px 0 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.reading-entries {
+  margin: 10px 0 0;
+  list-style: none;
+  padding: 0;
+  max-height: 46dvh;
+  overflow: auto;
+}
+.saved-reading .reading-entries {
+  max-height: none;
+}
+.reading-entries li {
+  padding: 10px 0;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.reading-entries li + li {
+  border-top: 1px solid var(--line);
+}
+.reading-entries li > small {
+  min-width: 24px;
+}
+.reading-entries a,
+.reading-entries form {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.reading-entries a:hover strong {
+  text-decoration: underline;
+}
+.reading-entries small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.reading-entries button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--muted);
+  border-radius: 6px;
+}
+.reading-entries button:hover:enabled {
+  color: var(--ink);
+  background: var(--line);
+}
+.reading-lists button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (max-width: 480px) {
+  .saved-reading .reading-lists {
+    padding: 14px;
+  }
+  .reading-switch button {
+    font-size: 12px;
+  }
+  .reading-line input[type='text'] {
+    font-size: 16px;
+  }
+}
+.study-reader-toolbar .study-reader-fields:has(.saved-trigger) {
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  gap: 7px;
+}
+.reading-remaining {
+  display: none;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+@container reader (width >= 680px) {
+  .study-reader-toolbar .study-reader-fields:has(.reading-remaining) {
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto auto;
+  }
+  .reading-remaining {
+    display: block;
+    grid-row: 1;
+    grid-column: 3;
+    margin-inline: 6px;
+  }
+}
+.study-reader-toolbar .parallel-picker,
+.study-reader-toolbar .saved-trigger {
+  position: relative;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  min-width: 38px;
+  border: 1px solid var(--line-2);
+  border-radius: 5px;
+  background: var(--card);
+  color: var(--ink);
+  padding-inline: 8px;
+  font: 600 11px var(--sans);
+}
+.study-reader-shell .study-reader-toolbar label.parallel-picker {
+  flex-direction: row;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.queue-progress {
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.parallel-picker select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.parallel-picker:focus-within {
+  outline: 2px solid var(--reader-ink);
+  outline-offset: 2px;
+}
+.study-reader-toolbar .parallel-picker:is(:hover, [data-active='true']),
+.study-reader-toolbar .saved-trigger:hover {
+  background: var(--ink);
+  color: var(--card);
+}
+.reading-primary {
+  display: contents;
+}
+.study-reading:has([data-parallel]) .bible-reading__content {
+  max-width: 1180px;
+}
+.study-reading .study-verses[data-parallel] .study-verse {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.3em;
+  overflow-wrap: anywhere;
+}
+[data-parallel] .reading-primary {
+  display: block;
+}
+.parallel-text {
+  border-left: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  padding-left: 1em;
+}
+.parallel-text small {
+  font: 600 10px var(--sans);
+  opacity: 0.75;
+  margin-right: 8px;
+  letter-spacing: 0.04em;
+}
+.parallel-notice,
+.reading-plan-bar,
+.study-verses .bible-reading__source {
+  font: 13px/1.5 var(--sans);
+  letter-spacing: normal;
+  word-spacing: normal;
+}
+.reading-plan-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+.reading-plan-bar a:first-child {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.reading-plan-bar a:last-child {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+@container reader (width < 600px) {
+  .study-reader-toolbar:has(.saved-trigger) .strong-toggle {
+    grid-column: auto;
+    min-width: 36px;
+    padding-inline: 8px;
+  }
+  .study-reader-toolbar .strong-toggle span {
+    display: none;
+  }
+  .study-reader-toolbar .study-reader-fields:has(.saved-trigger) {
+    gap: 4px;
+  }
+  .study-reading .study-verses[data-parallel] .study-verse {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25em;
+  }
+  .parallel-text {
+    font-size: 0.94em;
+    opacity: 0.86;
+    padding-left: 0.7em;
+    border-left-width: 2px;
+  }
+}
+@container reader (width < 480px) {
+  .parallel-picker[data-active='true'] svg {
+    display: none;
+  }
+}
+@container reader (width < 350px) {
+  .study-reader-toolbar .study-reader-fields:has(.saved-trigger) {
+    grid-template-columns: 1fr auto auto auto;
+  }
+  .study-reader-toolbar .study-reader-fields:has(.saved-trigger) .study-chapter-search {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:active-view-transition-type(parallel) .parallel-text {
+    view-transition-name: match-element;
+    view-transition-class: comparison;
+  }
+  :root:active-view-transition-type(parallel)::view-transition-group(*) {
+    animation-duration: 220ms;
+    animation-timing-function: var(--ease-drawer);
+    pointer-events: none;
+  }
+  ::view-transition-group(.comparison) {
+    overflow: clip;
+  }
+  ::view-transition-new(.comparison):only-child {
+    animation: comparison-slide 220ms var(--ease-drawer);
+  }
+  ::view-transition-old(.comparison):only-child {
+    animation: comparison-slide 190ms ease-in reverse both;
+  }
+}
+@keyframes comparison-slide {
+  from {
+    transform: translateX(100%);
+  }
+}

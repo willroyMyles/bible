@@ -1,4 +1,4 @@
-import { crossReferenceLink } from '../../shared/scripture_search.js'
+import { crossReferenceLink, passagePreview } from '../../shared/scripture_search.js'
 import { parsePassageQuery } from '../../shared/passage_query.js'
 import db from '@adonisjs/lucid/services/db'
 import { bibleBooks, chapterVerseCounts, searchScripture } from '#services/bible_reader'
@@ -8,14 +8,9 @@ import { searchNames } from '#services/bible_names'
 import { browseStrongs } from '#services/strongs'
 import { findAtlasEntries } from '#services/study_atlas'
 import { familyPeople } from '#services/family_tree'
-import { bibleTopics } from '../data/bible_topics.js'
+import { studySearch } from '../../shared/study_search.js'
 import { isTranslation, passageUrl } from '../../shared/reader_study.js'
-import {
-  matchesSearch,
-  searchSections,
-  type SearchResponse,
-  type SearchResult,
-} from '../../shared/global_search.js'
+import { type SearchResponse, type SearchResult } from '../../shared/global_search.js'
 
 export async function globalSearch(
   query: string,
@@ -41,9 +36,13 @@ export async function globalSearch(
       if (
         chapter < 1 ||
         chapter > book.chapterCount ||
-        (verse !== undefined && (verse < 1 || end! < verse || end! > counts[book.id][chapter - 1]))
+        (verse !== undefined &&
+          (verse < 1 ||
+            end! < verse ||
+            (translation === 'esv' && end! > counts[book.id][chapter - 1])))
       )
         continue
+      let preview: string | undefined
       if (translation !== 'esv') {
         const translated = await readTranslation(book.id, String(chapter), translation)
         if (
@@ -52,11 +51,13 @@ export async function globalSearch(
             (!translated.verseNumbers.includes(verse) || !translated.verseNumbers.includes(end!)))
         )
           continue
+        preview = passagePreview(translated.verseDetails, verse, end)
       }
       const label = `${book.name} ${chapter}${verse ? `:${verse}${end !== verse ? `–${end}` : ''}` : ''}`
       jumps.push({
         id: `jump-${book.id}`,
         title: label,
+        preview,
         detail: `Jump to passage · ${translation.toUpperCase()}`,
         href: passageUrl(book.id, chapter, translation, verse, end),
         crossHref: crossReferenceLink(chapterVerseCounts, book.id, chapter, verse),
@@ -64,12 +65,6 @@ export async function globalSearch(
     }
   }
   if (jumps.length) groups.unshift({ label: 'Jump to passage', results: jumps })
-  add(
-    'Go to tab',
-    searchSections
-      .filter((s) => matchesSearch(`${s.title} ${s.keywords}`, query))
-      .map((s) => ({ id: s.href, title: s.title, detail: s.keywords, href: s.href }))
-  )
   const verses = translation === 'esv' ? [] : await searchScripture(query, translation)
   if (verses.length) add('Bible · ' + translation.toUpperCase(), verses)
   else if (translation !== 'kjv' && !jumps.length) {
@@ -84,72 +79,7 @@ export async function globalSearch(
         fallback: true,
       })
   }
-  const strongs = browseStrongs({ query, id: '', language: '', book: '', page: 1, passage: '' })
-  add(
-    'Concordance',
-    strongs.entries.slice(0, 4).map((e) => ({
-      id: e.id,
-      title: `${e.id} · ${e.lemma} (${e.transliteration})`,
-      detail: e.definition,
-      href: `/concordance?id=${e.id}`,
-    })),
-    `/concordance?q=${q}`
-  )
-  const exactTopic = bibleTopics.find((t) => t.name.toLowerCase() === query.trim().toLowerCase())
-  if (exactTopic)
-    groups.splice(jumps.length ? 1 : 0, 0, {
-      label: 'Matching topic',
-      results: [
-        {
-          id: exactTopic.id,
-          title: exactTopic.name,
-          detail: exactTopic.description,
-          href: '/reference?category=' + exactTopic.id,
-        },
-      ],
-    })
-  add(
-    'Topics',
-    bibleTopics
-      .filter(
-        (t) => t !== exactTopic && matchesSearch(`${t.name} ${t.description} ${t.keywords}`, query)
-      )
-      .slice(0, 4)
-      .map((t) => ({
-        id: t.id,
-        title: t.name,
-        detail: t.description,
-        href: `/reference?category=${t.id}`,
-      })),
-    `/reference?search=${q}`
-  )
-  add(
-    'Study atlas',
-    findAtlasEntries(query, '', null)
-      .slice(0, 5)
-      .map((e) => ({
-        id: e.id,
-        title: e.name,
-        detail: e.summary,
-        href: `/atlas/${encodeURIComponent(e.id)}`,
-      })),
-    `/atlas?search=${q}`
-  )
-  const people = await familyPeople()
-  add(
-    'Family tree',
-    people
-      .filter((p) =>
-        matchesSearch(`${p.name} ${p.detail} ${p.nameMeanings.map((m) => m.text).join(' ')}`, query)
-      )
-      .slice(0, 4)
-      .map((p) => ({
-        id: p.id,
-        title: p.name,
-        detail: p.detail || `Generation ${p.generation + 1}`,
-        href: `/family-tree?person=${encodeURIComponent(p.id)}`,
-      }))
-  )
+  studySearch(groups, query, browseStrongs, findAtlasEntries, await familyPeople())
   const pattern = `%${query.replace(/[!%_]/g, '!$&')}%`
   const remote = await Promise.allSettled([
     searchNames(query).select('id', 'name', 'meaning_data', 'hebrew_data').orderBy('name').limit(5),

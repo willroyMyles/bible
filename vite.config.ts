@@ -2,13 +2,16 @@ import { defineConfig } from 'vite'
 import { offlineBuild } from './scripts/offline.js'
 import react from '@vitejs/plugin-react'
 import adonisjs from '@adonisjs/vite/client'
+import pkg from './package.json' with { type: 'json' }
+
+const version = process.env.BIBLE_BUILD_VERSION ?? pkg.version
 
 export default defineConfig({
   plugins: [
     react(),
-    offlineBuild(),
+    offlineBuild(version),
     adonisjs({
-      entryPoints: ['inertia/app.tsx', 'inertia/offline/worker.ts'],
+      entryPoints: ['inertia/app.tsx'],
       reload: ['resources/views/**/*.edge'],
     }),
   ],
@@ -25,7 +28,7 @@ export default defineConfig({
   },
 
   server: {
-    allowedHosts: ['all', 'willroy-bible.loca.lt'],
+    allowedHosts: ['all', 'willroy-bible.loca.lt', 'weak-cities-ask-kbqg.loca.lt'],
     watch: {
       ignored: ['**/storage/**', '**/tmp/**'],
     },

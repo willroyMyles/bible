@@ -7,9 +7,9 @@ import { useStudy } from '~/hooks/use_study'
 import { passageUrl, passageLabel } from '../../shared/reader_study.js'
 
 function ReturnToReading() {
-  const { data } = useStudy()
+  const { lastVisit } = useStudy()
   const origin = useReadingOrigin()
-  const last = origin ?? data.history[0]
+  const last = origin ?? lastVisit
   const { component, url } = usePage()
   if (!last) return null
   const target = new URL(
@@ -57,13 +57,17 @@ export default function Page({
       'name_entry',
       'concordance',
     ].includes(component) && !(component === 'concordance' && 'passage' in props && props.passage)
+  // Detail headings and status messages identify content the sidebar doesn't name.
+  const section = !['name_entry', 'atlas_entry', 'bible', 'offline', 'downloads'].includes(
+    component
+  )
   const hasHeader = !hideTitle || description || actions
 
   return (
     <div className="page">
       <Head title={title} />
       {hasHeader && (
-        <header className="page__header">
+        <header className="page__header" data-section={section || undefined}>
           <div>
             {!hideTitle && <h1 className="page__title">{title}</h1>}
             {description && <p className="page__description">{description}</p>}

@@ -1,3 +1,4 @@
+import { timelineHref } from '~/lib/timeline'
 import { urlFor } from '~/client'
 import { usePage } from '@inertiajs/react'
 import { type LucideIcon } from 'lucide-react'
@@ -20,6 +21,7 @@ export type NavItem = {
  */
 export default function NavLink({
   route,
+  destination,
   exact = false,
   origin,
   className,
@@ -27,6 +29,7 @@ export default function NavLink({
   children,
 }: {
   route: NavRoute
+  destination?: string
   exact?: boolean
   origin?: string
   className?: string
@@ -34,13 +37,16 @@ export default function NavLink({
   children: ReactNode
 }) {
   const { url } = usePage()
-  const href = urlFor(route)
+  const href = route === 'timeline.index' ? timelineHref(url) : urlFor(route)
   const path = url.split('?')[0]
-  const isActive = exact ? path === href : path === href || path.startsWith(`${href}/`)
+  const isActive = exact
+    ? path === href
+    : path === urlFor(route) || path.startsWith(urlFor(route) + '/')
 
   return (
     <Link
-      href={origin ? href + '?from=' + encodeURIComponent(origin) : href}
+      href={destination ?? (origin ? href + '?from=' + encodeURIComponent(origin) : href)}
+      preserveState={route === 'timeline.index' && href !== '/timeline'}
       title={title}
       className={className}
       aria-current={isActive ? 'page' : undefined}

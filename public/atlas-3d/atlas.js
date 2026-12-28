@@ -6,6 +6,9 @@ import { modernLayer } from './modern.js'
 import { createScenery } from './scenery.js'
 ;(function () {
   'use strict'
+  const formatNumber = new Intl.NumberFormat('en-US').format
+  const formatDates = (dates) => dates.replace(/\b\d{4,}\b/g, formatNumber)
+
   var $ = function (id) {
     return document.getElementById(id)
   }
@@ -1001,10 +1004,10 @@ import { createScenery } from './scenery.js'
   }
   function miles(km) {
     var m = km / 1.609344
-    return m < 10 ? m.toFixed(1) : Math.round(m).toLocaleString()
+    return m < 10 ? m.toFixed(1) : formatNumber(Math.round(m))
   }
   function kms(km) {
-    return km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString()
+    return km < 10 ? km.toFixed(1) : formatNumber(Math.round(km))
   }
   /* bring a set of places into view, clear of the open sheet */
   function fit(stops, ms, near) {
@@ -1615,7 +1618,9 @@ import { createScenery } from './scenery.js'
         '',
         p.category +
           (p.references.length
-            ? ' · ' + p.references.length + (p.references.length === 1 ? ' verse' : ' verses')
+            ? ' · ' +
+              formatNumber(p.references.length) +
+              (p.references.length === 1 ? ' verse' : ' verses')
             : '')
       )
     )
@@ -1703,7 +1708,7 @@ import { createScenery } from './scenery.js'
     cell(
       'In Scripture',
       p.references.length
-        ? p.references.length + (p.references.length === 1 ? ' verse' : ' verses')
+        ? formatNumber(p.references.length) + (p.references.length === 1 ? ' verse' : ' verses')
         : ''
     )
     cell('First named', p.references[0])
@@ -1845,7 +1850,7 @@ import { createScenery } from './scenery.js'
   function journeyRow(j) {
     const button = action('', () => walk(j), 'lrow')
     const title = el('span', '', j.name)
-    title.append(el('small', '', j.era + ' · ' + j.ids.length + ' stops'))
+    title.append(el('small', '', j.era + ' · ' + formatNumber(j.ids.length) + ' stops'))
     button.append(title, el('em', '', '→'))
     return button
   }
@@ -2054,7 +2059,7 @@ import { createScenery } from './scenery.js'
             var b = el('button', 'lrow')
             b.type = 'button'
             var s = el('span', '', labels[k])
-            s.appendChild(el('small', '', n.length + ' places'))
+            s.appendChild(el('small', '', formatNumber(n.length) + ' places'))
             b.appendChild(s)
             b.appendChild(el('em', '', '→'))
             b.addEventListener('click', function () {
@@ -2164,7 +2169,9 @@ import { createScenery } from './scenery.js'
           el(
             'small',
             '',
-            route.length === 2 ? 'Distance' : 'Whole route, ' + route.length + ' places'
+            route.length === 2
+              ? 'Distance'
+              : 'Whole route, ' + formatNumber(route.length) + ' places'
           )
         )
         var big = el('b', '', miles(total) + ' miles')
@@ -2245,7 +2252,9 @@ import { createScenery } from './scenery.js'
   function yearText(y) {
     if (y >= -0.5) return 'AD ' + Math.max(1, Math.round(y))
     var a = -y
-    return a > 930 ? 'c. ' + Math.round(a / 10) * 10 + ' BC' : Math.max(1, Math.round(a)) + ' BC'
+    return a > 930
+      ? 'c. ' + formatNumber(Math.round(a / 10) * 10) + ' BC'
+      : Math.max(1, Math.round(a)) + ' BC'
   }
   function living() {
     var y = era.year
@@ -2737,7 +2746,7 @@ import { createScenery } from './scenery.js'
       u.note.textContent = p.note
       u.meta.innerHTML = ''
       ;[
-        ['Years', p.dates],
+        ['Years', formatDates(p.dates)],
         ['In Scripture', p.ref],
       ].forEach(function (c) {
         var d = el('div')
@@ -2845,7 +2854,11 @@ import { createScenery } from './scenery.js'
     else {
       var P = ERAS.periods
       u = { pi: -1, key: null, all: null, rows: [] }
-      u.none = el('p', 'd', 'All ' + PLACES.length + ' places are shown. The borders are off.')
+      u.none = el(
+        'p',
+        'd',
+        'All ' + formatNumber(PLACES.length) + ' places are shown. The borders are off.'
+      )
       u.block = el('div')
       u.h = el('h3')
       u.note = el('p', 'd')
@@ -2871,7 +2884,7 @@ import { createScenery } from './scenery.js'
         var b = el('button', 'lrow')
         b.type = 'button'
         var s = el('span', '', p.name)
-        s.appendChild(el('small', '', p.dates))
+        s.appendChild(el('small', '', formatDates(p.dates)))
         b.appendChild(s)
         b.appendChild(el('em', '', '→'))
         b.addEventListener('click', function () {
@@ -4012,10 +4025,10 @@ import { createScenery } from './scenery.js'
       ? journey.era || ''
       : show.mode === 'book' && show.book
         ? era.on && per
-          ? per.name + ', ' + per.dates
+          ? per.name + ', ' + formatDates(per.dates)
           : ''
         : era.on && per
-          ? per.dates + ' · ' + per.ref
+          ? formatDates(per.dates) + ' · ' + per.ref
           : ''
     function leaf(L, big, small, mk) {
       var P = L.P,
@@ -4131,7 +4144,9 @@ import { createScenery } from './scenery.js'
     })
   const placeId = params.get('place')
   const extraSite = placeId?.startsWith('study-')
-    ? json('/atlas/map/place/' + encodeURIComponent(placeId)).then((data) => data.site).catch(() => null)
+    ? json('/atlas/map/place/' + encodeURIComponent(placeId))
+        .then((data) => data.site)
+        .catch(() => null)
     : null
   Promise.all([landed, load('locations'), load('figure-journeys'), extraSite, document.fonts.ready])
     .then(function ([, data, figures, site]) {

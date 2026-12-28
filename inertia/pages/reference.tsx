@@ -1,3 +1,4 @@
+import { formatNumber } from '../../shared/format_number.js'
 import { useOriginParams } from '~/hooks/use_reading_origin'
 import { useRef, useState } from 'react'
 import { Link } from '@adonisjs/inertia/react'
@@ -90,9 +91,9 @@ export default function Reference({
                 <span>{category.name}</span>
                 <span
                   className="reference-category-count"
-                  aria-label={`${category.count} passages`}
+                  aria-label={`${formatNumber(category.count)} passages`}
                 >
-                  {category.count}
+                  {formatNumber(category.count)}
                 </span>
               </Link>
             ))}
@@ -128,7 +129,8 @@ export default function Reference({
                   ))}
                 </nav>
                 <p className="names-meta" role="status">
-                  {passages.length} of {selectedCategory.count} selected passages
+                  {formatNumber(passages.length)} of {formatNumber(selectedCategory.count)} selected
+                  passages
                 </p>
               </header>
               <div className="reference-passages">

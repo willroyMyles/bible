@@ -1,28 +1,30 @@
+import { useDownloadedBundles } from './offline_download'
+import { timelineHref } from '~/lib/timeline'
 import { useOffline } from '~/hooks/use_offline'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { router, usePage } from '@inertiajs/react'
 import { Search, ArrowUpRight, X } from 'lucide-react'
 import { useStudy } from '~/hooks/use_study'
 import {
-  matchesSearch,
   type SearchGroup,
   type SearchResponse,
   type SearchResult,
 } from '../../shared/global_search.js'
-import { noteHref } from '~/lib/notebook'
-import { passageLabel } from '../../shared/reader_study.js'
+import { matchesNotebook, notebookItems } from '~/lib/notebook'
 
 export default function GlobalSearch({ onNotebook }: { onNotebook: (id: string) => void }) {
   const offline = useOffline()
   const { url } = usePage()
-  const { data } = useStudy()
+  const { data, lastVisit } = useStudy()
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
   const restoreFocus = useRef(false)
   const input = useRef<HTMLInputElement>(null)
   const menu = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
+  const [expand, setExpand] = useState(false)
   const [active, setActive] = useState(0)
   const [showFallback, setShowFallback] = useState(false)
   const [completed, setCompleted] = useState<{
@@ -34,18 +36,37 @@ export default function GlobalSearch({ onNotebook }: { onNotebook: (id: string) 
   const text = query.trim()
   const translation =
     new URL(url, 'https://bible.local').searchParams.get('translation') ??
-    data.history[0]?.translation ??
+    lastVisit?.translation ??
     'kjv'
-  const requestKey = `${text}:${translation}:${retry}`
+  const bundles = useDownloadedBundles()
+  const [privateSearch, setPrivateSearch] = useState(false)
+  const [onlineSearch, setOnlineSearch] = useState(false)
+  const saved = bundles?.some((code) => code === translation)
+  const remote = saved && !offline && onlineSearch
+  const requestKey = `${text}:${translation}:${retry}:${remote}`
   const response =
-    completed?.key === requestKey ? completed.response : { groups: [], unavailable: [] }
-  const error = completed?.key === requestKey ? completed.error : ''
-  const loading = text.length >= 2 && completed?.key !== requestKey
+    !privateSearch && completed?.key === requestKey
+      ? completed.response
+      : { groups: [], unavailable: [] }
+  const error = !privateSearch && completed?.key === requestKey ? completed.error : ''
+  const loading = !privateSearch && text.length >= 2 && completed?.key !== requestKey
   const dismiss = () => {
     restoreFocus.current = true
     setOpen(false)
+    setOnlineSearch(false)
     setShowFallback(false)
   }
+  useLayoutEffect(() => {
+    const button = trigger.current!
+    const field = panel.current!
+    const measure = () => {
+      const offset = button.getBoundingClientRect().left - field.getBoundingClientRect().left
+      field.style.setProperty('--search-origin', offset + 'px')
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [offline])
   useLayoutEffect(() => {
     if (open) input.current?.focus({ preventScroll: true })
     else if (restoreFocus.current) {
@@ -59,6 +80,7 @@ export default function GlobalSearch({ onNotebook }: { onNotebook: (id: string) 
         if (document.querySelector('dialog[open]')) return
         event.preventDefault()
         input.current?.focus({ preventScroll: true })
+        setExpand(false)
         setOpen(true)
       }
     }
@@ -67,12 +89,12 @@ export default function GlobalSearch({ onNotebook }: { onNotebook: (id: string) 
   }, [])
   useEffect(() => {
     const controller = new AbortController()
-    if (!open || text.length < 2) return
+    if (privateSearch || !open || text.length < 2) return
     const timeout = setTimeout(async () => {
       try {
         const result = await fetch(`/search?${new URLSearchParams({ q: text, translation })}`, {
           signal: controller.signal,
-          headers: { Accept: 'application/json' },
+          headers: { Accept: 'application/json', ...(remote && { 'X-Bible-Online': '1' }) },
         })
         if (!result.ok) throw new Error('Search failed')
         const results = (await result.json()) as SearchResponse
@@ -91,71 +113,21 @@ export default function GlobalSearch({ onNotebook }: { onNotebook: (id: string) 
       clearTimeout(timeout)
       controller.abort()
     }
-  }, [open, text, translation, requestKey])
-  const local: SearchGroup[] =
-    text.length >= 2
-      ? [
-          {
-            label: 'Global notebook',
-            results: data.notebook
-              .filter((n) =>
-                matchesSearch(`${n.title} ${n.text} ${n.tags.join(' ')} ${n.source.title}`, text)
-              )
-              .slice(0, 6)
-              .map((n) => ({
-                id: n.id,
-                title: n.title || 'Untitled page',
-                detail: n.text || n.source.title,
-                href: n.source.href,
-                notebookId: n.id,
-              })),
-          },
-          {
-            label: 'Study notes',
-            results: [
-              ...data.annotations
-                .filter((n) =>
-                  matchesSearch(
-                    `${n.note} ${n.quote} ${n.tags.join(' ')} ${passageLabel(n.book, n.chapter)}`,
-                    text
-                  )
-                )
-                .slice(0, 4)
-                .map((n) => ({
-                  id: n.id,
-                  title: passageLabel(n.book, n.chapter, n.start, n.end),
-                  detail: n.note || n.quote,
-                  href: noteHref('annotations', n.id),
-                })),
-              ...data.sermons
-                .filter((n) =>
-                  matchesSearch(`${n.title} ${n.speaker} ${n.html.replace(/<[^>]*>/g, ' ')}`, text)
-                )
-                .slice(0, 4)
-                .map((n) => ({
-                  id: n.id,
-                  title: n.title || 'Untitled sermon',
-                  detail: n.speaker || 'Sermon note',
-                  href: `/study-notes?tab=sermons&note=${encodeURIComponent(n.id)}`,
-                })),
-              ...data.questions
-                .filter((n) =>
-                  matchesSearch(
-                    `${n.question} ${n.quote} ${n.answers.map((a) => a.text).join(' ')}`,
-                    text
-                  )
-                )
-                .slice(0, 4)
-                .map((n) => ({
-                  id: n.id,
-                  title: n.question,
-                  detail: passageLabel(n.book, n.chapter, n.start, n.end),
-                  href: `/study-notes?tab=qa&note=${encodeURIComponent(n.id)}`,
-                })),
-            ],
-          },
-        ].filter((g) => g.results.length)
-      : []
+  }, [open, text, translation, requestKey, remote, privateSearch])
+  const local: SearchGroup[] = []
+  if (open && text.length >= 2) {
+    const results = notebookItems(data)
+      .filter((item) => matchesNotebook(item, text))
+      .slice(0, 12)
+      .map((item) => ({
+        id: item.href,
+        title: item.title,
+        detail: item.text || item.source?.title || item.type,
+        href: item.href,
+        openInNotebook: item.type === 'Note' || item.type === 'Question',
+      }))
+    if (results.length) local.push({ label: 'Notebook', results })
+  }
   const priority = (g: SearchGroup) =>
     g.label === 'Jump to passage' ||
     g.label === 'Matching topic' ||
@@ -202,13 +174,17 @@ export default function GlobalSearch({ onNotebook }: { onNotebook: (id: string) 
     }
     setShowFallback(false)
     setOpen(false)
+    setOnlineSearch(false)
     setQuery('')
-    if (result.notebookId) onNotebook(result.notebookId)
-    else router.visit(result.href)
+    if (result.openInNotebook) onNotebook(result.href)
+    else if (result.href === '/timeline') {
+      const href = timelineHref(url)
+      router.visit(href, { preserveState: href !== '/timeline' })
+    } else router.visit(result.href)
   }
   let index = 0
   return (
-    <div className="global-search" data-open={open}>
+    <div className="global-search" data-open={open} data-expand={expand}>
       <button
         ref={trigger}
         type="button"
@@ -218,21 +194,29 @@ export default function GlobalSearch({ onNotebook }: { onNotebook: (id: string) 
         aria-keyshortcuts="Meta+k Control+k"
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setOpen(true)}
+        onClick={(event) => {
+          setExpand(event.detail > 0)
+          setOpen(true)
+        }}
       >
         <Search size={19} aria-hidden="true" />
       </button>
       <div
+        ref={panel}
         className="global-search__panel"
         inert={!open}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.stopPropagation()
+            setExpand(false)
             dismiss()
           }
         }}
         onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+          if (!event.currentTarget.contains(event.relatedTarget)) {
+            setOpen(false)
+            setOnlineSearch(false)
+          }
         }}
       >
         <div className="global-search__field">
@@ -290,11 +274,37 @@ export default function GlobalSearch({ onNotebook }: { onNotebook: (id: string) 
         </div>
         <div className="global-search__menu" ref={menu}>
           <div className="global-search__intro">
-            <strong>{offline ? 'Search offline' : 'Search your whole library'}</strong>
+            <label>
+              <input
+                type="checkbox"
+                checked={privateSearch}
+                onChange={(event) => {
+                  setPrivateSearch(event.target.checked)
+                  setQuery('')
+                }}
+              />{' '}
+              My notes only · stays on this device
+            </label>
+            <strong>
+              {privateSearch
+                ? 'Search your notes'
+                : offline
+                  ? 'Search offline'
+                  : saved && !remote
+                    ? 'Search downloads'
+                    : 'Search your whole library'}
+            </strong>
+            {!privateSearch && saved && !offline && (
+              <button type="button" className="il" onClick={() => setOnlineSearch(!onlineSearch)}>
+                {remote ? 'Search downloads' : 'Search full library online'}
+              </button>
+            )}
             <span>
-              {offline
-                ? translation.toUpperCase() + ' passages and your notes'
-                : 'Top matches from passages, people, places, words & your notes'}
+              {privateSearch
+                ? 'Notes, questions, answers, annotations and sermons'
+                : offline || (saved && !remote)
+                  ? 'Saved passages, study tools & your notes'
+                  : 'Top matches from passages, people, places, words & your notes'}
             </span>
           </div>
           {text.length < 2 && (

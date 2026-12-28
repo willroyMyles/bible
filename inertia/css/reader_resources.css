@@ -92,3 +92,65 @@
 .reader-resources__error p {
   margin-bottom: 12px;
 }
+
+.reader-resources__content {
+  position: relative;
+}
+.reader-resources__content[aria-busy] {
+  min-height: 240px;
+}
+.reader-resources__content::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  max-height: 100dvh;
+  --bar: linear-gradient(var(--line), var(--line));
+  background:
+    linear-gradient(90deg, transparent 36%, var(--card) 50%, transparent 64%) -100% 0 / 200% 100%
+      no-repeat,
+    var(--bar) 0 4px / 65% 18px no-repeat,
+    var(--bar) 0 43px / 36% 10px no-repeat,
+    var(--bar) 0 62px / 100% 38px no-repeat,
+    var(--bar) 0 134px / 45% 14px no-repeat,
+    var(--bar) 0 166px / 96% 10px no-repeat,
+    var(--bar) 0 190px / 100% 10px no-repeat,
+    var(--bar) 0 214px / 72% 10px no-repeat,
+    var(--card);
+  clip-path: inset(0 0 0 100%);
+  visibility: hidden;
+}
+.reader-resources__content[aria-busy]::before {
+  clip-path: inset(0);
+  visibility: visible;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reader-resources__content[aria-busy]::before {
+    animation: resource-shimmer 1.4s linear infinite;
+  }
+  .reader-resources__content:not([aria-busy])::before {
+    animation: resource-reveal 250ms var(--ease-drawer);
+  }
+  /* The highlight travels along the edge that uncovers the loaded chapter. */
+  @keyframes resource-reveal {
+    from {
+      clip-path: inset(0);
+      visibility: visible;
+      background-position-x: 100%, 0, 0, 0, 0, 0, 0, 0;
+    }
+    to {
+      clip-path: inset(0 0 0 100%);
+      visibility: visible;
+      background-position-x: 0%;
+    }
+  }
+  @keyframes resource-shimmer {
+    from {
+      background-position-x: 150%, 0, 0, 0, 0, 0, 0, 0;
+    }
+    to {
+      background-position-x: -50%, 0, 0, 0, 0, 0, 0, 0;
+    }
+  }
+}

@@ -6,11 +6,24 @@
     <title>3D Bible atlas</title>
     <meta name="robots" content="noindex" />
     <script>
-      document.documentElement.dataset.theme = document.cookie
-        .split('; ')
-        .includes('app_theme=dark')
-        ? 'dark'
-        : 'light'
+      const systemTheme = matchMedia('(prefers-color-scheme: dark)')
+      function atlasPreference(key) {
+        try {
+          const value = localStorage.getItem(key)
+          if (value) return value
+        } catch {}
+        try {
+          const cookie = document.cookie.split('; ').find((entry) => entry.startsWith(key + '='))
+          if (cookie) return cookie.slice(key.length + 1)
+        } catch {}
+      }
+      function applyAtlasTheme() {
+        const mode = atlasPreference('app_theme') ?? document.documentElement.dataset.theme
+        const dark = mode === 'dark' || (mode === 'system' && systemTheme.matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        document.documentElement.dataset.palette = atlasPreference('app_palette') || 'classic'
+      }
+      applyAtlasTheme()
     </script>
     <link
       rel="preload"
@@ -47,6 +60,7 @@
     <link rel="stylesheet" href="navigation.css" />
     <script src="navigation.js" defer></script>
     <link rel="stylesheet" href="study.css" />
+    <link rel="stylesheet" href="/palettes.css" media="screen" />
     <script type="module" src="atlas.js"></script>
   </head>
   <body>

@@ -1,3 +1,4 @@
+import { workspaceKey } from '~/lib/workspace'
 import { useEffect, useRef, useState } from 'react'
 
 type LessonMode = 'watch' | 'read' | 'listen'
@@ -5,7 +6,7 @@ type Position = { mode: LessonMode; paragraph?: number; fraction?: number }
 
 function load(key: string): Position {
   try {
-    const value = JSON.parse(localStorage.getItem(key) ?? 'null')
+    const value = JSON.parse(localStorage.getItem(workspaceKey(key)) ?? 'null')
     if (['watch', 'read', 'listen'].includes(value?.mode)) return value
   } catch {
     // Unavailable storage should not prevent opening the lesson.
@@ -15,7 +16,7 @@ function load(key: string): Position {
 
 function save(key: string, position: Position) {
   try {
-    localStorage.setItem(key, JSON.stringify(position))
+    localStorage.setItem(workspaceKey(key), JSON.stringify(position))
   } catch {
     // Format and scroll preferences are optional and separate from completed lessons.
   }
@@ -23,9 +24,10 @@ function save(key: string, position: Position) {
 
 // Each lesson mounts its own reader. Anchor to text so a different viewport can
 // still resume the paragraph, even if the series outline or line wrapping changed.
-export function useLessonPosition(slug: string) {
+export function useLessonPosition(slug: string, offline = false) {
   const key = 'bible-study-lesson-v1:' + slug
-  const [mode, select] = useState(() => load(key).mode)
+  const [selected, select] = useState(() => load(key).mode)
+  const mode = offline ? 'read' : selected
   const transcript = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const saved = load(key)

@@ -1,3 +1,4 @@
+import { devotionalFilters } from '../../shared/devotionals.js'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import db from '@adonisjs/lucid/services/db'
@@ -10,7 +11,6 @@ import {
   type ParsedDevotional,
 } from '#services/impactus_parser'
 import type {
-  DevotionalFilters,
   DevotionalPreferences,
   DevotionalPreview,
   DevotionalSettings,
@@ -48,14 +48,6 @@ export function parsePreferences(input: Record<string, unknown>): DevotionalPref
     previewLength,
     showImages: [true, 'true', 'on', '1'].includes(input.showImages as any),
   }
-}
-
-export async function saveDevotionalPreferences(preferences: DevotionalPreferences) {
-  await db.from('devotional_settings').where('source', 'impactus').update({
-    page_size: preferences.pageSize,
-    preview_length: preferences.previewLength,
-    show_images: preferences.showImages,
-  })
 }
 
 export async function saveDevotionals(records: ParsedDevotional[]) {
@@ -205,32 +197,12 @@ export async function syncDevotionals(
   }
 }
 
-const dateFilter = (value: unknown) => {
-  const date = String(value ?? '')
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-    Number.isFinite(Date.parse(date)) &&
-    new Date(date).toISOString().startsWith(date)
-    ? date
-    : ''
-}
-const idFilter = (value: unknown) =>
-  /^\d+$/.test(String(value)) && Number.isSafeInteger(Number(value)) && Number(value) > 0
-    ? String(value)
-    : ''
-
-export async function listDevotionals(input: Record<string, unknown>) {
-  const settings = await devotionalSettings()
-  const filters: DevotionalFilters = {
-    search: String(input.search ?? '')
-      .trim()
-      .slice(0, 200),
-    author: idFilter(input.author),
-    category: idFilter(input.category),
-    tag: idFilter(input.tag),
-    from: dateFilter(input.from),
-    to: dateFilter(input.to),
-    sort: input.sort === 'oldest' || input.sort === 'title' ? input.sort : 'newest',
-  }
+export async function listDevotionals(
+  input: Record<string, unknown>,
+  display?: DevotionalPreferences
+) {
+  const settings = { ...(await devotionalSettings()), ...display }
+  const filters = devotionalFilters(input)
   const query = db.from('devotionals').where('source', 'impactus')
   for (const word of searchText(filters.search).split(/\s+/).filter(Boolean)) {
     query.whereRaw("search_text LIKE ? ESCAPE '!'", [`%${word.replace(/[!%_]/g, '!$&')}%`])

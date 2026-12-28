@@ -21,6 +21,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   // App
   APP_KEY: Env.schema.secret(),
   APP_URL: Env.schema.string({ format: 'url', tld: false }),
+  LIBRARY_OPERATOR_IDS: Env.schema.string.optional(),
   ESV_API_KEY: Env.schema.secret.optional(),
 
   // Session

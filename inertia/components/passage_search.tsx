@@ -66,11 +66,13 @@ export default function PassageSearch({
   books,
   translation,
   threads,
+  hideLabel,
   onNavigate,
 }: {
   books: PassageBook[]
   translation: Translation | 'esv'
   threads?: string | null
+  hideLabel?: boolean
   onNavigate?: (verse?: number) => void
 }) {
   const id = useId()
@@ -110,7 +112,9 @@ export default function PassageSearch({
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
       }}
     >
-      <label htmlFor={id}>Jump to passage</label>
+      <label className={hideLabel ? 'sr-only' : undefined} htmlFor={id}>
+        Jump to passage
+      </label>
       <div className="passage-search__input">
         <Search size={15} aria-hidden="true" />
         <input

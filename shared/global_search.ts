@@ -2,9 +2,10 @@ export type SearchResult = {
   id: string
   title: string
   detail: string
+  preview?: string
   href: string
   crossHref?: string
-  notebookId?: string
+  openInNotebook?: boolean
 }
 export type SearchGroup = {
   label: string
@@ -31,7 +32,7 @@ export const navigation = [
         keywords: 'scripture chapters verses reading',
       },
       {
-        title: 'Study Plan',
+        title: 'Study Plans',
         route: 'studyPlans.index',
         href: '/study-plans',
         keywords: 'study plans lessons guided courses BibleTalk',
@@ -48,22 +49,29 @@ export const navigation = [
     group: 'Study',
     items: [
       {
-        title: 'Study notes',
+        title: 'Notebook',
         route: 'studyNotes.index',
         href: '/study-notes',
-        keywords: 'notebook pages annotations sermons questions answers backup export history tags',
+        keywords:
+          'study notes notebook annotations sermons questions answers backup export history tags',
       },
       {
-        title: 'Concordance',
-        route: 'concordance.index',
-        href: '/concordance',
-        keywords: 'strongs hebrew greek words definitions',
+        title: 'Links',
+        route: 'links.index',
+        href: '/links',
+        keywords: 'link chains connections questions notes annotations passages',
       },
       {
-        title: 'Cross References',
+        title: 'Cross-references',
         route: 'crossReferences.index',
         href: '/cross-references',
-        keywords: 'connections graph related verses',
+        keywords: 'cross references threads connections graph related verses',
+      },
+      {
+        title: 'Word Study',
+        route: 'concordance.index',
+        href: '/concordance',
+        keywords: 'concordance interlinear strongs hebrew greek words definitions',
       },
       {
         title: 'Topics',
@@ -77,24 +85,30 @@ export const navigation = [
     group: 'Explore',
     items: [
       {
-        title: 'Study atlas',
+        title: 'Atlas',
         route: 'atlas.index',
         href: '/atlas',
-        keywords: 'places people events map timeline journeys',
+        keywords: 'study atlas places people events map timeline journeys',
       },
       {
-        title: 'Bible timeline',
-        route: 'timeline.index',
-        href: '/timeline',
-        keywords: 'chronological chronology genealogy lifespans reigns dates biblical history',
+        title: 'People & Names',
+        route: 'names.index',
+        href: '/names',
+        keywords: 'name meanings people',
       },
       {
-        title: 'Family tree',
+        title: 'Family Tree',
         route: 'familyTree.index',
         href: '/family-tree',
         keywords: 'genealogy ancestors descendants',
       },
-      { title: 'Names', route: 'names.index', href: '/names', keywords: 'name meanings people' },
+      {
+        title: 'Timeline',
+        route: 'timeline.index',
+        href: '/timeline',
+        keywords:
+          'bible timeline chronological chronology genealogy lifespans reigns dates biblical history',
+      },
     ],
   },
 ] as const

@@ -1,12 +1,13 @@
 import { readFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
-import app from '@adonisjs/core/services/app'
 import type { OpenBiblePlace } from '../../shared/openbible_geocoding.js'
 import type { AtlasSource } from '../../shared/study_atlas.js'
 
 export const openBiblePlaces: OpenBiblePlace[] = JSON.parse(
   gunzipSync(
-    await readFile(app.makePath('resources/bible/openbible-geocoding/places.json.gz'))
+    await readFile(
+      new URL('../../resources/bible/openbible-geocoding/places.json.gz', import.meta.url)
+    )
   ).toString('utf8')
 )
 

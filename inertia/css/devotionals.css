@@ -252,3 +252,16 @@
     grid-template-columns: 1fr;
   }
 }
+
+.devotional-reading {
+  max-width: 68ch;
+  margin-block: 14px;
+}
+.devotional-reading summary {
+  cursor: pointer;
+}
+.devotional-reading p {
+  margin-top: 1em;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}

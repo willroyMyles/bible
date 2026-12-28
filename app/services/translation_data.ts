@@ -1,6 +1,5 @@
 import { readFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
-import app from '@adonisjs/core/services/app'
 import type { Translation } from '../../shared/reader_study.js'
 import { thiagobodrukTranslations } from '../../shared/thiagobodruk_translations.js'
 
@@ -23,7 +22,7 @@ export function loadTranslationData(code: Exclude<Translation, 'kjv'>) {
       : 'scribbles'
     cache.set(
       code,
-      readFile(app.makePath(`resources/bible/${collection}/${code}.json.gz`))
+      readFile(new URL(`../../resources/bible/${collection}/${code}.json.gz`, import.meta.url))
         .then((buffer) => JSON.parse(gunzipSync(buffer).toString()) as TranslationData)
         .catch((error) => {
           cache.delete(code)

@@ -13,7 +13,10 @@ export default function Offline() {
           Open Bible
         </Link>
         <Link className="btn btn--secondary" href="/study-notes">
-          Study notes
+          Notebook
+        </Link>
+        <Link className="btn btn--secondary" href="/downloads">
+          View downloads
         </Link>
         <button className="btn btn--secondary" onClick={() => window.location.reload()}>
           Try again

@@ -11,6 +11,7 @@ export type MetricGroup = { title: string; description: string; metrics: Metric[
 export type TranslationCoverage = {
   code: Translation
   name: string
+  bookWords?: Record<string, number>
   counts: Record<string, number[]>
   exceptions: Record<string, number[]>
   metrics: Metric[]
@@ -35,6 +36,7 @@ const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
 export function studyMetrics(data: StudyData, library: DashboardLibrary) {
   const byTranslation = new Map(library.translations.map((t) => [t.code, t]))
   const canonical = byTranslation.get('kjv')!
+  const positions = data.history.filter((visit) => !visit.progressOnly)
   const visited = new Set<string>()
   const completed = new Set<string>()
   const read = new Set<string>()
@@ -44,7 +46,7 @@ export function studyMetrics(data: StudyData, library: DashboardLibrary) {
     const count = catalog?.counts[h.book]?.[h.chapter - 1]
     if (!count) continue
     const key = `${h.book}:${h.chapter}`
-    visited.add(key)
+    if (!h.progressOnly) visited.add(key)
     const numbers = catalog!.exceptions[key] ?? Array.from({ length: count }, (_, i) => i + 1)
     const marked = markedByTranslation.get(`${h.translation}:${key}`) ?? new Set<number>()
     for (const verse of h.completed) if (numbers.includes(verse)) marked.add(verse)
@@ -74,7 +76,14 @@ export function studyMetrics(data: StudyData, library: DashboardLibrary) {
   const annotatedVerses = new Set<string>()
   for (const a of annotations)
     for (let v = a.start; v <= a.end; v++) annotatedVerses.add(`${a.book}:${a.chapter}:${v}`)
-  const usedTags = new Set(annotations.flatMap((a) => a.tags))
+  const chains = data.chains.filter((chain) => chain.links.length)
+  const assignedTags = [
+    ...annotations,
+    ...data.questions,
+    ...chains,
+    ...chains.flatMap((chain) => chain.links),
+  ].flatMap((item) => item.tags ?? [])
+  const usedTags = new Set(assignedTags)
   const usedSets = new Set(annotations.map((a) => a.set))
   const noteWords = sum(notes.map((a) => wordCount(a.note)))
   const sermonWords = sum(data.sermons.map((s) => wordCount(plainText(s.html))))
@@ -82,8 +91,8 @@ export function studyMetrics(data: StudyData, library: DashboardLibrary) {
   const answerWords = sum(answers.map((a) => wordCount(a.text)))
   const chapters = sum(coverage.map((b) => b.chapters))
   const verses = sum(coverage.map((b) => b.total))
-  const pageWords = sum(data.notebook.map((n) => wordCount(n.text)))
-  const totalWords = pageWords + noteWords + sermonWords + questionWords + answerWords
+  const notebookWords = sum(data.notebook.map((n) => wordCount(n.text)))
+  const totalWords = notebookWords + noteWords + sermonWords + questionWords + answerWords
   const metrics = (values: [string, number, Metric['unit']?][]): Metric[] =>
     values.map(([label, value, unit]) => ({ label, value, ...(unit ? { unit } : {}) }))
   const groups: MetricGroup[] = [
@@ -103,8 +112,8 @@ export function studyMetrics(data: StudyData, library: DashboardLibrary) {
         ['Verses marked read', read.size],
         ['Verses remaining', verses - read.size],
         ['Verse coverage', percent(read.size, verses), 'percent'],
-        ['Translations opened', new Set(data.history.map((h) => h.translation)).size],
-        ['Saved chapter / translation positions', data.history.length],
+        ['Translations opened', new Set(positions.map((h) => h.translation)).size],
+        ['Saved chapter / translation positions', positions.length],
       ]),
     },
     ...['old', 'new'].map((testament) => {
@@ -146,7 +155,7 @@ export function studyMetrics(data: StudyData, library: DashboardLibrary) {
         ['Tags', data.tags.length],
         ['Tags in use', usedTags.size],
         ['Unused tags', data.tags.length - usedTags.size],
-        ['Tag assignments', sum(annotations.map((a) => a.tags.length))],
+        ['Tag assignments', assignedTags.length],
       ]),
     },
     {
@@ -169,7 +178,10 @@ export function studyMetrics(data: StudyData, library: DashboardLibrary) {
         ],
         ['Question words', questionWords],
         ['Answer words', answerWords],
-        ['Question books', new Set(data.questions.map((q) => q.book)).size],
+        [
+          'Question books',
+          new Set(data.questions.flatMap((q) => ('book' in q ? [q.book] : []))).size,
+        ],
       ]),
     },
     {
@@ -177,8 +189,8 @@ export function studyMetrics(data: StudyData, library: DashboardLibrary) {
       description:
         'Word counts exclude HTML markup and quoted Scripture in annotations. Blank drafts are counted separately.',
       metrics: metrics([
-        ['Notebook pages', data.notebook.length],
-        ['Page words', pageWords],
+        ['Standalone notes', data.notebook.length],
+        ['Words in standalone notes', notebookWords],
         ['Sermon notes', data.sermons.length],
         ['Sermons with content', data.sermons.filter((s) => wordCount(plainText(s.html))).length],
         ['Blank sermon drafts', data.sermons.filter((s) => !wordCount(plainText(s.html))).length],
@@ -203,7 +215,7 @@ export function studyMetrics(data: StudyData, library: DashboardLibrary) {
     },
   ]
   const translationProgress = translations.map((t) => {
-    const rows = data.history.filter((h) => h.translation === t.code)
+    const rows = positions.filter((h) => h.translation === t.code)
     const catalog = byTranslation.get(t.code)
     const total = sum(Object.values(catalog?.counts ?? {}).flat())
     const marked = [...markedByTranslation]
@@ -236,7 +248,7 @@ export function studyMetrics(data: StudyData, library: DashboardLibrary) {
       label,
       value: annotations.filter((a) => a.color === label).length,
     })),
-    recent: [...data.history].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5),
+    recent: positions.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5),
     unanswered: [...data.questions]
       .filter((q) => !q.answers.length)
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))

@@ -1,3 +1,4 @@
+import { workspaceKey } from '~/lib/workspace'
 import { useEffect, useSyncExternalStore } from 'react'
 import {
   parsePlanProgress,
@@ -16,7 +17,7 @@ function publish(value: Snapshot) {
 function refresh() {
   try {
     publish({
-      data: parsePlanProgress(localStorage.getItem(STUDY_PLAN_STORAGE)),
+      data: parsePlanProgress(localStorage.getItem(workspaceKey(STUDY_PLAN_STORAGE))),
       ready: true,
       error: '',
     })
@@ -38,9 +39,9 @@ function subscribe(notify: () => void) {
 function save(slug: string, update: (current: PlanProgress) => PlanProgress) {
   if (!snapshot.ready) return
   try {
-    const data = parsePlanProgress(localStorage.getItem(STUDY_PLAN_STORAGE))
+    const data = parsePlanProgress(localStorage.getItem(workspaceKey(STUDY_PLAN_STORAGE)))
     data[slug] = update(data[slug] ?? { completed: [], lastLesson: null })
-    localStorage.setItem(STUDY_PLAN_STORAGE, JSON.stringify(data))
+    localStorage.setItem(workspaceKey(STUDY_PLAN_STORAGE), JSON.stringify(data))
     publish({ data, ready: true, error: '' })
   } catch {
     publish({
@@ -58,6 +59,21 @@ const visit = (plan: string, lesson: string, resume?: string, resumeTitle?: stri
     updatedAt: new Date().toISOString(),
   }))
 
+export function latestPlan(data: Record<string, PlanProgress>) {
+  const plan = Object.entries(data)
+    .filter(([, v]) => v.lastLesson)
+    .sort(([, a], [, b]) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))[0]
+  if (!plan) return
+  const [slug, progress] = plan
+  return {
+    href:
+      '/study-plans/' +
+      encodeURIComponent(slug) +
+      (progress.resume ? '/' + encodeURIComponent(progress.resume) : ''),
+    title: progress.resumeTitle || slug.replaceAll('-', ' '),
+  }
+}
+
 export function usePlanProgress() {
   const state = useSyncExternalStore(
     subscribe,
@@ -67,7 +83,7 @@ export function usePlanProgress() {
   useEffect(() => {
     refresh()
     const onStorage = (event: StorageEvent) => {
-      if (event.key === STUDY_PLAN_STORAGE || event.key === null) refresh()
+      if (event.key === workspaceKey(STUDY_PLAN_STORAGE) || event.key === null) refresh()
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)

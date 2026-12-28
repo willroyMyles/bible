@@ -1,3 +1,5 @@
+import { explicitNameMeaning, nameLine } from './hebrew_names.js'
+import type { StrongEntry, VerseWord } from './strongs.js'
 import { chapterWordMatches, type WordMatch } from './chapter_search.js'
 import type { ReaderAtlasEntry } from './study_atlas.js'
 
@@ -31,4 +33,43 @@ export function readerEntityMatches(text: string, entries: ReaderAtlasEntry[], v
     matches.push({ ...candidate, entries: relevant })
   }
   return matches
+}
+
+// A matching English gloss is a comparison, never a position in another translation.
+// Do not choose between different words translated the same way in this verse.
+export function bereanEntityMatch(phrase: string, words: VerseWord[]) {
+  const matches = words.filter((word) => {
+    const gloss = word.gloss?.replace(/\[[^\]]*\]/g, ' ')
+    return gloss && chapterWordMatches(gloss, phrase).length
+  })
+  const ids = new Set(matches.map((word) => word.id))
+  return ids.size === 1 ? matches[0].id : null
+}
+
+export function entityMeaning(entry: StrongEntry, phrase: string) {
+  const senses = entry.stepBible?.senses ?? []
+  const meanings = new Set(
+    senses
+      .filter((sense) => {
+        // A secondary gloss may refer to someone other than the named subject.
+        const subject = nameLine(sense)?.[1] ?? sense.gloss
+        return (
+          sense.language === 'hebrew' &&
+          subject
+            ?.toLowerCase()
+            .split(/ or |, /)
+            .includes(phrase.toLowerCase())
+        )
+      })
+      .map(explicitNameMeaning)
+      .filter(Boolean)
+  )
+  if (meanings.size === 1) return { label: 'Name meaning', text: [...meanings][0] }
+  const gloss = senses.length === 1 && senses[0].gloss
+  // A figurative definition alone can obscure the primary sense (e.g. G2316).
+  const text =
+    gloss && (!entry.definition || /^figuratively,/i.test(entry.definition))
+      ? gloss
+      : entry.definition
+  return { label: 'Meaning', text }
 }

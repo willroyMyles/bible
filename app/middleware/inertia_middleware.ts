@@ -1,6 +1,8 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
-import { publicAccount } from '#services/accounts'
+import { canImport, publicAccount } from '#services/accounts'
+import { appleTouchIcon } from '#services/apple_touch_icon'
+import pkg from '../../package.json' with { type: 'json' }
 import BaseInertiaMiddleware from '@adonisjs/inertia/inertia_middleware'
 
 export default class InertiaMiddleware extends BaseInertiaMiddleware {
@@ -15,7 +17,7 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
      */
     const { request } = ctx as Partial<HttpContext>
 
-    const theme: 'light' | 'dark' =
+    const theme: 'light' | 'dark' | 'system' =
       request?.plainCookie('app_theme', {
         defaultValue: 'light',
         encoded: false,
@@ -26,6 +28,7 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
      * transformers for rich data-types like Models.
      */
     return {
+      canImport: ctx.inertia.always(canImport(ctx.account)),
       account: ctx.inertia.always(ctx.account ? publicAccount(ctx.account.user) : null),
       errors: ctx.inertia.always(this.getValidationErrors(ctx)),
       preferences: ctx.inertia.always({ theme }),
@@ -52,6 +55,8 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
 
   async handle(ctx: HttpContext, next: NextFn) {
     await this.init(ctx)
+    if (!ctx.request.header('X-Inertia'))
+      ctx.view.share({ appleTouchIcon, bibleVersion: pkg.version })
 
     const output = await next()
     this.dispose(ctx)

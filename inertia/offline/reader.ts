@@ -1,4 +1,8 @@
-import { scriptureMatches, crossReferenceLink } from '../../shared/scripture_search.js'
+import {
+  scriptureMatches,
+  passagePreview,
+  crossReferenceLink,
+} from '../../shared/scripture_search.js'
 import { parseScriptureReference } from '../../shared/scripture_reader.js'
 import { threadDirection } from '../../shared/reader_threads.js'
 import { parsePassageQuery } from '../../shared/passage_query.js'
@@ -93,7 +97,6 @@ export function offlineReader(catalog: OfflineCatalog, edition: OfflineEdition, 
         ]),
       ].sort((a, b) => a - b),
       canonicalVerseCount,
-      studyEntries: [],
     }
   }
 
@@ -118,6 +121,7 @@ export function offlineReader(catalog: OfflineCatalog, edition: OfflineEdition, 
         results.push({
           id: 'jump-' + book.id,
           title: passageLabel(book.id, chapter, verse, end),
+          preview: passagePreview(verses, verse, end),
           detail: 'Jump to passage · ' + code.toUpperCase(),
           href: passageUrl(book.id, chapter, code, verse, end),
           crossHref: crossReferenceLink(canonical.counts, book.id, chapter, verse),

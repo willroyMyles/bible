@@ -77,16 +77,17 @@ test('third pane switches tools, preserves annotation drafts, and collapses resp
   await waitForPane()
   assert.isAbove(await readingWidth(), expandedWidth + 200)
   assert.isFalse(await page.getByRole('button', { name: 'New sermon note' }).isVisible())
-  await page.getByRole('tab', { name: 'Q&A', exact: true }).click()
-  await pane.getByRole('tabpanel', { name: 'Q&A', exact: true }).waitFor()
-  await page.getByRole('tab', { name: 'Q&A', exact: true }).focus()
+  await page.getByRole('tab', { name: 'Notebook', exact: true }).click()
+  await pane.getByRole('tabpanel', { name: 'Notebook', exact: true }).waitFor()
+  await page.getByRole('tab', { name: 'Notebook', exact: true }).focus()
   await page.keyboard.press('ArrowRight')
-  await pane.getByRole('tabpanel', { name: 'Annotations', exact: true }).waitFor()
+  await pane.getByRole('tabpanel', { name: 'Analysis', exact: true }).waitFor()
+  assert.equal(await pane.getByRole('tab', { name: 'Annotations' }).count(), 0)
   await page.getByRole('button', { name: 'Annotate John 3:16', exact: true }).click()
   await pane.getByLabel('Verse note', { exact: true }).fill('A draft worth keeping.')
   await page.getByRole('tab', { name: 'Sermon notes', exact: true }).click()
   await page.getByRole('button', { name: 'Collapse study pane' }).click()
-  await page.getByRole('tab', { name: 'Annotations', exact: true }).click()
+  await page.getByRole('tab', { name: 'Notebook', exact: true }).click()
   assert.equal(
     await pane.getByLabel('Verse note', { exact: true }).inputValue(),
     'A draft worth keeping.'
@@ -94,6 +95,12 @@ test('third pane switches tools, preserves annotation drafts, and collapses resp
   await page.getByRole('button', { name: 'Save annotation', exact: true }).click()
   await pane.getByText('A draft worth keeping.', { exact: true }).waitFor()
   await page.screenshot({ path: 'tmp/study-third-pane-desktop.png', fullPage: true })
+  await pane.getByText('A draft worth keeping.', { exact: true }).click()
+  assert.equal(
+    await pane.getByLabel('Verse note', { exact: true }).inputValue(),
+    'A draft worth keeping.'
+  )
+  await pane.getByRole('button', { name: 'Close annotation' }).click()
   for (const width of [1100, 900, 390]) {
     await page.setViewportSize({ width, height: 844 })
     await page
@@ -105,7 +112,18 @@ test('third pane switches tools, preserves annotation drafts, and collapses resp
     await page.getByRole('button', { name: 'Collapse study pane' }).click()
     assert.isTrue(await page.getByRole('heading', { name: 'John 3', exact: true }).isVisible())
     await page.getByRole('button', { name: 'Expand study pane' }).click()
-    await page.getByRole('tab', { name: 'Annotations', exact: true }).click()
+    assert.isTrue(await page.getByRole('heading', { name: 'John 3', exact: true }).isVisible())
+    assert.equal(await pane.getByRole('tabpanel').count(), 0)
+    const bible = pane.getByRole('button', { name: 'Bible', exact: true })
+    assert.equal(await bible.getAttribute('aria-pressed'), 'true')
+    const initial = await bible.boundingBox()
+    await page.getByRole('tab', { name: 'Notebook', exact: true }).click()
+    assert.equal(await bible.getAttribute('aria-pressed'), 'false')
+    assert.equal((await bible.boundingBox())!.x, initial!.x)
+    assert.equal(
+      (await pane.getByRole('button', { name: 'Collapse study pane' }).boundingBox())!.y,
+      initial!.y
+    )
     assert.isTrue(
       await page.evaluate<boolean>('document.documentElement.scrollWidth <= window.innerWidth')
     )
@@ -148,9 +166,9 @@ test('annotation panel captures selected Scripture and preserves the draft when 
 }) => {
   const page = await browserContext.visit('/bible?book=john&chapter=3')
   await page.setViewportSize({ width: 1440, height: 1000 })
-  await page.getByRole('tab', { name: 'Annotations', exact: true }).click()
+  await page.getByRole('tab', { name: 'Notebook', exact: true }).click()
   await page
-    .getByRole('tabpanel', { name: 'Annotations', exact: true })
+    .getByRole('tabpanel', { name: 'Notebook', exact: true })
     .getByRole('button', { name: 'Annotate passage', exact: true })
     .click()
   const editor = page.getByRole('region', { name: 'Verse annotation', exact: true })
@@ -190,7 +208,7 @@ test('annotation panel captures selected Scripture and preserves the draft when 
   )
   await page.screenshot({ path: 'tmp/annotation-selection-desktop.png', fullPage: false })
   await page
-    .getByRole('tabpanel', { name: 'Annotations', exact: true })
+    .getByRole('tabpanel', { name: 'Notebook', exact: true })
     .getByRole('button', { name: 'Annotate passage', exact: true })
     .click()
   assert.equal(await editor.getByLabel('Verse note', { exact: true }).inputValue(), '')
@@ -217,10 +235,12 @@ test('reader saves range annotations with tags, restores them, and hides them on
   await page.getByRole('button', { name: 'Edit annotation on verse 16' }).waitFor()
   assert.equal(
     await page.evaluate<string>(
-      "getComputedStyle(document.querySelector('#verse-18 .study-verse-text')).backgroundColor"
+      "getComputedStyle(document.querySelector('#verse-18 .verse-body')).backgroundColor"
     ),
-    'rgb(163, 200, 237)'
+    'rgba(169, 212, 161, 0.35)'
   )
+  assert.equal(await page.locator('.study-verse-tag').count(), 1)
+  await page.locator('#verse-18 .study-verse-tag').filter({ hasText: 'Grace' }).waitFor()
   await page.getByRole('button', { name: 'Edit annotation on verse 16' }).click()
   assert.equal(
     await page.getByLabel('Verse note', { exact: true }).inputValue(),
@@ -233,11 +253,12 @@ test('reader saves range annotations with tags, restores them, and hides them on
   await page
     .getByRole('button', { name: 'Edit annotation on verse 16' })
     .waitFor({ state: 'hidden' })
+  assert.equal(await page.locator('.study-verse-tag').count(), 0)
   await page.getByRole('button', { name: 'Reading settings', exact: true }).click()
   await page.getByLabel('Annotation display').selectOption('full')
   await page.getByRole('button', { name: 'Close reading settings', exact: true }).click()
   await page.getByRole('button', { name: 'Edit annotation on verse 16' }).waitFor()
-  await page.getByRole('link', { name: 'Study notes', exact: true }).click()
+  await page.getByRole('link', { name: 'Notebook', exact: true }).click()
   await page.getByRole('tab', { name: 'Annotations', exact: true }).click()
   await page.getByLabel('Filter by tag').selectOption('Grace')
   await page.getByText('Grace is a gift, not an achievement.', { exact: true }).waitFor()
@@ -326,19 +347,20 @@ test('sermon editor persists rich text and inserted verses and supports mobile s
     .getByRole('button', { name: 'Bible', exact: true })
     .click()
   assert.isFalse(await page.getByRole('textbox', { name: 'Sermon notes', exact: true }).isVisible())
-  await page.evaluate(`(() => {
-    const target = document.querySelector('.study-reader-shell')
+  const swipeLeft = (selector: string) =>
+    page.evaluate(`(() => {
+    const target = document.querySelector('${selector}')
     const start = new Touch({ identifier: 1, target, clientX: 300, clientY: 200 })
     target.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [start], changedTouches: [start] }))
     const end = new Touch({ identifier: 1, target, clientX: 50, clientY: 205 })
     target.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [end] }))
   })()`)
+  await swipeLeft('.study-tools-tabs svg')
+  assert.isTrue(await page.locator('.study-reading').isVisible())
+  await swipeLeft('.study-reader-shell')
   await page.getByRole('textbox', { name: 'Sermon notes', exact: true }).waitFor()
   assert.isTrue(await page.getByRole('textbox', { name: 'Sermon notes', exact: true }).isVisible())
-  await page
-    .locator('.study-mobile-tabs')
-    .getByRole('button', { name: 'Notes', exact: true })
-    .click()
+  await page.getByRole('tab', { name: 'Sermon notes', exact: true }).click()
   assert.isTrue(await page.getByRole('textbox', { name: 'Sermon notes', exact: true }).isVisible())
   assert.isTrue(
     await page.evaluate<boolean>('document.documentElement.scrollWidth <= window.innerWidth')
@@ -360,6 +382,8 @@ test('continuous reading loads the next chapter without duplicate verse identiti
     .getByRole('link', { name: '3 John 1', exact: true })
     .waitFor()
   assert.equal(await page.locator('.study-continued .study-verse').count(), 14)
+  await page.getByRole('button', { name: 'Next chapter: Jude 1' }).waitFor()
+  await page.getByRole('link', { name: 'Previous chapter: 2 John 1' }).waitFor()
   assert.isTrue(
     await page.evaluate<boolean>(
       "(() => { const ids = [...document.querySelectorAll('[id]')].map(n => n.id); return ids.length === new Set(ids).size })()"
@@ -428,11 +452,12 @@ test('unavailable local storage reports the failure without blocking Bible readi
   const page = await browserContext.visit('/bible?book=john&chapter=3')
   await page.getByRole('alert').filter({ hasText: 'Local study storage is unavailable' }).waitFor()
   assert.equal(await page.locator('.study-verse').count(), 36)
-  await page.getByRole('tab', { name: 'Annotations', exact: true }).click()
+  await page.getByRole('tab', { name: 'Notebook', exact: true }).click()
   assert.isTrue(
     await page.getByRole('button', { name: 'Annotate passage', exact: true }).isDisabled()
   )
-  await page.getByRole('link', { name: 'Next chapter: John 4', exact: true }).click()
+  await page.getByRole('button', { name: 'Next chapter: John 4', exact: true }).click()
+  await page.getByRole('link', { name: 'Next chapter', exact: true }).click()
   await page.getByRole('heading', { name: 'John 4', exact: true }).waitFor()
 })
 

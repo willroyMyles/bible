@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 
-export function useResource<T>(url: string | null) {
+export function useResource<T>(url: string | null, beforeDisplay?: () => void) {
+  const prepare = useEffectEvent(() => beforeDisplay?.())
   const [attempt, setAttempt] = useState(0)
   const key = `${url}:${attempt}`
   const [result, setResult] = useState<{ key: string; data?: T; error?: string }>()
@@ -13,7 +14,10 @@ export function useResource<T>(url: string | null) {
       .then(async (response) => {
         const data = await response.json()
         if (!response.ok) throw new Error(data.message || 'Could not load this resource.')
-        if (active) setResult({ key, data })
+        if (active) {
+          prepare()
+          setResult({ key, data })
+        }
       })
       .catch((error: Error) => {
         if (active)

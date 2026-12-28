@@ -1,0 +1,47 @@
+/* Shared by the app, the swatches and the standalone atlas. */
+:is(:root, .appearance__swatch)[data-palette='pappayrus'] {
+  --paper: light-dark(#eee0c1, #241b15);
+  --card: light-dark(#fcf2d9, #30241b);
+  --ink: light-dark(#382313, #f7e8c9);
+  --muted: light-dark(#735939, #cdb796);
+  --btn: light-dark(#93421d, #efb76b);
+}
+:is(:root, .appearance__swatch)[data-palette='schema'] {
+  --paper: light-dark(#eaf0e6, #0e1e1b);
+  --card: light-dark(#fafdf6, #172925);
+  --ink: light-dark(#152b23, #edf5eb);
+  --muted: light-dark(#506654, #b0c5b8);
+  --btn: light-dark(#416612, #d4ef76);
+}
+:is(:root, .appearance__swatch)[data-palette='nord'] {
+  --paper: light-dark(#e5e9f0, #2e3440);
+  --card: light-dark(#f7f9fc, #3b4252);
+  --ink: light-dark(#2e3440, #eceff4);
+  --muted: light-dark(#50607a, #bdc9d9);
+  --btn: light-dark(#35637b, #88c0d0);
+}
+:is(:root, .appearance__swatch)[data-palette='tokyo-night'] {
+  --paper: light-dark(#e1e2e7, #1a1b26);
+  --card: light-dark(#f4f5fb, #24283b);
+  --ink: light-dark(#24283b, #cdd6ff);
+  --muted: light-dark(#515e80, #a3afd8);
+  --btn: light-dark(#3159b0, #7aa2f7);
+}
+:is(:root, .appearance__swatch)[data-palette='catppuccin'] {
+  --paper: light-dark(#e6e9ef, #1e1e2e);
+  --card: light-dark(#faf7ff, #29283d);
+  --ink: light-dark(#413952, #e6defc);
+  --muted: light-dark(#655b78, #bfb7da);
+  --btn: light-dark(#7739a9, #cba6f7);
+}
+
+:root[data-palette]:not([data-palette='classic']) {
+  --ink-2: color-mix(in srgb, var(--ink) 89%, var(--card));
+  --subtle: color-mix(in srgb, var(--ink) 60%, var(--card));
+  --line: color-mix(in srgb, var(--ink) 11%, var(--card));
+  --line-2: color-mix(in srgb, var(--ink) 19%, var(--card));
+  --field: color-mix(in srgb, var(--ink) 5%, var(--card));
+  --btn-fg: var(--paper);
+  --ring: color-mix(in srgb, var(--btn) 28%, transparent);
+  accent-color: var(--btn);
+}

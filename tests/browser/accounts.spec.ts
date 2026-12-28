@@ -44,7 +44,17 @@ test('account journey: signup, profile, validation, password, logout, recovery, 
   await page.getByLabel('I have saved my recovery code').check()
   await page.getByRole('link', { name: 'Continue to account' }).click()
   await page.getByRole('heading', { name: 'Your account', exact: true }).waitFor()
+  await page.goto('/downloads')
+  await page.getByRole('button', { name: 'Download selection' }).click()
+  await page.getByRole('link', { name: 'Ready offline', exact: true }).waitFor({ timeout: 20000 })
+  // Downloaded documents stay anonymous. The online session still supports manual sync.
   await page.goto('/study-notes?tab=backup')
+  assert.isNull(
+    await page.evaluate(
+      "JSON.parse(document.querySelector('script[data-page]').textContent).props.account"
+    )
+  )
+  await page.getByRole('button', { name: 'Sign out', exact: true }).waitFor()
   await page.getByRole('button', { name: 'Preview sync' }).click()
   await page.getByText(/No saved copy/).waitFor()
   await page.getByRole('button', { name: 'Merge and sync' }).click()
@@ -93,11 +103,11 @@ test('account journey: signup, profile, validation, password, logout, recovery, 
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await page.waitForURL(/dashboard$/)
-  assert.equal(await nav.getByRole('link', { name: 'Account', exact: true }).count(), 0)
+  await nav.getByRole('link', { name: 'Account', exact: true }).waitFor()
   await nav.getByRole('link', { name: 'Settings', exact: true }).click()
   await page
     .getByRole('navigation', { name: 'Settings', exact: true })
-    .getByRole('link', { name: 'Account', exact: true })
+    .getByRole('link', { name: 'Account & backup', exact: true })
     .click()
   await page.getByRole('heading', { name: 'Your account', exact: true }).waitFor()
   const recovery = page.getByRole('region', { name: 'Account recovery' })
@@ -152,4 +162,43 @@ test('Settings is pinned to the sidebar bottom; collapsed and mobile navigation 
   await settings.scrollIntoViewIfNeeded()
   assert.isTrue(await settings.isVisible())
   assert.isTrue(await page.evaluate<boolean>('document.documentElement.scrollWidth <= innerWidth'))
+}).timeout(60000)
+
+test('shared device mode keeps the owner notebook out of the signed-out workspace', async ({
+  browserContext,
+  assert,
+}) => {
+  const email = 'shared-' + randomUUID() + '@example.com'
+  const page = await browserContext.visit('/signup')
+  await page.getByLabel('Name', { exact: true }).fill('Shared Reader')
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await page.getByLabel('Password', { exact: true }).fill(password)
+  await page.getByLabel('Confirm password', { exact: true }).fill(password)
+  await page.getByRole('button', { name: 'Create account', exact: true }).click()
+  await page.getByLabel('I have saved my recovery code').check()
+  await page.getByRole('link', { name: 'Continue to account' }).click()
+  const mode = page.getByLabel('Shared device mode', { exact: true })
+  await mode.waitFor()
+  await Promise.all([page.waitForEvent('load'), mode.check()])
+  assert.isTrue(await mode.isChecked())
+  await page.getByRole('button', { name: 'Global notebook', exact: true }).click()
+  await page.getByRole('button', { name: 'New note' }).click()
+  await page.getByLabel('Note title', { exact: true }).fill('Owner-only note')
+  await page.getByText('Saved', { exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Close global notebook' }).click()
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('button', { name: 'Sign out' })
+    .click()
+  await page.getByRole('heading', { name: 'Welcome back' }).waitFor()
+  await page.goto('/study-notes?tab=pages')
+  await page.getByText(/Saved in this browser · Export/).waitFor()
+  assert.equal(await page.getByText('Owner-only note').count(), 0)
+  await page.goto('/login')
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await page.getByLabel('Password', { exact: true }).fill(password)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.getByRole('heading', { name: 'Study dashboard' }).waitFor()
+  await page.goto('/study-notes?tab=pages')
+  await page.getByText('Owner-only note').first().waitFor()
 }).timeout(60000)

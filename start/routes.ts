@@ -7,10 +7,34 @@
 |
 */
 
+import { numberingOverrides } from '../shared/offline.js'
 import { controllers } from '#generated/controllers'
 import app from '@adonisjs/core/services/app'
 import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
+import { canImport, publicAccount } from '#services/accounts'
+import { esvEnabled } from '#services/esv'
+import pkg from '../package.json' with { type: 'json' }
+
+router.get('/version.json', ({ inertia, response, request, account }) => {
+  response.header('Cache-Control', 'no-store')
+  response.header('X-Inertia-Version', inertia.getVersion())
+  response.header('X-Bible-ESV', esvEnabled() ? '1' : '0')
+  // A downloaded start page is anonymous. Restore its session without reloading the passage.
+  if (request.header('X-Bible-Session') === '1') {
+    response.header('Cache-Control', 'private, no-store')
+    return {
+      version: pkg.version,
+      canImport: canImport(account),
+      account: account ? publicAccount(account.user) : null,
+    }
+  }
+  return { version: pkg.version }
+})
+
+const Offline = () => import('#controllers/offline_controller')
+router.get('/offline/library', [Offline, 'library'])
+router.get('/offline/atlas', [Offline, 'atlas'])
 
 // Serve at the root so the installed reader can handle a cold start on any page.
 router.get('/offline-worker.js', ({ response }) => {
@@ -21,7 +45,10 @@ router.get('/offline-worker.js', ({ response }) => {
 router
   .get('/', async ({ inertia }) => {
     const { bibleBooks, chapterVerseCounts } = await import('#services/bible_reader')
+    const { inventory } = await import('#services/dashboard')
+    const { translations } = await inventory()
     return inertia.render('home', {
+      numbering: numberingOverrides(translations),
       books: bibleBooks.map((book) => ({
         ...book,
         chapterVerseCounts: chapterVerseCounts[book.id],
@@ -41,7 +68,9 @@ router.get('/bible/resources/catalog', [BibleResources, 'catalog']).as('bible.re
 router.get('/bible/resources/chapter', [BibleResources, 'chapter']).as('bible.resources.chapter')
 router.get('/concordance', [controllers.Concordance, 'index']).as('concordance.index')
 router.get('/concordance/lookup', [controllers.Concordance, 'lookup']).as('concordance.lookup')
+router.get('/concordance/chapter', [controllers.Concordance, 'chapter']).as('concordance.chapter')
 router.get('/concordance/verse', [controllers.Concordance, 'verse']).as('concordance.verse')
+router.on('/links').renderInertia('links', {}).as('links.index')
 router.on('/study-notes').renderInertia('study_notes', {}).as('studyNotes.index')
 const StudyPlans = () => import('#controllers/study_plans_controller')
 router.get('/study-plans', [StudyPlans, 'index']).as('studyPlans.index')

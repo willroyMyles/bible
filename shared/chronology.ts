@@ -1,9 +1,11 @@
+import { formatNumber } from './format_number.js'
+
 // Input dates are civil years (negative BC, positive AD). The scale counts elapsed
 // years, so 1 BC and AD 1 must be adjacent even when zoomed into the Gospels.
 export const year = (civil: number) => (civil > 0 ? civil - 1 : civil)
 export function dateLabel(point: number) {
   const tick = Math.round(point)
-  return tick < 0 ? `${-tick} BC` : `AD ${tick + 1}`
+  return tick < 0 ? `${formatNumber(-tick)} BC` : `AD ${formatNumber(tick + 1)}`
 }
 
 export type Period = { start: number; end: number }

@@ -1,3 +1,5 @@
+import PersonLinks from '~/components/person_links'
+import { formatNumber } from '../../shared/format_number.js'
 import type { JSONDataTypes } from '@adonisjs/core/types/transformers'
 import { Link } from '@adonisjs/inertia/react'
 import type { HebrewName } from '../../shared/hebrew_names'
@@ -69,17 +71,7 @@ export default function NameEntry({ record }: Props) {
         </section>
         <section className="atlas-section">
           <h2>Related entries</h2>
-          <p>
-            This is a separate source identity. Shared spelling and source-reported aliases do not
-            establish a verified match to a study atlas entity.
-          </p>
-          <Link className="il" href={`/atlas?search=${encodeURIComponent(record.name)}`}>
-            Find related study atlas entries
-          </Link>
-          {' · '}
-          <Link className="il" href={'/family-tree?search=' + encodeURIComponent(record.name)}>
-            Search family tree
-          </Link>
+          <PersonLinks name={record.name} />
         </section>
         <details className="atlas-provenance">
           <summary>Source details</summary>
@@ -89,7 +81,11 @@ export default function NameEntry({ record }: Props) {
               .map(([key, value]) => (
                 <div key={key}>
                   <dt>{key === 'aliasOf' ? 'Alias (reported by source)' : key}</dt>
-                  <dd>{displayValue(value)}</dd>
+                  <dd>
+                    {key === 'verseCount' && typeof value === 'number'
+                      ? formatNumber(value)
+                      : displayValue(value)}
+                  </dd>
                 </div>
               ))}
           </dl>

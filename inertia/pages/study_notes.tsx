@@ -1,30 +1,24 @@
+import HoldDelete from '~/components/hold_delete'
+import AddToChain from '~/components/link_dialog'
+import { changeStudyTag, studyLimits } from '../../shared/reader_study.js'
+import { pendingDrafts, rawStudy } from '~/hooks/use_study'
+import { downloadStudy } from '~/lib/study_export'
 import { useLocalSearchActivity } from '~/hooks/use_activity'
 import { useState } from 'react'
-import { PageEditor } from '~/components/global_notebook'
-import { notebookItems } from '~/lib/notebook'
-import { matchesSearch } from '../../shared/global_search.js'
+import { Notebook } from '~/components/global_notebook'
+import { noteHref } from '~/lib/notebook'
 import { router, usePage } from '@inertiajs/react'
 import { Link } from '@adonisjs/inertia/react'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 import SermonEditor, { newSermon } from '~/components/sermon_editor'
 import StudyAnnotation from '~/components/study_annotation'
-import StudyQuestions from '~/components/study_questions'
 import { useStudy, updateStudy } from '~/hooks/use_study'
 import BackupPanel from '~/components/study_backup'
 import { passageLabel, passageUrl } from '../../shared/reader_study.js'
 import '../css/study.css'
 
-const libraryTabs = [
-  'all',
-  'pages',
-  'annotations',
-  'qa',
-  'sermons',
-  'history',
-  'organize',
-  'backup',
-]
+const libraryTabs = ['all', 'annotations', 'sermons', 'history', 'organize', 'backup']
 
 export default function StudyNotes() {
   const { data, ready, saving, error } = useStudy()
@@ -32,8 +26,12 @@ export default function StudyNotes() {
   const params = new URL(url, 'https://bible.local').searchParams
   const initialTab = params.get('tab') ?? ''
   const tab = libraryTabs.includes(initialTab) ? initialTab : 'all'
+  const history = data.history.filter((visit) => !visit.progressOnly)
   const id = params.get('note')
-  const page = data.notebook.find((n) => n.id === id)
+  // Older bookmarks used separate tabs for freeform notes and questions.
+  const question =
+    params.get('question') ?? (initialTab === 'qa' || initialTab === 'questions' ? id : null)
+  const selected = question ? noteHref('question', question) : id ? noteHref('note', id) : ''
   const setTab = (next: string) => {
     setSearch('')
     router.replace({ url: '/study-notes?tab=' + next, preserveScroll: true, preserveState: true })
@@ -45,7 +43,6 @@ export default function StudyNotes() {
   const [setFilter, setSetFilter] = useState('')
   const [tagFilter, setTagFilter] = useState('')
   const [sermonId, setSermonId] = useState(params.get('note') ?? '')
-  const [questionId, setQuestionId] = useState(params.get('note') ?? '')
   const [newSet, setNewSet] = useState('')
   const sermons = data.sermons.filter((s) =>
     `${s.title} ${s.speaker} ${s.html.replace(/<[^>]*>/g, ' ')}`
@@ -74,8 +71,8 @@ export default function StudyNotes() {
   }
   return (
     <Page
-      title="Study notes"
-      description="Your notebook pages, passages, questions and sermons."
+      title="Notebook"
+      description="Notes, questions, answers and saved passages."
       actions={
         <Link className="btn" href="/bible">
           Open Bible
@@ -129,84 +126,71 @@ export default function StudyNotes() {
             >
               {name === 'all'
                 ? 'All notes'
-                : name === 'qa'
-                  ? 'Q&A'
-                  : name === 'organize'
-                    ? 'Sets & tags'
-                    : name[0].toUpperCase() + name.slice(1)}
+                : name === 'organize'
+                  ? 'Sets & tags'
+                  : name[0].toUpperCase() + name.slice(1)}
             </button>
           ))}
         </div>
+        {!saving &&
+          pendingDrafts().map(({ key, text }) => (
+            <p key={key} role="alert">
+              An edit could not be confirmed.{' '}
+              <button
+                onClick={() => downloadStudy(text, 'unsaved-study-edit.json', 'application/json')}
+              >
+                Download unsaved edit
+              </button>
+              <button
+                onClick={() => {
+                  if (window.confirm('Discard this recovery copy?')) {
+                    sessionStorage.removeItem(key)
+                    window.location.reload()
+                  }
+                }}
+              >
+                Discard recovery copy
+              </button>
+            </p>
+          ))}
+        {(error || data.sets.length > studyLimits.sets) && (
+          <div>
+            {data.sets.length > studyLimits.sets && (
+              <p role="alert">
+                Your study has {data.sets.length} sets. Export a recovery copy, then merge sets in
+                Sets &amp; tags to return to {studyLimits.sets} or fewer.
+              </p>
+            )}
+            <button
+              className="btn btn--secondary"
+              onClick={async () => {
+                try {
+                  downloadStudy(
+                    JSON.stringify(await rawStudy()),
+                    'bible-study-recovery.json',
+                    'application/json'
+                  )
+                } catch {
+                  window.alert('Could not access local storage. Keep the browser data and retry.')
+                }
+              }}
+            >
+              Export raw recovery copy
+            </button>
+          </div>
+        )}
         <fieldset disabled={!ready} className="study-fieldset">
           <div role="tabpanel" id={`study-${tab}`} aria-labelledby={`tab-${tab}`}>
-            {(tab === 'all' || tab === 'pages') &&
-              (tab === 'pages' && page ? (
-                <PageEditor key={page.id} page={page} onBack={() => setTab('pages')} />
-              ) : (
-                <div className="study-note-list unified-notes">
-                  <label>
-                    Search {tab === 'all' ? 'all notes' : 'pages'}
-                    <input
-                      type="search"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Title, passage, or text"
-                    />
-                  </label>
-                  {(() => {
-                    const items = notebookItems(data).filter(
-                      (n) =>
-                        (tab === 'all' || n.type === 'Pages') &&
-                        matchesSearch(
-                          [
-                            n.title,
-                            n.text,
-                            n.source?.title,
-                            'quote' in n ? [n.quote, ...n.tags].join(' ') : '',
-                          ].join(' '),
-                          search
-                        )
-                    )
-                    if (!items.length)
-                      return (
-                        <p className="study-empty">
-                          {search
-                            ? 'No matching notes.'
-                            : 'Use Notebook in the header to save a page, or select Scripture to begin a passage note.'}
-                        </p>
-                      )
-                    return items.map((n) => (
-                      <article key={n.href}>
-                        <p className="study-meta">
-                          {n.type} · {new Date(n.updated).toLocaleDateString()}
-                        </p>
-                        <Link href={n.href} className="il">
-                          {n.title}
-                        </Link>
-                        <p>
-                          {n.text.slice(0, 160)}
-                          {n.text.length > 160 ? '…' : ''}
-                        </p>
-                        {'quote' in n && <blockquote>{n.quote}</blockquote>}
-                        {n.source && (
-                          <Link className="il study-meta" href={n.source.href}>
-                            {n.source.title}
-                          </Link>
-                        )}
-                      </article>
-                    ))
-                  })()}
-                </div>
-              ))}
-            {tab === 'qa' && (
-              <StudyQuestions
-                questions={data.questions}
-                draft={null}
-                ready={ready}
-                activeId={questionId}
-                visible
-                onActive={setQuestionId}
-                onCloseDraft={() => {}}
+            {tab === 'all' && (
+              <Notebook
+                selected={selected}
+                onSelect={(href) =>
+                  router.replace({
+                    url: href || '/study-notes',
+                    preserveScroll: true,
+                    preserveState: true,
+                  })
+                }
               />
             )}
             {['annotations', 'sermons'].includes(tab) && (
@@ -288,21 +272,21 @@ export default function StudyNotes() {
                             {passageLabel(a.book, a.chapter, a.start, a.end)} ·{' '}
                             {a.translation.toUpperCase()}
                           </Link>
+                          <AddToChain
+                            target={{ kind: 'Notebook', href: noteHref('annotations', a.id) }}
+                          />
                           <button className="il" type="button" onClick={() => setEditing(a.id)}>
                             Edit annotation
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (window.confirm('Delete this annotation?'))
-                                void updateStudy((d) => ({
-                                  ...d,
-                                  annotations: d.annotations.filter((item) => item.id !== a.id),
-                                }))
-                            }}
-                          >
-                            Delete annotation
-                          </button>
+                          <HoldDelete
+                            item="annotation"
+                            onDelete={() =>
+                              void updateStudy((d) => ({
+                                ...d,
+                                annotations: d.annotations.filter((item) => item.id !== a.id),
+                              }))
+                            }
+                          />
                         </div>
                         <p className="study-meta">
                           {a.set} ·{' '}
@@ -310,7 +294,14 @@ export default function StudyNotes() {
                             ? `${a.color} ${a.underline ? 'underline' : 'highlight'}`
                             : 'Note'}
                         </p>
-                        <blockquote>{a.quote}</blockquote>
+                        <blockquote>
+                          <Link
+                            className="notebook-passage"
+                            href={passageUrl(a.book, a.chapter, a.translation, a.start, a.end)}
+                          >
+                            {a.quote}
+                          </Link>
+                        </blockquote>
                         <p className="study-note-text">{a.note}</p>
                         <div className="study-tags">
                           {a.tags.map((t) => (
@@ -353,17 +344,15 @@ export default function StudyNotes() {
                         <p>
                           {s.date} {s.speaker && `· ${s.speaker}`}
                         </p>
-                        <button
-                          onClick={() => {
-                            if (window.confirm('Delete this sermon note?'))
-                              void updateStudy((d) => ({
-                                ...d,
-                                sermons: d.sermons.filter((item) => item.id !== s.id),
-                              }))
-                          }}
-                        >
-                          Delete sermon
-                        </button>
+                        <HoldDelete
+                          item="sermon note"
+                          onDelete={() =>
+                            void updateStudy((d) => ({
+                              ...d,
+                              sermons: d.sermons.filter((item) => item.id !== s.id),
+                            }))
+                          }
+                        />
                       </article>
                     ))}
                   </div>
@@ -373,10 +362,10 @@ export default function StudyNotes() {
             )}
             {tab === 'history' && (
               <div className="study-note-list">
-                {!data.history.length && (
+                {!history.length && (
                   <p className="study-empty">Your reading history will appear here as you read.</p>
                 )}
-                {[...data.history]
+                {history
                   .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
                   .map((h) => (
                     <article key={`${h.translation}:${h.book}:${h.chapter}`}>
@@ -409,7 +398,14 @@ export default function StudyNotes() {
                         onChange={(e) => setNewSet(e.target.value)}
                       />
                     </label>
+                    {data.sets.length >= studyLimits.sets && (
+                      <p role="status">
+                        Limit of {studyLimits.sets} sets reached. Merge or delete a set to add
+                        another.
+                      </p>
+                    )}
                     <button
+                      disabled={data.sets.length >= studyLimits.sets}
                       onClick={() => {
                         const name = newSet.trim()
                         if (name && !data.sets.includes(name)) {
@@ -453,6 +449,30 @@ export default function StudyNotes() {
                       <button
                         disabled={data.sets.length === 1}
                         onClick={() => {
+                          const target = window
+                            .prompt(
+                              'Move annotations into which existing set?',
+                              data.sets.find((item) => item !== s)
+                            )
+                            ?.trim()
+                          if (!target || target === s || !data.sets.includes(target)) return
+                          void updateStudy((d) => ({
+                            ...d,
+                            sets: d.sets.filter((item) => item !== s),
+                            activeSet: d.activeSet === s ? target : d.activeSet,
+                            annotations: d.annotations.map((a) =>
+                              a.set === s
+                                ? { ...a, set: target, updatedAt: new Date().toISOString() }
+                                : a
+                            ),
+                          }))
+                        }}
+                      >
+                        Merge set
+                      </button>
+                      <button
+                        disabled={data.sets.length === 1}
+                        onClick={() => {
                           if (
                             window.confirm(
                               `Delete “${s}” and its ${data.annotations.filter((a) => a.set === s).length} annotations? Export a backup first if you want to keep them.`
@@ -477,7 +497,9 @@ export default function StudyNotes() {
                 <section>
                   <h2>Tags</h2>
                   <p>Rename to an existing tag to merge them. Removing a tag keeps the notes.</p>
-                  {!data.tags.length && <p>Create tags when annotating a passage.</p>}
+                  {!data.tags.length && (
+                    <p>Create tags on annotations, questions, chains or links.</p>
+                  )}
                   {data.tags.map((tag) => (
                     <div className="study-manage-row" key={tag.name}>
                       <label>
@@ -502,45 +524,22 @@ export default function StudyNotes() {
                             ?.trim()
                             .slice(0, 60)
                           if (!input || input === tag.name) return
-                          void updateStudy((d) => {
-                            const existing = d.tags.find(
-                              (t) =>
-                                t.name.toLowerCase() === input.toLowerCase() && t.name !== tag.name
-                            )
-                            const name = existing?.name ?? input
-                            return {
-                              ...d,
-                              tags: d.tags.flatMap((t) =>
-                                t.name === tag.name ? (existing ? [] : [{ ...t, name }]) : [t]
-                              ),
-                              annotations: d.annotations.map((a) =>
-                                a.tags.includes(tag.name)
-                                  ? {
-                                      ...a,
-                                      tags: [
-                                        ...new Set(a.tags.map((t) => (t === tag.name ? name : t))),
-                                      ],
-                                      updatedAt: new Date().toISOString(),
-                                    }
-                                  : a
-                              ),
-                            }
-                          })
+                          const updatedAt = new Date().toISOString()
+                          void updateStudy((d) => changeStudyTag(d, tag.name, input, updatedAt))
                         }}
                       >
                         Rename / merge
                       </button>
                       <button
                         onClick={() => {
-                          if (window.confirm(`Remove the tag “${tag.name}” from all annotations?`))
-                            void updateStudy((d) => ({
-                              ...d,
-                              tags: d.tags.filter((t) => t.name !== tag.name),
-                              annotations: d.annotations.map((a) => ({
-                                ...a,
-                                tags: a.tags.filter((t) => t !== tag.name),
-                              })),
-                            }))
+                          if (
+                            window.confirm(
+                              `Remove the tag “${tag.name}” from all annotations, questions, chains and links?`
+                            )
+                          ) {
+                            const updatedAt = new Date().toISOString()
+                            void updateStudy((d) => changeStudyTag(d, tag.name, null, updatedAt))
+                          }
                         }}
                       >
                         Remove tag

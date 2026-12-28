@@ -26,6 +26,7 @@ declare module '@adonisjs/inertia/types' {
     'errors/server_error': ExtractProps<(typeof import('../../inertia/pages/errors/server_error.tsx'))['default']>
     'family_tree': ExtractProps<(typeof import('../../inertia/pages/family_tree.tsx'))['default']>
     'home': ExtractProps<(typeof import('../../inertia/pages/home.tsx'))['default']>
+    'links': ExtractProps<(typeof import('../../inertia/pages/links.tsx'))['default']>
     'name_entry': ExtractProps<(typeof import('../../inertia/pages/name_entry.tsx'))['default']>
     'names': ExtractProps<(typeof import('../../inertia/pages/names.tsx'))['default']>
     'offline': ExtractProps<(typeof import('../../inertia/pages/offline.tsx'))['default']>

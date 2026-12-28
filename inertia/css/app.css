@@ -1,3 +1,5 @@
+@import '../../public/palettes.css';
+
 /* ==========================================================================
    Bible application
    Tokens are the only thing you need to touch to re-theme.
@@ -24,12 +26,13 @@
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --control-height: 40px;
   --r: 8px;
   --r-lg: 14px;
   color-scheme: light;
 }
 
-:root[data-theme='dark'] {
+:root:where([data-theme='dark']) {
   --paper: #333333;
   --card: #333333;
   --ink: #ededee;
@@ -75,8 +78,30 @@ button {
   border: none;
   cursor: pointer;
 }
-input {
+input,
+select {
   font: inherit;
+}
+select {
+  min-width: 0;
+  max-width: 100%;
+  height: var(--control-height);
+  padding: 0 10px;
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  font-size: 14px;
+  text-overflow: ellipsis;
+}
+@media (max-width: 720px) {
+  :root {
+    --control-height: 44px;
+  }
+  body select:not([multiple]):not([size]) {
+    min-height: var(--control-height);
+    font-size: 16px;
+  }
 }
 ::selection {
   background: var(--ink);
@@ -96,6 +121,44 @@ input {
 }
 
 /* --- buttons --- */
+/* The leading edge of a switch moves first, in either direction. */
+@property --pill-left {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+@property --pill-right {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+.reading-switch::before,
+.study-settings .study-check input::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  --pill-left: 0%;
+  --pill-right: var(--travel);
+  clip-path: inset(0 var(--pill-right) 0 var(--pill-left) round var(--pill-radius));
+}
+.reading-switch:has(button:last-child[aria-pressed='true'])::before,
+.study-settings .study-check input:checked::before {
+  --pill-left: var(--travel);
+  --pill-right: 0%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reading-switch::before,
+  .study-settings .study-check input::before {
+    transition:
+      --pill-left 200ms var(--ease-drawer),
+      --pill-right 200ms var(--ease-drawer) 45ms;
+  }
+  .reading-switch:has(button:last-child[aria-pressed='true'])::before,
+  .study-settings .study-check input:checked::before {
+    transition-delay: 45ms, 0ms;
+  }
+}
+
 .btn {
   position: relative;
   display: inline-flex;
@@ -174,7 +237,7 @@ input {
   color: var(--ink);
 }
 .field__input {
-  height: 40px;
+  height: var(--control-height);
   padding: 0 12px;
   background: var(--field);
   border: 1px solid var(--line-2);
@@ -465,6 +528,39 @@ input {
   padding: 12px 18px;
   white-space: normal;
 }
+.bible-hero__cta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.bible-hero__cta svg {
+  flex: none;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  /* Keep the link's hit area fixed as the surface and label follow the mouse. */
+  .bible-hero__cta {
+    isolation: isolate;
+    background: transparent;
+  }
+  .bible-hero__cta::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--btn);
+  }
+  .bible-hero__cta::before,
+  .bible-hero__cta span {
+    transition: transform 200ms var(--ease-out);
+  }
+  .bible-hero__cta:hover::before {
+    transform: translate(var(--pull-x, 0), var(--pull-y, 0));
+  }
+  .bible-hero__cta:hover span {
+    transform: translate(calc(1.5 * var(--pull-x, 0px)), calc(1.5 * var(--pull-y, 0px)));
+  }
+}
 .bible-preview {
   padding: 32px;
   background: var(--card);
@@ -641,6 +737,26 @@ input {
   justify-content: space-between;
   gap: 16px 24px;
   margin-bottom: 28px;
+}
+@media (min-width: 1001px) {
+  .app-workspace[data-nav-collapsed='false'] {
+    .page__header[data-section] .page__title,
+    .ct-banner h1 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .page__header[data-section] .page__description {
+      display: none;
+    }
+    .page__header[data-section]:not(:has(.page__actions, .back-to-reading)) {
+      margin-bottom: 0;
+    }
+  }
 }
 .page__title {
   font-size: 24px;
@@ -833,6 +949,62 @@ input {
 [data-sonner-toaster] [data-sonner-toast][data-type='error'] [data-icon] {
   color: #c0392b;
 }
+[data-sonner-toaster] [data-sonner-toast].update-toast {
+  left: auto;
+  right: 0;
+  width: min(100%, 324px);
+  align-items: center;
+  padding: 14px 16px;
+  font-variant-numeric: tabular-nums;
+}
+.update-toast__actions {
+  display: flex;
+  gap: 8px;
+}
+.update-toast__actions .btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+}
+.update-toast__actions .btn--ghost {
+  border-color: var(--line-2);
+}
+.update-toast__actions .btn--ghost:hover {
+  background: var(--paper);
+}
+.update-toast__progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 20px;
+}
+.update-toast__progress [role='progressbar'] {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  background: var(--line-2);
+  border-radius: 6px;
+}
+.update-toast__progress [role='progressbar'] span {
+  display: block;
+  height: 100%;
+  background: var(--btn);
+  border-radius: inherit;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .update-toast__progress [aria-valuenow] span {
+    transition: width 150ms ease-out;
+  }
+  .update-toast__progress [role='progressbar']:not([aria-valuenow]) span {
+    animation: update-check 1s ease-in-out infinite alternate;
+  }
+}
+@keyframes update-check {
+  to {
+    transform: translateX(185%);
+  }
+}
 [data-sonner-toaster] [data-sonner-toast].chapter-toast {
   left: auto;
   right: 0;
@@ -842,7 +1014,7 @@ input {
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 600px) {
-  [data-sonner-toaster][data-x-position='right']:has(.chapter-toast) {
+  [data-sonner-toaster][data-x-position='right']:has(.chapter-toast, .update-toast) {
     width: calc(100% - var(--mobile-offset-left) - var(--mobile-offset-right));
   }
 }
@@ -936,6 +1108,10 @@ input {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+}
+.names-search .btn,
+.names-search__field {
+  height: var(--control-height);
 }
 .names-search__field {
   display: flex;
@@ -1138,7 +1314,7 @@ input {
 .reference-atlas__book select {
   min-width: 0;
   width: 100%;
-  height: 38px;
+  height: var(--control-height);
   padding: 0 10px;
   border: 1px solid var(--line-2);
   border-radius: var(--r);
@@ -1420,6 +1596,7 @@ input {
   font-size: 12px;
 }
 .reference-passage {
+  scroll-margin-top: 76px;
   border-top: 1px solid var(--line);
   padding: 26px 0;
 }
@@ -1691,7 +1868,8 @@ input {
 /* Bible chapter reader */
 .bible-reader {
   display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
+  --books-width: 250px;
+  grid-template-columns: var(--books-width) minmax(0, 1fr);
   height: calc(100dvh - 225px);
   min-height: 420px;
   max-height: 1000px;
@@ -1701,6 +1879,8 @@ input {
   border-radius: var(--r-lg);
 }
 .bible-books {
+  width: var(--books-width);
+  justify-self: end;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -1792,6 +1972,7 @@ input {
   color: var(--muted);
 }
 .bible-books__list {
+  overscroll-behavior-y: contain;
   padding: 12px;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -1838,11 +2019,6 @@ input {
 .bible-chapters a {
   --chapter-fill: color-mix(in srgb, var(--ok) 32%, var(--card));
   background-color: color-mix(in srgb, var(--ink) 5%, var(--card));
-  background-image: linear-gradient(
-    to right,
-    var(--chapter-fill) var(--chapter-progress, 0%),
-    transparent var(--chapter-progress, 0%)
-  );
   display: grid;
   place-items: center;
   min-height: 36px;
@@ -1853,6 +2029,16 @@ input {
 }
 .bible-book summary:hover {
   background: var(--paper);
+}
+.bible-chapters a[data-read='partial'] {
+  /* A single verse can fill less than a pixel. Keep a visible leading edge. */
+  background-image:
+    linear-gradient(to right, var(--ok) 4px, transparent 4px),
+    linear-gradient(
+      to right,
+      var(--chapter-fill) var(--chapter-progress),
+      transparent var(--chapter-progress)
+    );
 }
 .bible-chapters a[data-read='true'] {
   background: var(--chapter-fill);
@@ -1875,6 +2061,17 @@ input {
   background: var(--card);
   color: var(--ink);
   box-shadow: 0 6px 24px #0002;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chapter-menu:popover-open {
+    transition:
+      transform 180ms var(--ease-out),
+      opacity 150ms;
+    @starting-style {
+      opacity: 0;
+      transform: scale(0.93);
+    }
+  }
 }
 .chapter-menu p {
   padding: 6px 10px;
@@ -2005,7 +2202,7 @@ input {
 }
 @media (min-width: 721px) and (max-width: 1050px) {
   .bible-reader {
-    grid-template-columns: 205px minmax(0, 1fr);
+    --books-width: 205px;
   }
   .bible-chapters {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2013,12 +2210,16 @@ input {
 }
 @media (max-width: 720px) {
   .bible-reader {
+    --books-width: 100%;
+    scroll-margin-top: 60px;
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 300px auto;
     height: auto;
     max-height: none;
   }
   .bible-books {
-    max-height: 300px;
+    align-self: end;
+    height: 300px;
     border-right: 0;
     border-bottom: 1px solid var(--line-2);
   }
@@ -2348,13 +2549,17 @@ input {
   max-width: 100%;
   font-size: 14px;
 }
+.atlas-controls .btn,
+.strong-controls .btn {
+  height: var(--control-height);
+}
 .atlas-controls input,
 .atlas-controls select {
   min-width: 0;
   width: 100%;
-  min-height: 42px;
+  height: var(--control-height);
   max-width: 100%;
-  padding: 9px 12px;
+  padding: 0 12px;
   background: var(--field);
   border: 1px solid var(--line-2);
   border-radius: var(--r);
@@ -2773,16 +2978,19 @@ input {
   min-width: 0;
   flex: 1;
 }
-.bible-reader[data-books-collapsed='true'] {
-  grid-template-columns: 52px minmax(0, 1fr);
-}
-.bible-books [hidden] {
-  display: none;
+/* Keep the drawer at full size and slide its trailing edge with the grid track. */
+@media (min-width: 721px) {
+  .bible-reader[data-books-collapsed='true'] {
+    grid-template-columns: 0px minmax(0, 1fr);
+  }
 }
 @media (max-width: 720px) {
   .bible-reader[data-books-collapsed='true'] {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 0px auto;
   }
+}
+.bible-books[inert] {
+  visibility: hidden;
 }
 
 .atlas-journey-label {
@@ -2826,7 +3034,44 @@ input {
   max-width: 24rem;
   margin: 24px 0 16px;
 }
-.offline-coverage {
-  margin: 0 12px 8px;
-  font-size: 12px;
+
+/* The atlas masks encode land as black and water as white. */
+.atlas-basemap .atlas-coast {
+  filter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='coast' color-interpolation-filters='sRGB'%3E%3CfeColorMatrix values='-.24 0 0 0 .94 0 -.08 0 0 .92 0 0 .04 0 .85 0 0 0 1 0'/%3E%3C/filter%3E%3C/svg%3E#coast");
+}
+
+.reference-options,
+.reference-lookup .reference-search {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-block: 0.75rem;
+}
+.reference-options select {
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  padding: 0.45rem;
+}
+.reference-lookup .names-search__field {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.reference-lookup {
+  max-width: 46rem;
+  margin-bottom: 1.25rem;
+}
+
+.person-links {
+  margin-block: 1rem;
+  padding-block: 0.75rem;
+  border-block: 1px solid var(--line-2);
+  line-height: 1.6;
+}
+.person-links div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
 }

@@ -1,12 +1,23 @@
+import SelectedVerses from './selected_verses'
+import NextChapter from './next_chapter'
+import type { SelectionPopup } from './reader_verses'
+import { usePositionSaver, firstVisibleVerse } from '~/hooks/use_position_saver'
+import { usePanelPresence } from '~/hooks/use_panel_presence'
+import { useReadingProgress } from '~/hooks/use_reading_progress'
+import { useContinuousChapters } from '~/hooks/use_continuous_chapters'
+import { verseWords, wordLinks, SelectionActions, VerseText, ReadingGuide } from './reader_verses'
+import { ReadingDialog, QueuedPassage, QueueButton } from './reading_list'
+import { changeParallel, ParallelPicker, readingTime } from './parallel_reading'
+import { chronological, planUrl, planOverview } from '../../shared/reading_plan.js'
+import { useAvailableBundles, useDownloadedBundles } from './offline_download'
+import { formatNumber } from '../../shared/format_number.js'
 import { captureReadingPosition } from '~/lib/reading_position'
 import { useOffline } from '~/hooks/use_offline'
 import { readReaderState, writeReaderState, useReaderState } from '~/hooks/use_reader_workspace'
 import { recordActivity, useLocalSearchActivity } from '~/hooks/use_activity'
 import {
-  Fragment,
   useEffect,
   useMemo,
-  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -14,14 +25,14 @@ import {
   type RefObject,
 } from 'react'
 import { Link } from '@adonisjs/inertia/react'
-import { router } from '@inertiajs/react'
-import { createPortal } from 'react-dom'
+import { router, usePage } from '@inertiajs/react'
 import {
+  Bookmark,
   BookOpen,
   Waypoints,
   ArrowLeft,
-  ArrowRight,
   NotebookPen,
+  FilePenLine,
   MessageCircleQuestion,
   Highlighter,
   PanelRightClose,
@@ -39,31 +50,29 @@ import ReaderThreads from './reader_threads'
 import ReaderResources, { ReaderInterlinear } from './reader_resources'
 import type { ThreadDirection } from '../../shared/reader_threads.js'
 import StudyAnnotation from './study_annotation'
-import StudyQuestions from './study_questions'
+import { Notebook } from './global_notebook'
+import { noteHref } from '~/lib/notebook'
 import SermonEditor, { newSermon } from './sermon_editor'
 import { markStudied, recordReading, updateStudy, useStudy } from '~/hooks/use_study'
 import {
-  highlightColors,
+  isTranslation,
+  type ReadingTarget,
   passageLabel,
   passageSections,
   passageUrl,
   readerThemes,
   translationSourceUrl,
   type Annotation,
-  type ReaderPreferences,
   type Translation,
   type SelectedPassage,
-  type StudyQuestion,
 } from '../../shared/reader_study.js'
 import type { ReaderAtlasEntry } from '../../shared/study_atlas'
-import { readerEntityMatches } from '../../shared/reader_entities.js'
 import ReaderExplainer, { type EntitySelection } from './reader_explainer'
 import ReaderAnalysis, { analysisRange } from './reader_analysis'
 import '../css/study.css'
-import { StrongVerseText, StrongWordModal, type WordSelection } from './strong_word_study'
+import { StrongWordModal, type WordSelection } from './strong_word_study'
 import type { StrongVerse, WordSpan } from '../../shared/strongs.js'
 import { chapterWordMatches } from '../../shared/chapter_search.js'
-import ChapterSearchText from './chapter_search_text'
 
 type Book = { id: string; name: string; testament: string; chapterCount: number }
 export type ReaderChapter = {
@@ -91,525 +100,51 @@ export type ReaderChapter = {
 const studyTabs = [
   { id: 'analysis', label: 'Analysis', icon: ScanText },
   { id: 'explainer', label: 'Explainer', icon: BookOpen },
-  { id: 'threads', label: 'Threads', icon: Waypoints },
+  { id: 'threads', label: 'Cross-references', icon: Waypoints },
   { id: 'interlinear', label: 'Interlinear', icon: Languages },
   { id: 'resources', label: 'Online resources', icon: LibraryBig },
-  { id: 'sermons', label: 'Sermon notes', icon: NotebookPen },
-  { id: 'qa', label: 'Q&A', icon: MessageCircleQuestion },
-  { id: 'annotations', label: 'Annotations', icon: Highlighter },
+  { id: 'sermons', label: 'Sermon notes', icon: FilePenLine },
+  { id: 'qa', label: 'Notebook', icon: NotebookPen },
 ] as const
 type StudyTab = (typeof studyTabs)[number]['id']
 
-type Selection = {
+export type Selection = {
   chapter: ReaderChapter
   verse: number
   endVerse: number
   quote?: string
   annotation?: Annotation
   focusOnOpen?: boolean
+  queueVerse?: number
 }
-function verseWords(chapter: ReaderChapter, number: number): WordSelection {
-  const source = chapter.strongs?.[number]
+function selectedPassage(selection: Selection | null): SelectedPassage | null {
+  if (!selection) return null
+  const { chapter, verse: start, endVerse: end, quote } = selection
+  const verses = chapter.verseDetails.filter((v) => v.number >= start && v.number <= end)
   return {
-    ids: [],
-    phrase: 'Word study',
-    reference: passageLabel(chapter.selectedBook.id, chapter.chapter, number),
+    book: chapter.selectedBook.id,
+    chapter: chapter.chapter,
     translation: chapter.translation,
-    verseText: chapter.verseDetails.find((verse) => verse.number === number)?.text,
-    outsideNumbering: number > (chapter.canonicalVerseCount ?? chapter.verses.length),
-    source: source?.spans === null ? source : undefined,
+    start,
+    end,
+    quote: quote ?? verses.map((v) => v.text).join(' '),
+    numbers: verses.map((v) => v.number),
   }
 }
 
-function wordLinks(chapter: ReaderChapter, number: number) {
-  return chapter.strongs?.[number]?.spans ?? chapter.bereanSpans?.[number]
-}
-
-type SelectionPopup = {
-  selection: Selection
-  word: WordSelection
-  rect: DOMRect
-  headerBottom: number
-  passage: SelectedPassage
-}
-
-function SelectionActions({
-  popup: { rect, headerBottom },
-  children,
-}: {
-  popup: SelectionPopup
-  children: ReactNode
-}) {
-  const toolbar = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const element = toolbar.current!
-    const { width, height } = element.getBoundingClientRect()
-    const gap = 20
-    const edge = 8
-    const centered = rect.left + (rect.width - width) / 2
-    const above = rect.top - height - gap
-    const below = rect.bottom + gap
-    const top =
-      above >= Math.max(headerBottom + edge, 36) ||
-      (below + height + edge > window.innerHeight && rect.top > window.innerHeight - rect.bottom)
-        ? above
-        : below
-    element.style.left = Math.max(edge, Math.min(window.innerWidth - width - edge, centered)) + 'px'
-    element.style.top = Math.max(edge, Math.min(window.innerHeight - height - edge, top)) + 'px'
-    element.dataset.below = String(top === below)
-  }, [rect, headerBottom])
-  return createPortal(
-    <div
-      ref={toolbar}
-      className="study-selection-popup"
-      role="group"
-      aria-label="Selected scripture actions"
-      onMouseDown={(event) => event.preventDefault()}
-    >
-      {children}
-    </div>,
-    document.body
-  )
-}
-
-function VerseText({
-  chapter,
-  preferences,
-  annotations,
-  questions,
-  onQuestion,
-  onSelect,
-  section,
-  wordStudy,
-  onWordSelect,
-  searchQuery = '',
-  onThread,
-  activeThread,
-  onInterlinear,
-  onAnalysis,
-  studyEntries = [],
-  onEntitySelect,
-  selectedEntity,
-}: {
-  chapter: ReaderChapter
-  preferences: ReaderPreferences
-  annotations: Annotation[]
-  questions: StudyQuestion[]
-  onQuestion: (id: string) => void
-  onSelect: (verse: number, annotation?: Annotation) => void
-  section?: number[]
-  wordStudy: boolean
-  onWordSelect: (selection: WordSelection, verse: number) => void
-  searchQuery?: string
-  onThread?: (verse: number) => void
-  activeThread?: { chapter: ReaderChapter; verse: number } | null
-  onInterlinear?: (verse: number) => void
-  onAnalysis: (verse: number) => void
-  studyEntries?: ReaderAtlasEntry[]
-  onEntitySelect: (selection: EntitySelection, trigger: HTMLButtonElement) => void
-  selectedEntity: EntitySelection | null
-}) {
-  const p = preferences
-  const sections =
-    searchQuery || p.mode === 'verse'
-      ? chapter.verseNumbers
-          .filter(
-            (n) =>
-              !searchQuery ||
-              chapterWordMatches(
-                chapter.verseDetails.find((v) => v.number === n)!.text,
-                searchQuery
-              ).length > 0
-          )
-          .map((n) => [n])
-      : passageSections(chapter.verseNumbers, chapter.paragraphStarts)
-  return (
-    <div
-      className={`bible-verses study-verses study-verses--${p.mode} study-numbers--${p.numbers}`}
-      data-font={p.font}
-      style={{
-        fontSize: p.fontSize,
-        lineHeight: p.lineHeight,
-        letterSpacing: `${p.letterSpacing}em`,
-        wordSpacing: `${p.wordSpacing}em`,
-      }}
-    >
-      {sections
-        .filter((group) => !section || group.some((n) => section.includes(n)))
-        .map((group) => (
-          <div className="study-paragraph" key={group[0]}>
-            {chapter.verseDetails.find((v) => v.number === group[0])?.heading && (
-              <h3
-                className="study-section-heading"
-                aria-label={chapter.verseDetails.find((v) => v.number === group[0])!.heading}
-                id={`section-${chapter.selectedBook.id}-${chapter.chapter}-${group[0]}`}
-              >
-                {chapter.verseDetails.find((v) => v.number === group[0])!.heading}
-
-                <button
-                  type="button"
-                  className="study-analyze-passage"
-                  aria-label={`Analyze passage ${chapter.selectedBook.name} ${chapter.chapter}:${group[0]}`}
-                  aria-controls="study-tool-panel-analysis"
-                  onClick={() => onAnalysis(group[0])}
-                >
-                  <ScanText size={13} aria-hidden="true" /> Analysis
-                </button>
-              </h3>
-            )}
-            <p>
-              {group.map((number) => {
-                const details = chapter.verseDetails.find((v) => v.number === number)!
-                const matches = chapterWordMatches(details.text, searchQuery)
-                const entities = readerEntityMatches(details.text, studyEntries, number)
-                const reference = passageLabel(chapter.selectedBook.id, chapter.chapter, number)
-                const renderText = (value: string, offset = 0) => {
-                  const visible = entities.filter(
-                    (match) => match.start >= offset && match.end <= offset + value.length
-                  )
-                  let cursor = offset
-                  return (
-                    <>
-                      {visible.map((match) => {
-                        const before = details.text.slice(cursor, match.start)
-                        const beforeOffset = cursor
-                        cursor = match.end
-                        const phrase = details.text.slice(match.start, match.end)
-                        const wordSpans = wordStudy
-                          ? wordLinks(chapter, number)?.filter(
-                              (span) => span.start < match.end && span.end > match.start
-                            )
-                          : undefined
-                        return (
-                          <Fragment key={match.start}>
-                            <ChapterSearchText
-                              text={before}
-                              matches={matches}
-                              offset={beforeOffset}
-                            />
-                            <button
-                              type="button"
-                              className={
-                                wordSpans?.length
-                                  ? 'study-entity-word strong-word'
-                                  : 'study-entity-word'
-                              }
-                              aria-label={
-                                wordSpans?.length
-                                  ? `Study ${phrase} and explore background`
-                                  : `Explain ${phrase}`
-                              }
-                              aria-haspopup={wordSpans?.length ? 'dialog' : undefined}
-                              aria-controls={
-                                wordSpans?.length ? undefined : 'study-tool-panel-explainer'
-                              }
-                              aria-pressed={
-                                selectedEntity?.reference === reference &&
-                                selectedEntity?.phrase === phrase
-                              }
-                              onClick={(event) => {
-                                if (!window.getSelection()?.isCollapsed) return
-                                const trigger = event.currentTarget
-                                const explain = () => {
-                                  if (!wordSpans?.length) void markStudied(chapter, [number])
-                                  onEntitySelect(
-                                    { phrase, reference, entries: match.entries },
-                                    trigger
-                                  )
-                                }
-                                if (!wordSpans?.length) return explain()
-                                const ids = [...new Set(wordSpans.flatMap((span) => span.ids))]
-                                // Prefer the noun over the Greek definite article in a name lookup.
-                                ids.sort((a, b) => Number(a === 'G3588') - Number(b === 'G3588'))
-                                onWordSelect(
-                                  {
-                                    ids,
-                                    phrase,
-                                    reference,
-                                    translation: chapter.translation,
-                                    verseText: details.text,
-                                    highlight: match,
-                                    explain,
-                                    positions: wordSpans.every(
-                                      (span) => span.position !== undefined
-                                    )
-                                      ? wordSpans.map((span) => span.position!)
-                                      : undefined,
-                                  },
-                                  number
-                                )
-                              }}
-                            >
-                              <ChapterSearchText
-                                text={phrase}
-                                matches={matches}
-                                offset={match.start}
-                              />
-                            </button>
-                          </Fragment>
-                        )
-                      })}
-                      <ChapterSearchText
-                        text={details.text.slice(cursor, offset + value.length)}
-                        matches={matches}
-                        offset={cursor}
-                      />
-                    </>
-                  )
-                }
-                const notes = annotations.filter((a) => number >= a.start && number <= a.end)
-                const asked = questions.filter((q) => number >= q.start && number <= q.end)
-                const annotation = [...notes].sort((a, b) =>
-                  b.updatedAt.localeCompare(a.updatedAt)
-                )[0]
-                const colored = p.annotations !== 'hidden' && annotation?.color
-                const color = colored
-                  ? p.annotations === 'subtle'
-                    ? '#d4d4d4'
-                    : highlightColors[annotation.color as keyof typeof highlightColors]
-                  : undefined
-                const highlighted =
-                  chapter.verse &&
-                  number >= chapter.verse &&
-                  number <= (chapter.endVerse ?? chapter.verse)
-                const style: CSSProperties = colored
-                  ? annotation.underline
-                    ? { textDecoration: `underline 3px ${color}`, textUnderlineOffset: '4px' }
-                    : { backgroundColor: color, color: '#171717', boxDecorationBreak: 'clone' }
-                  : {}
-                return (
-                  <span
-                    key={number}
-                    id={
-                      chapter.selectedBook.id
-                        ? `verse-${number}${chapter.verse === -1 ? `-${chapter.selectedBook.id}-${chapter.chapter}` : ''}`
-                        : undefined
-                    }
-                    data-reading-verse={number}
-                    data-reading-book={chapter.selectedBook.id}
-                    data-reading-chapter={chapter.chapter}
-                    className={`study-verse${highlighted ? ' bible-verse--highlighted' : ''}`}
-                  >
-                    <sup>
-                      <button
-                        type="button"
-                        aria-label={`Annotate ${passageLabel(chapter.selectedBook.id, chapter.chapter, number)}`}
-                        onClick={() => onSelect(number, annotation)}
-                      >
-                        {number}
-                      </button>
-                    </sup>
-                    <span className="study-verse-text" style={style}>
-                      {wordStudy ? (
-                        <StrongVerseText
-                          text={details.text}
-                          links={wordLinks(chapter, number)}
-                          translation={chapter.translation}
-                          reference={reference}
-                          onSelect={(word) => onWordSelect(word, number)}
-                          renderText={renderText}
-                          excludedSpans={entities}
-                        />
-                      ) : (
-                        renderText(details.text)
-                      )}
-                    </span>{' '}
-                    {wordStudy && (
-                      <button
-                        type="button"
-                        className="study-thread-marker strong-verse-action"
-                        aria-label={`Word study (${reference})`}
-                        aria-haspopup="dialog"
-                        title={`Study all words in ${reference}`}
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => onWordSelect(verseWords(chapter, number), number)}
-                      >
-                        <Languages size={16} aria-hidden="true" />
-                        {!wordLinks(chapter, number)?.length && ' Words'}
-                      </button>
-                    )}
-                    {p.annotations !== 'hidden' && notes.length > 0 && (
-                      <button
-                        className="study-note-marker"
-                        type="button"
-                        aria-label={`Edit annotation on verse ${number}`}
-                        onClick={() => onSelect(number, annotation)}
-                        title={annotation?.note || 'Edit annotation'}
-                      >
-                        ✎
-                      </button>
-                    )}
-                    {onThread && (
-                      <button
-                        type="button"
-                        className="study-thread-marker"
-                        aria-pressed={
-                          activeThread?.chapter.selectedBook.id === chapter.selectedBook.id &&
-                          activeThread.chapter.chapter === chapter.chapter &&
-                          activeThread.verse === number
-                        }
-                        aria-label={`Follow threads from ${passageLabel(chapter.selectedBook.id, chapter.chapter, number)}`}
-                        onClick={() => onThread(number)}
-                      >
-                        <Waypoints size={15} aria-hidden="true" />
-                      </button>
-                    )}
-                    {onInterlinear && (
-                      <button
-                        type="button"
-                        className="study-thread-marker"
-                        aria-label={`Interlinear for ${reference}`}
-                        title={`Interlinear for ${reference}`}
-                        aria-controls="study-tool-panel-interlinear"
-                        onClick={() => onInterlinear(number)}
-                      >
-                        <Languages size={15} aria-hidden="true" />
-                      </button>
-                    )}
-                    {asked.length > 0 && (
-                      <button
-                        type="button"
-                        className="study-question-marker"
-                        aria-label={`View ${asked.length} ${asked.length === 1 ? 'question' : 'questions'} on ${passageLabel(chapter.selectedBook.id, chapter.chapter, number)}`}
-                        title={asked.map((q) => q.question).join('\n')}
-                        onClick={() => onQuestion(asked[0].id)}
-                      >
-                        <MessageCircleQuestion size={15} aria-hidden="true" />
-                        {asked.length > 1 && <span>{asked.length}</span>}
-                      </button>
-                    )}
-                    {details.footnotes?.length ? (
-                      <span className="study-footnote">
-                        <button
-                          type="button"
-                          aria-label={`Footnotes for verse ${number}`}
-                          onClick={(e) => {
-                            const text = e.currentTarget.nextElementSibling
-                            if (text) {
-                              const open = text.hasAttribute('hidden')
-                              text.toggleAttribute('hidden', !open)
-                              e.currentTarget.setAttribute('aria-expanded', String(open))
-                            }
-                          }}
-                          aria-expanded="false"
-                        >
-                          *
-                        </button>
-                        <span hidden>{details.footnotes.join(' ')}</span>
-                      </span>
-                    ) : null}
-                  </span>
-                )
-              })}
-            </p>
-          </div>
-        ))}
-    </div>
-  )
-}
-
-function ReadingGuide({
-  preferences: p,
-  readerRef,
-}: {
-  preferences: ReaderPreferences
-  readerRef: RefObject<HTMLElement | null>
-}) {
-  const guide = useRef<HTMLDivElement>(null)
-  const [top, setTop] = useState(280)
-  const [bounds, setBounds] = useState({ left: 0, right: 0, top: 0, bottom: 0 })
-  useEffect(() => {
-    const element = readerRef.current
-    if (!element) return
-    const measure = () => {
-      const rect = element.getBoundingClientRect()
-      const verseBlocks = element.querySelectorAll('.bible-verses')
-      const firstVerse = verseBlocks[0]?.getBoundingClientRect()
-      const lastVerse = verseBlocks[verseBlocks.length - 1]?.getBoundingClientRect()
-      setBounds({
-        left: rect.left + 18,
-        right: rect.right - 18,
-        top: Math.max(0, rect.top, firstVerse?.top ?? rect.top),
-        bottom: Math.min(window.innerHeight, rect.bottom, lastVerse?.bottom ?? rect.bottom),
-      })
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    window.addEventListener('scroll', measure, { passive: true })
-    element.addEventListener('scroll', measure, { passive: true })
-    window.addEventListener('resize', measure)
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('scroll', measure)
-      element.removeEventListener('scroll', measure)
-      window.removeEventListener('resize', measure)
-    }
-  }, [readerRef])
-  const drag = useRef<{ id: number; offset: number } | null>(null)
-  const height = p.fontSize * p.lineHeight * p.barLines
-  const actualTop = Math.max(bounds.top, Math.min(bounds.bottom - height, top))
-  const move = (y: number) => setTop(Math.max(bounds.top, Math.min(bounds.bottom - height, y)))
-  return (
-    <div
-      ref={guide}
-      className={`study-reading-guide study-reading-guide--${p.readingBar}`}
-      style={
-        {
-          'top': actualTop,
-          height,
-          'left': bounds.left,
-          'right': 'auto',
-          'width': Math.max(0, bounds.right - bounds.left),
-          'visibility': bounds.bottom <= bounds.top ? 'hidden' : 'visible',
-          'clipPath':
-            p.readingBar === 'focus'
-              ? `inset(${bounds.top - actualTop}px 0 ${actualTop + height - bounds.bottom}px 0)`
-              : undefined,
-          '--guide-color': p.barColor,
-          '--guide-opacity': p.barOpacity,
-        } as CSSProperties
-      }
-      aria-label="Reading guide"
-    >
-      <button
-        type="button"
-        aria-label="Move reading guide; use up and down arrows"
-        onPointerDown={(e) => {
-          if (drag.current) return
-          drag.current = { id: e.pointerId, offset: e.clientY - actualTop }
-          e.currentTarget.setPointerCapture(e.pointerId)
-        }}
-        onPointerMove={(e) => {
-          if (drag.current?.id === e.pointerId) move(e.clientY - drag.current.offset)
-        }}
-        onPointerUp={() => {
-          drag.current = null
-        }}
-        onPointerCancel={() => {
-          drag.current = null
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-            e.preventDefault()
-            move(actualTop + (e.key === 'ArrowDown' ? 1 : -1) * p.fontSize * p.lineHeight)
-          }
-        }}
-        title="Drag the guide or use arrow keys"
-      >
-        ↕
-      </button>
-    </div>
-  )
-}
-
 export default function StudyReader({
+  singlePane,
+  chapterButton,
+  onOpenBooks,
   chapter: c,
   onChapterContextMenu,
   studyEntries,
   readerRef,
   headingRef,
 }: {
+  singlePane: boolean
+  chapterButton: ReactNode
+  onOpenBooks: () => void
   chapter: ReaderChapter
   onChapterContextMenu: (event: React.MouseEvent, book: string, chapter: number) => void
   studyEntries: ReaderAtlasEntry[]
@@ -618,14 +153,53 @@ export default function StudyReader({
 }) {
   const { data, ready, saving, error } = useStudy()
   const offline = useOffline()
+  const bundles = useAvailableBundles()
+  const downloaded = useDownloadedBundles()
+  const local = !!usePage().props.offlineBundles
+  const needsAtlas = local && !offline && !downloaded?.includes('atlas')
+  function loadOnlineTools() {
+    router.reload({ headers: { 'X-Bible-Online': '1' } })
+  }
+  const hasWords = bundles.includes('words')
+  const hasReferences = bundles.includes('references')
+  const hasAtlas = bundles.includes('atlas')
+  const readerParams = new URL(usePage().url, 'https://bible.local').searchParams
+  const chronologicalMode = readerParams.get('plan') === 'chronological'
+  const queued = readerParams.get('queue') === '1'
+  const planIndex = chronologicalMode
+    ? chronological.findIndex((ch) => ch.book === c.selectedBook.id && ch.chapter === c.chapter)
+    : -1
+  const planChapter = chronological[planIndex]
+  const planStep = (offset: number) => {
+    const step = chronological[planIndex + offset]
+    return step
+      ? { label: passageLabel(step.book, step.chapter), href: planUrl(step, c.translation) }
+      : null
+  }
   const p = data.preferences
+  const continuous = p.continuous && !planChapter
+  const [savedParallel, setParallel] = useReaderState<Translation | ''>('parallel', '')
+  const parallel =
+    isTranslation(savedParallel) &&
+    savedParallel !== c.translation &&
+    bundles.includes(savedParallel)
+      ? savedParallel
+      : undefined
+  const [saveTarget, setSaveTarget] = useState<ReadingTarget | null>(null)
   const [paneOpen, setNotesOpen] = useReaderState('pane-open', !!c.threads)
   const [temporaryTab, setTemporaryTab] = useState<StudyTab | null>(null)
-  const visibleTabs = studyTabs.filter(
-    (tab) =>
-      (!offline || ['analysis', 'threads', 'sermons', 'qa', 'annotations'].includes(tab.id)) &&
-      (!p.hiddenTabs?.includes(tab.id) || tab.id === temporaryTab)
-  )
+  const visibleTabs = studyTabs
+    .filter(({ id }) => {
+      if (id === 'analysis' || id === 'threads') return hasReferences
+      if (id === 'interlinear') return hasWords
+      if (id === 'explainer') return hasAtlas
+      return true
+    })
+    .filter((tab) => !p.hiddenTabs?.includes(tab.id) || tab.id === temporaryTab)
+    .map((tab) =>
+      (offline || downloaded) && tab.id === 'resources' ? { ...tab, label: 'Saved resources' } : tab
+    )
+  const hasStudyRow = singlePane && visibleTabs.length > 0
   const notesOpen = paneOpen && visibleTabs.length > 0
   const [entitySelection, setEntitySelection] = useState<EntitySelection | null>(null)
   const explainerTrigger = useRef<HTMLButtonElement | null>(null)
@@ -640,19 +214,24 @@ export default function StudyReader({
       panel?.focus({ preventScroll: true })
       const content = document.getElementById('study-pane-content')
       if (content) content.scrollTop = 0
+      // On phones the document scrolls with the passage, including when we switch panes.
+      if (window.matchMedia('(max-width: 720px)').matches)
+        panel?.closest('.study-tools-pane')?.scrollIntoView({ block: 'start' })
     })
     void recordActivity({ event: 'wordLookups' })
   }
   const [showWords, setWordStudy] = useReaderState('word-study', false)
-  const wordStudy = !offline && showWords
+  const [guideEnabled, setGuideEnabled] = useReaderState('word-guide', false)
+  const showGuide = hasWords && guideEnabled
+  const wordStudy = hasWords && showWords
   const [wordSelection, setWordSelection] = useState<WordSelection | null>(null)
-  const [savedTab, saveTab] = useReaderState<StudyTab>(
+  const [savedTab, saveTab] = useReaderState<StudyTab | 'annotations'>(
     'active-tab',
     c.threads ? 'threads' : 'analysis'
   )
   const activeTab =
     visibleTabs.find((tab) => tab.id === temporaryTab)?.id ??
-    visibleTabs.find((tab) => tab.id === savedTab)?.id ??
+    visibleTabs.find((tab) => tab.id === (savedTab === 'annotations' ? 'qa' : savedTab))?.id ??
     visibleTabs[0]?.id
   const setActiveTab = (tab: StudyTab) => {
     const hidden = p.hiddenTabs?.includes(tab)
@@ -682,11 +261,18 @@ export default function StudyReader({
     })
   }
   const [mobileView, changeMobileView] = useState('bible')
+  const viewingBible = singlePane && mobileView === 'bible'
+  const contentRef = useRef<HTMLDivElement>(null)
+  const showingTools = notesOpen && !viewingBible
+  const renderTools = usePanelPresence(showingTools, contentRef)
   const returnToVerse = useRef<ReturnType<typeof captureReadingPosition>>(undefined)
-  function setMobileView(next: string) {
-    if (mobileView !== next && window.matchMedia('(max-width: 1200px)').matches) {
+  function setMobileView(next: 'bible' | 'notes') {
+    if (mobileView !== next && singlePane) {
       if (next === 'notes') returnToVerse.current = captureReadingPosition(readerRef.current)
       else {
+        const content = contentRef.current
+        if (content)
+          content.style.setProperty('--exit-top', content.getBoundingClientRect().top + 'px')
         const restore = returnToVerse.current
         if (restore) requestAnimationFrame(restore)
         returnToVerse.current = undefined
@@ -735,7 +321,14 @@ export default function StudyReader({
     setNotesOpen(true)
     setMobileView('notes')
   }
+  function closeTools() {
+    setTemporaryTab(null)
+    setNotesOpen(false)
+    setMobileView('bible')
+  }
+
   function selectTool(tab: StudyTab) {
+    if (tab === 'explainer' && needsAtlas) loadOnlineTools()
     if (tab === 'threads') rememberThread(threadTarget.chapter, threadTarget.verse)
     if (tab === 'interlinear')
       void markStudied(interlinearTarget.chapter, [Number(interlinearTarget.verse)])
@@ -746,19 +339,57 @@ export default function StudyReader({
   const [sermonId, setSermonId] = useState('')
   const [sermonPassage, setSermonPassage] = useState<SelectedPassage | null>(null)
   const [selection, setSelection] = useState<Selection | null>(null)
+  const [annotationText, setAnnotationText] = useState('')
   const [annotationDraft, setAnnotationDraft] = useState(0)
-  const [popup, setPopup] = useState<SelectionPopup | null>(null)
-  const [questionDraft, setQuestionDraft] = useState<SelectedPassage | null>(null)
-  const [questionId, setQuestionId] = useState('')
-  const [questionChapter, setQuestionChapter] = useState({
-    book: c.selectedBook.id,
-    chapter: c.chapter,
-  })
+  const [textPopup, setTextPopup] = useState<SelectionPopup | null>(null)
+  const [picked, setPicked] = useState<SelectionPopup | null>(null)
+  const popup = picked ?? textPopup
+  const sparse =
+    picked &&
+    picked.selection.chapter.verseNumbers.some(
+      (n) =>
+        n > picked.passage.start && n < picked.passage.end && !picked.passage.numbers.includes(n)
+    )
+  function pickNumbers(chapter: ReaderChapter, numbers: number[]) {
+    setTextPopup(null)
+    window.getSelection()?.removeAllRanges()
+    if (!numbers.length) {
+      setPicked(null)
+      return
+    }
+    const verses = chapter.verseDetails.filter((v) => numbers.includes(v.number))
+    const target = {
+      chapter,
+      verse: verses[0].number,
+      endVerse: verses.at(-1)!.number,
+      quote: verses.map((v) => v.text).join(' '),
+    }
+    const choices = verses.map((v) => verseWords(chapter, v.number))
+    setPicked({
+      selection: target,
+      passage: { ...selectedPassage(target)!, numbers: verses.map((v) => v.number) },
+      word: choices.length === 1 ? choices[0] : { ...choices[0], choices },
+      rect: null,
+      headerBottom: 0,
+    })
+  }
+  function numberActions(chapter: ReaderChapter) {
+    const numbers = picked?.selection.chapter === chapter ? picked.passage.numbers : undefined
+    return {
+      picked: numbers,
+      onToggleVerse: (n: number) =>
+        pickNumbers(
+          chapter,
+          numbers?.includes(n) ? numbers.filter((v) => v !== n) : [...(numbers ?? []), n]
+        ),
+    }
+  }
+  const [questionDraft, setQuestionDraft] = useState<Selection | null>(null)
+  const questionPassage = useMemo(() => selectedPassage(questionDraft), [questionDraft])
+  const [notebookSelection, setNotebookSelection] = useState('')
+  const [notebookChapter, setNotebookChapter] = useState(c)
+  const [composer, setComposer] = useState<'annotation' | 'question' | null>(null)
   const [sectionIndex, setSectionIndex] = useState(0)
-  const [extra, setExtra] = useState<ReaderChapter[]>([])
-  const [loading, setLoading] = useState(false)
-  const loadingRequest = useRef(false)
-  const [loadError, setLoadError] = useState('')
   const [bookSearch, setBookSearch] = useState('')
   const [chapterSearch, setChapterSearch] = useState('')
   const searchQuery = chapterSearch.trim()
@@ -774,9 +405,15 @@ export default function StudyReader({
   const visitedChapters = useRef(new Set([`${c.selectedBook.id}:${c.chapter}`]))
   const progressRef = useRef(data.history)
   const preferencesRef = useRef(p)
-  const endRef = useRef<HTMLDivElement>(null)
   const stickyHeader = useRef<HTMLDivElement>(null)
-  const loadRef = useRef<HTMLDivElement>(null)
+  const { extra, next, loadRef, loadError, loading, loadNext } = useContinuousChapters(
+    c,
+    continuous && p.mode !== 'passage' && !searchQuery,
+    readerRef
+  )
+  const footer = extra.at(-1) ?? c
+  const previousChapter = planChapter ? planStep(-1) : footer.previous
+  const nextChapter = planChapter ? planStep(1) : footer.next
   const initialized = useRef(false)
   const latestVerse = useRef(c.verse ?? 1)
   const focus = useRef({
@@ -788,6 +425,8 @@ export default function StudyReader({
   const changeTranslation = (code: Translation | 'esv') => {
     const { book, chapter, verse, end } = focus.current
     const target = new URL(passageUrl(book, chapter, code, verse, end), window.location.origin)
+    if (code === parallel) setParallel(c.translation)
+    if (planChapter && code !== 'esv') target.searchParams.set('plan', 'chronological')
     if (
       code !== 'esv' &&
       activeTab === 'threads' &&
@@ -831,20 +470,38 @@ export default function StudyReader({
         h.chapter === popup.passage.chapter &&
         h.translation === popup.passage.translation
     )
+  const popupTarget = popup && {
+    book: popup.passage.book,
+    chapter: popup.passage.chapter,
+    translation: popup.passage.translation,
+    verse: popup.passage.start,
+    endVerse: popup.passage.end > popup.passage.start ? popup.passage.end : undefined,
+  }
   const selectionRead = popup?.passage.numbers.every((n) => popupHistory?.completed.includes(n))
-  const chapterRead = c.verseNumbers.every((number) => history?.completed.includes(number))
+  const footerVisit =
+    footer === c
+      ? history
+      : data.history.find(
+          (h) =>
+            h.book === footer.selectedBook.id &&
+            h.chapter === footer.chapter &&
+            h.translation === footer.translation
+        )
+  const chapterRead = footer.verseNumbers.every((number) => footerVisit?.completed.includes(number))
   const annotations = data.annotations.filter(
     (a) => a.set === data.activeSet && a.translation === c.translation
   )
   const chapterAnnotations = (chapter: ReaderChapter) =>
     annotations.filter((a) => a.book === chapter.selectedBook.id && a.chapter === chapter.chapter)
   const chapterQuestions = (chapter: ReaderChapter) =>
-    data.questions.filter(
-      (q) =>
-        q.book === chapter.selectedBook.id &&
-        q.chapter === chapter.chapter &&
-        q.translation === chapter.translation
-    )
+    data.questions
+      .filter((q) => 'book' in q)
+      .filter(
+        (q) =>
+          q.book === chapter.selectedBook.id &&
+          q.chapter === chapter.chapter &&
+          q.translation === chapter.translation
+      )
   const theme = readerThemes.find((t) => t.id === p.theme)
   const background = p.theme === 'custom' ? p.background : theme?.background
   const text = p.theme === 'custom' ? p.text : theme?.text
@@ -873,48 +530,24 @@ export default function StudyReader({
 
   const positionKey = `position:${c.selectedBook.id}:${c.chapter}:${c.translation}`
   const restoredPosition = useRef(false)
-  useEffect(() => {
-    const reader = readerRef.current
-    if (!reader) return
-    const save = () => {
-      if (!restoredPosition.current || searchQuery || reader.getClientRects().length === 0) return
-      const mobile = window.matchMedia('(max-width: 720px)').matches
-      const top = Math.max(0, stickyHeader.current?.getBoundingClientRect().bottom ?? 0)
-      const verse = [...reader.querySelectorAll<HTMLElement>('[data-reading-verse]')].find(
-        (node) => node.getBoundingClientRect().bottom > top + 20
-      )
-      if (!verse) return
-      const position = {
-        verse: Number(verse.dataset.readingVerse),
-        book: verse.dataset.readingBook,
-        chapter: Number(verse.dataset.readingChapter),
-        offset: verse.getBoundingClientRect().top - top,
-        mobile,
-        windowY: window.scrollY,
-      }
-      writeReaderState(positionKey, position)
-      writeReaderState(`position:${position.book}:${position.chapter}:${c.translation}`, position)
-      writeReaderState(
-        'last-passage',
-        passageUrl(verse.dataset.readingBook!, Number(verse.dataset.readingChapter), c.translation)
-      )
-    }
-    reader.addEventListener('scroll', save, { passive: true })
-    window.addEventListener('scroll', save, { passive: true })
-    const stop = router.on('before', save)
-    return () => {
-      stop()
-      reader.removeEventListener('scroll', save)
-      window.removeEventListener('scroll', save)
-    }
-  }, [positionKey, c.translation, readerRef, searchQuery])
-
+  usePositionSaver(
+    readerRef,
+    stickyHeader,
+    restoredPosition,
+    positionKey,
+    c.translation,
+    searchQuery,
+    !!planChapter
+  )
   useEffect(() => {
     if (!ready || initialized.current) return
     initialized.current = true
     const saved = progressRef.current.find(
       (h) =>
-        h.book === c.selectedBook.id && h.chapter === c.chapter && h.translation === c.translation
+        !h.progressOnly &&
+        h.book === c.selectedBook.id &&
+        h.chapter === c.chapter &&
+        h.translation === c.translation
     )
     const position = readReaderState<{
       verse: number
@@ -927,7 +560,12 @@ export default function StudyReader({
     const canRestore =
       !c.verse && position?.book === c.selectedBook.id && position.chapter === c.chapter
     const verse = c.verse ?? (canRestore ? position.verse : saved?.verse) ?? 1
-    writeReaderState('last-passage', passageUrl(c.selectedBook.id, c.chapter, c.translation))
+    writeReaderState(
+      'last-passage',
+      planChapter
+        ? planUrl(planChapter, c.translation)
+        : passageUrl(c.selectedBook.id, c.chapter, c.translation)
+    )
     latestVerse.current = verse
     if (!c.verse && verse > 1) focus.current.verse = verse
     if (preferencesRef.current.mode === 'passage')
@@ -964,11 +602,12 @@ export default function StudyReader({
         const delta = node.getBoundingClientRect().top - top - position.offset
         if (window.matchMedia('(max-width: 720px)').matches) window.scrollBy(0, delta)
         else readerRef.current?.scrollBy(0, delta)
-      } else if (verse > 1) node?.scrollIntoView({ block: 'center' })
+      } else if (verse > 1)
+        node?.scrollIntoView({ block: node.querySelector('.word-guide') ? 'start' : 'center' })
       restoredPosition.current = true
     }, 100)
     return () => window.clearTimeout(timer)
-  }, [ready, c, readerRef, sections, positionKey])
+  }, [ready, c, readerRef, sections, positionKey, planChapter])
 
   useEffect(() => {
     if (!ready) return
@@ -979,11 +618,9 @@ export default function StudyReader({
       const top = window.matchMedia('(max-width: 720px)').matches
         ? 0
         : (reader?.getBoundingClientRect().top ?? 0)
-      const nodes = [...(reader?.querySelectorAll<HTMLElement>('[data-reading-verse]') ?? [])]
-      const visible = nodes.find(
-        (node) =>
-          node.getBoundingClientRect().bottom >
-          Math.max(0, top, stickyHeader.current?.getBoundingClientRect().bottom ?? 0) + 20
+      const visible = firstVisibleVerse(
+        reader.querySelectorAll<HTMLElement>('[data-reading-verse]'),
+        Math.max(0, top, stickyHeader.current?.getBoundingClientRect().bottom ?? 0) + 20
       )
       if (!visible) return
       const verse = Number(visible.dataset.readingVerse)
@@ -1040,84 +677,32 @@ export default function StudyReader({
     }
   }, [ready, c, readerRef, searchQuery])
 
-  useEffect(() => {
-    if (!ready || searchQuery || !p.autoMark || p.mode === 'passage' || !endRef.current) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          void recordReading(
-            {
-              book: c.selectedBook.id,
-              chapter: c.chapter,
-              translation: c.translation,
-              verse: latestVerse.current,
-            },
-            { completed: c.verseNumbers }
-          )
-          observer.disconnect()
-        }
-      },
-      {
-        root: window.matchMedia('(max-width: 720px)').matches ? null : readerRef.current,
-        threshold: 1,
-      }
-    )
-    observer.observe(endRef.current)
-    return () => observer.disconnect()
-  }, [ready, p.autoMark, p.mode, c, readerRef, searchQuery])
-
-  const next = extra.at(-1)?.next ?? (extra.length ? null : c.next)
-  async function loadNext() {
-    if (!next || loadingRequest.current) return
-    loadingRequest.current = true
-    setLoading(true)
-    setLoadError('')
-    try {
-      const url = new URL(next.href, window.location.origin)
-      const response = await fetch(`/bible/chapter${url.search}`, {
-        headers: { Accept: 'application/json' },
-      })
-      if (!response.ok)
-        throw new Error('Unable to load the next chapter. Check your connection and retry.')
-      const result = (await response.json()) as ReaderChapter
-      setExtra((items) => [...items, result])
-      void recordActivity({ event: 'continuousChaptersLoaded' })
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Unable to load chapter.')
-    } finally {
-      loadingRequest.current = false
-      setLoading(false)
-    }
-  }
-  useEffect(() => {
-    if (!p.continuous || p.mode === 'passage' || !next || loading || loadError || !loadRef.current)
-      return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) void loadNext()
-      },
-      {
-        root: window.matchMedia('(max-width: 720px)').matches ? null : readerRef.current,
-        rootMargin: '100px',
-      }
-    )
-    observer.observe(loadRef.current)
-    return () => observer.disconnect()
-  })
+  useReadingProgress(
+    readerRef,
+    stickyHeader,
+    c,
+    extra,
+    p,
+    data.history,
+    ready && !searchQuery && !(hasStudyRow && notesOpen && mobileView === 'notes'),
+    continuous,
+    sectionIndex
+  )
 
   useEffect(() => {
     if (!ready) return
     const populateAnnotation = () => {
+      if (picked) return
       const selected = window.getSelection()
       const reader = readerRef.current
       if (!reader || !selected || selected.isCollapsed || !selected.rangeCount) {
         // Keep the popup reachable while tabbing from selected scripture into its actions.
-        if (!document.activeElement?.closest('.study-selection-popup')) setPopup(null)
+        if (!document.activeElement?.closest('.study-selection-popup')) setTextPopup(null)
         return
       }
       const range = selected.getRangeAt(0)
       if (!reader.contains(range.startContainer) || !reader.contains(range.endContainer)) {
-        setPopup(null)
+        setTextPopup(null)
         return
       }
 
@@ -1142,7 +727,7 @@ export default function StudyReader({
         return quote ? [{ verse, quote, startOffset, endOffset: startOffset + quote.length }] : []
       })
       if (!passages.length) {
-        setPopup(null)
+        setTextPopup(null)
         return
       }
       const first = passages[0].verse.dataset
@@ -1154,7 +739,7 @@ export default function StudyReader({
             verse.dataset.readingChapter !== first.readingChapter
         )
       ) {
-        setPopup(null)
+        setTextPopup(null)
         return
       }
       const chapter = [c, ...extra].find(
@@ -1170,8 +755,9 @@ export default function StudyReader({
         quote: passages.map((part) => part.quote).join(' '),
         focusOnOpen: false,
       }
-      if (notesOpen && activeTab === 'annotations') {
-        setSelection((current) => ({ ...current, ...nextSelection }))
+      if (notesOpen && activeTab === 'qa' && composer === 'annotation') {
+        setNotebookChapter(chapter)
+        setSelection((current) => ({ ...current, ...nextSelection, queueVerse: undefined }))
       }
       const rect = range.getBoundingClientRect()
       const readerBounds = reader.getBoundingClientRect()
@@ -1179,7 +765,7 @@ export default function StudyReader({
         rect.bottom < Math.max(0, readerBounds.top) ||
         rect.top > Math.min(window.innerHeight, readerBounds.bottom)
       ) {
-        setPopup(null)
+        setTextPopup(null)
         return
       }
       const numbers = passages.map((part) => Number(part.verse.dataset.readingVerse))
@@ -1221,7 +807,7 @@ export default function StudyReader({
           word = { ...combined, choices: [combined, ...choices] }
         }
       }
-      setPopup({
+      setTextPopup({
         selection: nextSelection,
         word,
         rect,
@@ -1237,11 +823,21 @@ export default function StudyReader({
         },
       })
     }
-    const dismiss = () => setPopup(null)
+    const dismiss = () => setTextPopup(null)
     const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') dismiss()
+      if (event.key === 'Escape') {
+        setPicked(null)
+        dismiss()
+      }
     }
     const outside = (event: PointerEvent) => {
+      if (
+        picked &&
+        event.target instanceof Element &&
+        !event.target.closest('.study-selection-popup, .verse-number, .strong-toggle') &&
+        event.target.closest('button, a, input, select, textarea')
+      )
+        setPicked(null)
       if (
         !(event.target instanceof Element) ||
         !event.target.closest('.study-selection-popup, .strong-toggle, .strong-verse-action')
@@ -1260,10 +856,11 @@ export default function StudyReader({
       window.removeEventListener('scroll', populateAnnotation, true)
       window.removeEventListener('resize', dismiss)
     }
-  }, [activeTab, notesOpen, ready, readerRef, c, extra])
+  }, [activeTab, composer, notesOpen, ready, readerRef, c, extra, picked])
 
   function closeSelection() {
-    setPopup(null)
+    setPicked(null)
+    setTextPopup(null)
     window.getSelection()?.removeAllRanges()
   }
 
@@ -1283,32 +880,56 @@ export default function StudyReader({
     }
   }
 
-  function openQuestion(id: string, chapter = c) {
-    const question = data.questions.find((q) => q.id === id)
-    setQuestionChapter({
-      book: question?.book ?? chapter.selectedBook.id,
-      chapter: question?.chapter ?? chapter.chapter,
-    })
-    setQuestionId(id)
-    setActiveTab('qa')
-    setNotesOpen(true)
-    setMobileView('notes')
+  function openNotebook(chapter: ReaderChapter, mode: typeof composer, href = '') {
+    setNotebookChapter(chapter)
+    setComposer(mode)
+    setNotebookSelection(href)
+    selectTool('qa')
+  }
+
+  function openQuestion(id: string, chapter: ReaderChapter) {
+    openNotebook(chapter, null, noteHref('question', id))
+  }
+
+  function startAnnotation(target: Selection) {
+    setAnnotationText(target.annotation?.note ?? '')
+    setAnnotationDraft((current) => current + 1)
+    setSelection({ ...target, focusOnOpen: true })
+    openNotebook(target.chapter, 'annotation')
   }
 
   function selectVerse(chapter: ReaderChapter, verse: number, annotation?: Annotation) {
-    setAnnotationDraft((current) => current + 1)
-    setSelection({
+    startAnnotation({
       chapter,
+      queueVerse: verse,
       verse: annotation?.start ?? verse,
       endVerse: annotation?.end ?? verse,
       quote: annotation?.quote,
       annotation,
-      focusOnOpen: true,
     })
-    setActiveTab('annotations')
-    setNotesOpen(true)
-    setMobileView('notes')
   }
+
+  function compose(mode: 'annotation' | 'question', draftText: string) {
+    // Switching tools keeps each draft mounted and carries the passage into a new draft.
+    if (mode === 'annotation') {
+      if (composer === mode && selection?.annotation) {
+        selectVerse(notebookChapter, selection.verse)
+        return
+      }
+      if (!selection?.annotation && !annotationText) setAnnotationText(draftText)
+      const verse = notebookChapter === c ? currentSection[0] : notebookChapter.verseNumbers[0]
+      const target = selection ??
+        questionDraft ?? { chapter: notebookChapter, verse, endVerse: verse }
+      setNotebookChapter(target.chapter)
+      if (!selection) setSelection({ ...target, annotation: undefined, focusOnOpen: true })
+    } else {
+      const target = questionDraft ?? selection
+      if (target) setNotebookChapter(target.chapter)
+      setQuestionDraft(target)
+    }
+    setComposer(mode)
+  }
+
   const markSection = () =>
     void recordReading(
       {
@@ -1327,13 +948,20 @@ export default function StudyReader({
     setAnalysisTarget({ chapter: c, start: sections[index][0], end: sections[index].at(-1)! })
     const verse = sections[index][0]
     latestVerse.current = verse
-    void recordReading({
-      book: c.selectedBook.id,
-      chapter: c.chapter,
-      translation: c.translation,
-      verse,
-      ...(c.endVerse && c.endVerse > verse ? { endVerse: c.endVerse } : {}),
-    })
+    const finish =
+      p.mode === 'passage' &&
+      index > sectionIndex &&
+      currentSection.some((n) => history?.completed.includes(n))
+    void recordReading(
+      {
+        book: c.selectedBook.id,
+        chapter: c.chapter,
+        translation: c.translation,
+        verse,
+        ...(c.endVerse && c.endVerse > verse ? { endVerse: c.endVerse } : {}),
+      },
+      { completed: finish ? currentSection : undefined }
+    )
     if (p.mode !== 'passage')
       (
         readerRef.current?.querySelector(`#section-${c.selectedBook.id}-${c.chapter}-${verse}`) ??
@@ -1351,14 +979,16 @@ export default function StudyReader({
   return (
     <div
       className={`study-reader-shell ${visibleTabs.length === 0 ? 'study-reader-shell--no-tools' : notesOpen ? 'study-reader-shell--split' : 'study-reader-shell--collapsed'}`}
-      data-mobile-view={mobileView}
+      data-mobile-view={hasStudyRow ? mobileView : undefined}
       onTouchStart={(event) => {
+        swipeStart.current = null
         if (
-          !notesOpen ||
           event.touches.length !== 1 ||
           !window.matchMedia('(max-width: 720px)').matches ||
-          (event.target instanceof HTMLElement &&
-            event.target.closest('input, textarea, select, button, a, [contenteditable]'))
+          (event.target instanceof Element &&
+            event.target.closest(
+              '.study-tools-header, input, textarea, select, button, a, [contenteditable]'
+            ))
         )
           return
         swipeStart.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }
@@ -1370,27 +1000,52 @@ export default function StudyReader({
           return
         const dx = event.changedTouches[0].clientX - start.x
         const dy = event.changedTouches[0].clientY - start.y
-        if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 2)
-          setMobileView(dx < 0 ? 'notes' : 'bible')
+        if (Math.abs(dx) <= 80 || Math.abs(dx) <= Math.abs(dy) * 2) return
+        if (dx > 0 && viewingBible && start.x < window.innerWidth / 3) onOpenBooks()
+        else if (notesOpen) setMobileView(dx < 0 ? 'notes' : 'bible')
       }}
       onTouchCancel={() => {
         swipeStart.current = null
       }}
     >
-      {popup && (
-        <SelectionActions popup={popup}>
-          <button
-            type="button"
-            aria-label="Analyze selected scripture"
-            data-tooltip="Analysis"
-            onClick={() => {
-              openAnalysis(popup.selection.chapter, popup.selection.verse, popup.selection.endVerse)
-              closeSelection()
-            }}
-          >
-            <ScanText size={19} aria-hidden="true" />
-          </button>
-          {!offline && (
+      {saveTarget && <ReadingDialog target={saveTarget} onClose={() => setSaveTarget(null)} />}
+      {popup && popupTarget && (
+        <SelectionActions key={picked ? 'numbers' : 'text'} popup={popup}>
+          {picked && (
+            <SelectedVerses
+              picked={picked}
+              close={closeSelection}
+              fillRange={
+                sparse
+                  ? () =>
+                      pickNumbers(
+                        picked.selection.chapter,
+                        picked.selection.chapter.verseNumbers.filter(
+                          (n) => n >= picked.passage.start && n <= picked.passage.end
+                        )
+                      )
+                  : undefined
+              }
+            />
+          )}
+          {!sparse && hasReferences && (
+            <button
+              type="button"
+              aria-label="Analyze selected scripture"
+              data-tooltip="Analysis"
+              onClick={() => {
+                openAnalysis(
+                  popup.selection.chapter,
+                  popup.selection.verse,
+                  popup.selection.endVerse
+                )
+                closeSelection()
+              }}
+            >
+              <ScanText size={19} aria-hidden="true" />
+            </button>
+          )}
+          {!sparse && hasAtlas && (
             <button
               type="button"
               aria-label="Map selected scripture"
@@ -1407,22 +1062,21 @@ export default function StudyReader({
               <MapPinned size={19} aria-hidden="true" />
             </button>
           )}
-          <button
-            type="button"
-            aria-label="Annotate selected scripture"
-            data-tooltip="Annotate"
-            onClick={() => {
-              setSelection({ ...popup.selection, focusOnOpen: true })
-              setAnnotationDraft((current) => current + 1)
-              setActiveTab('annotations')
-              setNotesOpen(true)
-              setMobileView('notes')
-              closeSelection()
-            }}
-          >
-            <Highlighter size={19} aria-hidden="true" />
-          </button>
-          {!offline && (
+
+          {!sparse && (
+            <button
+              type="button"
+              aria-label="Annotate selected scripture"
+              data-tooltip="Annotate"
+              onClick={() => {
+                startAnnotation(popup.selection)
+                closeSelection()
+              }}
+            >
+              <Highlighter size={19} aria-hidden="true" />
+            </button>
+          )}
+          {hasWords && (
             <button
               type="button"
               aria-label="Strong’s for selected scripture"
@@ -1435,7 +1089,8 @@ export default function StudyReader({
               <Languages size={19} aria-hidden="true" />
             </button>
           )}
-          {!offline && (
+
+          {!sparse && hasWords && (
             <button
               type="button"
               aria-label="Interlinear for selected scripture"
@@ -1452,34 +1107,39 @@ export default function StudyReader({
               <BookOpen size={19} aria-hidden="true" />
             </button>
           )}
-          <button
-            type="button"
-            aria-label="Ask a question about selected scripture"
-            data-tooltip="Q&A"
-            onClick={() => {
-              setQuestionDraft(popup.passage)
-              openQuestion('', popup.selection.chapter)
-              closeSelection()
-            }}
-          >
-            <MessageCircleQuestion size={19} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label="Sermon notes for selected scripture"
-            data-tooltip="Sermon notes"
-            disabled={!ready}
-            onClick={() => {
-              setSermonPassage(popup.passage)
-              setActiveTab('sermons')
-              setNotesOpen(true)
-              setMobileView('notes')
-              if (!selectedSermon) void addSermon()
-              closeSelection()
-            }}
-          >
-            <NotebookPen size={19} aria-hidden="true" />
-          </button>
+
+          {!sparse && (
+            <>
+              <button
+                type="button"
+                aria-label="Ask a question about selected scripture"
+                data-tooltip="Ask a question"
+                onClick={() => {
+                  setQuestionDraft(popup.selection)
+                  openNotebook(popup.selection.chapter, 'question')
+                  closeSelection()
+                }}
+              >
+                <MessageCircleQuestion size={19} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="Sermon notes for selected scripture"
+                data-tooltip="Sermon notes"
+                disabled={!ready}
+                onClick={() => {
+                  setSermonPassage(popup.passage)
+                  setActiveTab('sermons')
+                  setNotesOpen(true)
+                  setMobileView('notes')
+                  if (!selectedSermon) void addSermon()
+                  closeSelection()
+                }}
+              >
+                <NotebookPen size={19} aria-hidden="true" />
+              </button>
+            </>
+          )}
           <button
             type="button"
             aria-label={
@@ -1494,6 +1154,23 @@ export default function StudyReader({
           >
             <Check size={19} aria-hidden="true" />
           </button>
+          {!sparse && (
+            <>
+              <button
+                type="button"
+                aria-label="Save selected scripture for later"
+                data-tooltip="Save for later"
+                disabled={!ready}
+                onClick={() => {
+                  setSaveTarget(popupTarget)
+                  closeSelection()
+                }}
+              >
+                <Bookmark size={18} />
+              </button>
+              <QueueButton compact target={popupTarget} />
+            </>
+          )}
         </SelectionActions>
       )}
       <article
@@ -1504,6 +1181,7 @@ export default function StudyReader({
       >
         <div className="study-reader-header" ref={stickyHeader}>
           <div className="study-reader-toolbar">
+            {!hasStudyRow && chapterButton}
             <div className="study-reader-fields">
               <TranslationPicker
                 value={c.translation}
@@ -1511,14 +1189,14 @@ export default function StudyReader({
                 esvEnabled={c.esvEnabled}
               />
               <label className="study-chapter-search">
-                Search chapter
                 <span className="study-chapter-search__input">
                   <Search size={15} aria-hidden="true" />
                   <input
                     ref={searchInput}
                     type="search"
                     aria-label="Search chapter"
-                    placeholder="Match a word…"
+                    placeholder="Find in chapter…"
+                    title="Find a word in this chapter"
                     value={chapterSearch}
                     onChange={(e) => setChapterSearch(e.target.value)}
                     onKeyDown={(e) => {
@@ -1539,28 +1217,78 @@ export default function StudyReader({
                   )}
                 </span>
               </label>
-              {!offline && (
-                <label
+              {hasWords && (
+                <button
+                  type="button"
                   className="strong-toggle"
+                  aria-label={c.translation === 'kjv' ? 'Strong’s word study' : 'Word study'}
+                  aria-pressed={wordStudy}
                   onMouseDown={(event) => {
                     if (popup) event.preventDefault()
                   }}
+                  onClick={() => {
+                    if (popup)
+                      studyWords(popup.selection.chapter, popup.word, popup.selection.verse)
+                    if (
+                      !wordStudy &&
+                      local &&
+                      !offline &&
+                      !downloaded?.includes('words') &&
+                      (c.translation === 'kjv' || c.translation === 'bsb')
+                    )
+                      loadOnlineTools()
+                    setWordStudy(!wordStudy)
+                  }}
                 >
-                  <input
-                    type="checkbox"
-                    aria-label={c.translation === 'kjv' ? 'Strong’s word study' : 'Word study'}
-                    checked={wordStudy}
-                    onChange={(e) => {
-                      if (popup)
-                        studyWords(popup.selection.chapter, popup.word, popup.selection.verse)
-                      setWordStudy(e.target.checked)
-                    }}
-                  />
-                  <Languages size={16} aria-hidden="true" /> Word study
-                </label>
+                  {wordStudy ? (
+                    <Check size={16} aria-hidden="true" />
+                  ) : (
+                    <Languages size={16} aria-hidden="true" />
+                  )}
+                  <span>Word study</span>
+                </button>
               )}
+              {history && history.verse > 1 && !continuous && !searchQuery && (
+                <small
+                  className="reading-remaining"
+                  title="Estimated time to the end of this chapter"
+                >
+                  {readingTime(c, p.readingPace, history.verse)} left
+                </small>
+              )}
+              <ParallelPicker
+                primary={c.translation}
+                value={parallel}
+                options={bundles}
+                onChange={(value) => {
+                  if (!value) changeParallel(readerRef.current, 'close', () => setParallel(''))
+                  else setParallel(value)
+                }}
+              />
+              <button
+                type="button"
+                className="saved-trigger"
+                title="Bookmarks and reading queue"
+                aria-label="Bookmarks and reading queue"
+                onClick={() => {
+                  const { book, chapter, verse, end } = focus.current
+                  const start =
+                    p.mode === 'passage' ? currentSection[0] : (verse ?? latestVerse.current)
+                  const last = p.mode === 'passage' ? currentSection.at(-1) : end
+                  setSaveTarget({
+                    book,
+                    chapter,
+                    translation: c.translation,
+                    verse: start,
+                    endVerse: last && last > start ? last : undefined,
+                  })
+                }}
+              >
+                <Bookmark size={17} />
+              </button>
             </div>
           </div>
+          {queued && <QueuedPassage chapter={c} />}
           {searchQuery && (
             <p className="study-chapter-search__status" role="status">
               {searchResults.matches
@@ -1597,10 +1325,36 @@ export default function StudyReader({
           </p>
         )}
         <div className="bible-reading__content">
+          {planChapter && (
+            <div className="reading-plan-bar">
+              <Link href={planOverview}>Chronological Bible</Link>
+              <span>
+                {planChapter.era} · {planIndex + 1} of {chronological.length.toLocaleString()}
+              </span>
+              <Link
+                href={passageUrl(c.selectedBook.id, c.chapter, c.translation)}
+                aria-label="Leave chronological order"
+              >
+                <X size={16} />
+              </Link>
+            </div>
+          )}
           <header className="bible-reading__header">
-            <p className="tag">
-              {c.selectedBook.testament} · {c.translation.toUpperCase()}
-            </p>
+            <div className="chapter-edition">
+              <p className="tag">
+                {c.selectedBook.testament} · {c.translation.toUpperCase()}
+              </p>
+              {hasWords && (
+                <button
+                  type="button"
+                  aria-pressed={showGuide}
+                  onClick={() => setGuideEnabled(!showGuide)}
+                >
+                  <Languages size={16} aria-hidden />
+                  {c.selectedBook.testament === 'Old Testament' ? 'Hebrew' : 'Greek'} guide
+                </button>
+              )}
+            </div>
             <h2
               id="chapter-title"
               ref={headingRef}
@@ -1611,40 +1365,51 @@ export default function StudyReader({
             </h2>
             <p>
               Chapter {c.chapter} of {c.selectedBook.chapterCount} · {c.verses.length} verses
+              <span title={p.readingPace + ' words per minute'}>
+                {' '}
+                · About {readingTime(c, p.readingPace)} to read
+              </span>
             </p>
           </header>
-          {!offline && (
-            <details className="bible-study-atlas">
-              <summary>People, places & dictionary · {studyEntries.length} linked entries</summary>
-              <p>Selected study material for this chapter; coverage is not exhaustive.</p>
-              <ul>
-                {studyEntries.map((entry) => (
-                  <li key={entry.id}>
-                    <Link
-                      className="il"
-                      href={`/atlas/${entry.id}?passage=${encodeURIComponent(passageLabel(c.selectedBook.id, c.chapter, c.verse, c.endVerse))}&translation=${c.translation}`}
-                    >
-                      {entry.name} — {entry.qualifier}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              {!studyEntries.length && <p>No atlas entries are linked to this chapter yet.</p>}
-              <Link
-                className="il"
-                href={`/atlas?passage=${encodeURIComponent(passageLabel(c.selectedBook.id, c.chapter, c.verse, c.endVerse))}&translation=${c.translation}&scope=passage`}
-              >
-                Open study atlas for this passage
-              </Link>
-              {' · '}
-              <a
-                className="il"
-                href={`/atlas-3d/?ref=${encodeURIComponent(passageLabel(c.selectedBook.id, c.chapter, c.verse, c.endVerse))}&translation=${c.translation}`}
-              >
-                View passage on the 3D map
-              </a>
-            </details>
-          )}
+          <details
+            className="bible-study-atlas"
+            onToggle={(event) => {
+              if (event.currentTarget.open && needsAtlas) loadOnlineTools()
+            }}
+          >
+            <summary>
+              People, places & dictionary
+              {!needsAtlas && ` · ${formatNumber(studyEntries.length)} linked entries`}
+            </summary>
+            <p>Selected study material for this chapter; coverage is not exhaustive.</p>
+            <ul>
+              {studyEntries.map((entry) => (
+                <li key={entry.id}>
+                  <Link
+                    className="il"
+                    href={`/atlas/${entry.id}?passage=${encodeURIComponent(passageLabel(c.selectedBook.id, c.chapter, c.verse, c.endVerse))}&translation=${c.translation}`}
+                  >
+                    {entry.name} — {entry.qualifier}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {!studyEntries.length && <p>No atlas entries are linked to this chapter yet.</p>}
+            <Link
+              className="il"
+              href={`/atlas?passage=${encodeURIComponent(passageLabel(c.selectedBook.id, c.chapter, c.verse, c.endVerse))}&translation=${c.translation}&scope=passage`}
+            >
+              Open study atlas for this passage
+            </Link>
+            {' · '}
+            <a
+              className="il"
+              href={`/atlas-3d/?ref=${encodeURIComponent(passageLabel(c.selectedBook.id, c.chapter, c.verse, c.endVerse))}&translation=${c.translation}`}
+            >
+              View passage on the 3D map
+            </a>
+          </details>
+
           {p.mode === 'passage' && !searchQuery && (
             <div className="study-passage-nav">
               <button disabled={sectionIndex === 0} onClick={() => jumpSection(sectionIndex - 1)}>
@@ -1667,17 +1432,22 @@ export default function StudyReader({
             </div>
           )}
           <VerseText
+            {...numberActions(c)}
             chapter={c}
-            onAnalysis={(verse) => openAnalysis(c, verse)}
-            studyEntries={offline ? [] : studyEntries}
+            parallel={parallel}
+            readerRef={readerRef}
+            onAnalysis={hasReferences ? (verse) => openAnalysis(c, verse) : undefined}
+            studyEntries={hasAtlas ? studyEntries : []}
             onEntitySelect={openEntity}
             selectedEntity={activeTab === 'explainer' && notesOpen ? entitySelection : null}
+            showGuide={showGuide}
             wordStudy={wordStudy}
             onWordSelect={(word, verse) => studyWords(c, word, verse)}
             preferences={p}
+            tags={data.tags}
             annotations={chapterAnnotations(c)}
             questions={chapterQuestions(c)}
-            onQuestion={openQuestion}
+            onQuestion={(id) => openQuestion(id, c)}
             onSelect={(verse, annotation) => selectVerse(c, verse, annotation)}
             section={p.mode === 'passage' && !searchQuery ? currentSection : undefined}
             searchQuery={searchQuery}
@@ -1687,8 +1457,8 @@ export default function StudyReader({
               activeTab === 'interlinear' ? (verse) => openInterlinear(c, verse) : undefined
             }
           />
-          <div ref={endRef} className="study-end-marker" aria-hidden="true" />
-          {p.continuous && p.mode !== 'passage' && !searchQuery && (
+          <div className="study-end-marker" aria-hidden="true" />
+          {continuous && p.mode !== 'passage' && !searchQuery && (
             <>
               {extra.map((chapter) => (
                 <section
@@ -1709,10 +1479,16 @@ export default function StudyReader({
                       {passageLabel(chapter.selectedBook.id, chapter.chapter)}
                     </Link>
                   </h2>
+                  <p className="parallel-notice">
+                    About {readingTime(chapter, p.readingPace)} to read
+                  </p>
                   <VerseText
+                    {...numberActions(chapter)}
+                    parallel={parallel}
+                    readerRef={readerRef}
                     chapter={{ ...chapter, verse: -1 }}
-                    onAnalysis={(verse) => openAnalysis(chapter, verse)}
-                    studyEntries={offline ? [] : chapter.studyEntries}
+                    onAnalysis={hasReferences ? (verse) => openAnalysis(chapter, verse) : undefined}
+                    studyEntries={hasAtlas ? chapter.studyEntries : []}
                     onEntitySelect={openEntity}
                     selectedEntity={activeTab === 'explainer' && notesOpen ? entitySelection : null}
                     onThread={
@@ -1724,29 +1500,33 @@ export default function StudyReader({
                         ? (verse) => openInterlinear(chapter, verse)
                         : undefined
                     }
+                    showGuide={showGuide}
                     wordStudy={wordStudy}
                     onWordSelect={(word, verse) => studyWords(chapter, word, verse)}
                     preferences={p}
+                    tags={data.tags}
                     annotations={chapterAnnotations(chapter)}
                     questions={chapterQuestions(chapter)}
-                    onQuestion={openQuestion}
+                    onQuestion={(id) => openQuestion(id, chapter)}
                     onSelect={(verse, annotation) => selectVerse(chapter, verse, annotation)}
                   />
-                  <button
-                    onClick={() =>
-                      void recordReading(
-                        {
-                          book: chapter.selectedBook.id,
-                          chapter: chapter.chapter,
-                          translation: chapter.translation,
-                          verse: chapter.verseNumbers[0],
-                        },
-                        { completed: chapter.verseNumbers }
-                      )
-                    }
-                  >
-                    Mark {passageLabel(chapter.selectedBook.id, chapter.chapter)} read
-                  </button>
+                  {chapter !== footer && (
+                    <button
+                      onClick={() =>
+                        void recordReading(
+                          {
+                            book: chapter.selectedBook.id,
+                            chapter: chapter.chapter,
+                            translation: chapter.translation,
+                            verse: chapter.verseNumbers[0],
+                          },
+                          { completed: chapter.verseNumbers }
+                        )
+                      }
+                    >
+                      Mark {passageLabel(chapter.selectedBook.id, chapter.chapter)} read
+                    </button>
+                  )}
                 </section>
               ))}
               <div ref={loadRef} className="study-load-next">
@@ -1760,17 +1540,18 @@ export default function StudyReader({
             </>
           )}
           <nav className="bible-reading__pagination" aria-label="Chapter navigation">
-            {c.previous ? (
+            {previousChapter ? (
               <Link
                 href={
-                  c.previous.href + (activeTab === 'threads' ? `&threads=${threadDirection}` : '')
+                  previousChapter.href +
+                  (activeTab === 'threads' ? `&threads=${threadDirection}` : '')
                 }
-                aria-label={`Previous chapter: ${c.previous.label}`}
+                aria-label={`Previous chapter: ${previousChapter.label}`}
               >
                 <ArrowLeft size={16} />
                 <span>
                   <small>Previous chapter</small>
-                  {c.previous.label}
+                  {previousChapter.label}
                 </span>
               </Link>
             ) : (
@@ -1783,43 +1564,33 @@ export default function StudyReader({
               onClick={() =>
                 void recordReading(
                   {
-                    book: c.selectedBook.id,
-                    chapter: c.chapter,
-                    translation: c.translation,
-                    verse: latestVerse.current,
+                    book: footer.selectedBook.id,
+                    chapter: footer.chapter,
+                    translation: footer.translation,
+                    verse:
+                      footer === c
+                        ? latestVerse.current
+                        : (footerVisit?.verse ?? footer.verseNumbers[0]),
                   },
-                  { completed: c.verseNumbers }
+                  { completed: footer.verseNumbers }
                 )
               }
             >
               <Check size={16} aria-hidden="true" />
               {chapterRead ? 'Read' : 'Mark as read'}
             </button>
-            {c.next ? (
-              <Link
-                href={c.next.href + (activeTab === 'threads' ? `&threads=${threadDirection}` : '')}
-                aria-label={`Next chapter: ${c.next.label}`}
-                onClick={async (event) => {
-                  if (
-                    !ready ||
-                    error ||
-                    event.metaKey ||
-                    event.ctrlKey ||
-                    event.shiftKey ||
-                    event.altKey
-                  )
-                    return
-                  event.preventDefault()
-                  const href = event.currentTarget.getAttribute('href')!
-                  if (await markStudied(c, c.verseNumbers)) router.visit(href)
-                }}
-              >
-                <span>
-                  <small>Next chapter</small>
-                  {c.next.label}
-                </span>
-                <ArrowRight size={16} />
-              </Link>
+            {nextChapter ? (
+              <NextChapter
+                key={nextChapter.href}
+                chapter={footer}
+                label={nextChapter.label}
+                href={
+                  nextChapter.href + (activeTab === 'threads' ? `&threads=${threadDirection}` : '')
+                }
+                disabled={!ready || saving || !!error}
+              />
+            ) : planChapter ? (
+              <Link href={planOverview}>View plan</Link>
             ) : (
               <span />
             )}
@@ -1846,24 +1617,74 @@ export default function StudyReader({
         </div>
         {p.readingBar !== 'off' && <ReadingGuide preferences={p} readerRef={readerRef} />}
       </article>
-      {notesOpen && (
-        <div className="study-mobile-tabs">
-          <button aria-pressed={mobileView === 'bible'} onClick={() => setMobileView('bible')}>
-            Bible
-          </button>
-          <button aria-pressed={mobileView === 'notes'} onClick={() => setMobileView('notes')}>
-            Notes
-          </button>
-        </div>
-      )}
       <aside
         className="study-tools-pane"
         aria-label="Study pane"
+        onClickCapture={(event) => {
+          // Reveal a draft’s passage without navigating away from the unsaved editor.
+          if (
+            event.metaKey ||
+            event.ctrlKey ||
+            event.altKey ||
+            event.shiftKey ||
+            !(event.target instanceof Element)
+          )
+            return
+          const link = event.target.closest<HTMLAnchorElement>(
+            '.study-annotation a, .study-question-draft a, .sermon-insert a'
+          )
+          if (!link || link.pathname !== '/bible') return
+          const params = new URLSearchParams(link.search)
+          const verse = Number(params.get('verse'))
+          const target = [c, ...extra].find(
+            (chapter) =>
+              chapter.selectedBook.id === params.get('book') &&
+              chapter.chapter === Number(params.get('chapter'))
+          )
+          if (!target?.verseNumbers.includes(verse)) return
+          event.preventDefault()
+          event.stopPropagation()
+          setChapterSearch('')
+          if (p.mode === 'passage')
+            setSectionIndex(
+              Math.max(
+                0,
+                sections.findIndex((group) => group.includes(verse))
+              )
+            )
+          returnToVerse.current = undefined
+          setMobileView('bible')
+          requestAnimationFrame(() => {
+            const node = readerRef.current?.querySelector<HTMLElement>(
+              `[data-reading-book="${target.selectedBook.id}"][data-reading-chapter="${target.chapter}"][data-reading-verse="${verse}"]`
+            )
+            node?.querySelector('button')?.focus({ preventScroll: true })
+            node?.scrollIntoView({ block: node.querySelector('.word-guide') ? 'start' : 'center' })
+          })
+        }}
         data-collapsed={!notesOpen}
         hidden={visibleTabs.length === 0}
       >
         <div className="study-tools-header">
-          <div className="study-tools-tabs" role="tablist" aria-label="Study tools">
+          {hasStudyRow && chapterButton}
+          {hasStudyRow && notesOpen && (
+            <div className="study-mobile-tabs">
+              <button
+                type="button"
+                aria-pressed={viewingBible}
+                onClick={() => setMobileView('bible')}
+              >
+                Bible
+              </button>
+            </div>
+          )}
+          <div
+            className="study-tools-tabs"
+            id="study-tools-tabs"
+            inert={hasStudyRow && !notesOpen}
+            role="tablist"
+            aria-label="Study tools"
+          >
             {visibleTabs.map(({ id, label, icon: Icon }, index) => (
               <button
                 key={id}
@@ -1872,9 +1693,9 @@ export default function StudyReader({
                 id={`study-tool-${id}`}
                 aria-label={label}
                 data-tooltip={label}
-                aria-selected={activeTab === id}
+                aria-selected={!viewingBible && activeTab === id}
                 aria-controls={`study-tool-panel-${id}`}
-                tabIndex={activeTab === id ? 0 : -1}
+                tabIndex={(viewingBible ? index === 0 : activeTab === id) ? 0 : -1}
                 onClick={() => selectTool(id)}
                 onKeyDown={(event) => {
                   const direction = ['ArrowRight', 'ArrowDown'].includes(event.key)
@@ -1905,11 +1726,10 @@ export default function StudyReader({
             aria-label={notesOpen ? 'Collapse study pane' : 'Expand study pane'}
             data-tooltip={notesOpen ? 'Collapse study pane' : 'Expand study pane'}
             aria-expanded={notesOpen}
-            aria-controls="study-pane-content"
+            aria-controls={singlePane ? 'study-tools-tabs' : 'study-pane-content'}
             onClick={() => {
-              if (notesOpen) setTemporaryTab(null)
-              setNotesOpen(!notesOpen)
-              setMobileView(notesOpen ? 'bible' : 'notes')
+              if (notesOpen) closeTools()
+              else setNotesOpen(true)
             }}
           >
             {notesOpen ? (
@@ -1922,7 +1742,14 @@ export default function StudyReader({
             )}
           </button>
         </div>
-        <div id="study-pane-content" className="study-tools-content" hidden={!notesOpen}>
+        <div
+          id="study-pane-content"
+          ref={contentRef}
+          className="study-tools-content"
+          aria-hidden={!showingTools}
+          inert={!showingTools}
+          hidden={!renderTools}
+        >
           <section
             id="study-tool-panel-analysis"
             role="tabpanel"
@@ -1930,7 +1757,7 @@ export default function StudyReader({
             hidden={activeTab !== 'analysis'}
             tabIndex={0}
           >
-            {activeTab === 'analysis' && notesOpen && (
+            {activeTab === 'analysis' && renderTools && (
               <ReaderAnalysis
                 chapter={analysis.chapter}
                 start={analysis.start}
@@ -1956,7 +1783,7 @@ export default function StudyReader({
             hidden={activeTab !== 'interlinear'}
             tabIndex={0}
           >
-            {activeTab === 'interlinear' && notesOpen && (
+            {activeTab === 'interlinear' && renderTools && (
               <ReaderInterlinear
                 key={`${interlinearTarget.chapter.selectedBook.id}:${interlinearTarget.chapter.chapter}`}
                 chapter={interlinearTarget.chapter}
@@ -1972,8 +1799,19 @@ export default function StudyReader({
             hidden={activeTab !== 'resources'}
             tabIndex={0}
           >
-            {activeTab === 'resources' && notesOpen && (
-              <ReaderResources key={`${c.selectedBook.id}:${c.chapter}`} chapter={c} />
+            {activeTab === 'resources' && renderTools && (
+              <ReaderResources
+                onInterlinear={
+                  hasWords
+                    ? () => {
+                        setTemporaryTab('interlinear')
+                        openInterlinear(c, c.verse ?? c.verseNumbers[0])
+                      }
+                    : undefined
+                }
+                key={`${c.selectedBook.id}:${c.chapter}`}
+                chapter={c}
+              />
             )}
           </section>
           <section
@@ -1994,7 +1832,10 @@ export default function StudyReader({
               })
             }}
           >
-            <ReaderExplainer translation={c.translation} selection={entitySelection} />
+            <ReaderExplainer
+              selection={entitySelection}
+              onStudy={hasWords ? setWordSelection : undefined}
+            />
           </section>
           <section
             id="study-tool-panel-threads"
@@ -2003,7 +1844,7 @@ export default function StudyReader({
             hidden={activeTab !== 'threads'}
             tabIndex={0}
           >
-            {activeTab === 'threads' && notesOpen && (
+            {activeTab === 'threads' && renderTools && (
               <ReaderThreads
                 key={`${threadTarget.chapter.selectedBook.id}:${threadTarget.chapter.chapter}`}
                 chapter={threadTarget.chapter}
@@ -2098,89 +1939,79 @@ export default function StudyReader({
             hidden={activeTab !== 'qa'}
             tabIndex={0}
           >
-            <StudyQuestions
-              questions={data.questions.filter(
-                (q) => q.book === questionChapter.book && q.chapter === questionChapter.chapter
-              )}
-              chapterLabel={passageLabel(questionChapter.book, questionChapter.chapter)}
-              draft={questionDraft}
-              ready={ready}
-              activeId={questionId}
-              visible={activeTab === 'qa' && notesOpen && mobileView === 'notes'}
-              onActive={setQuestionId}
-              onCloseDraft={() => setQuestionDraft(null)}
+            <Notebook
+              chapter={{
+                book: notebookChapter.selectedBook.id,
+                chapter: notebookChapter.chapter,
+                translation: c.translation,
+              }}
+              draft={questionPassage}
+              selected={notebookSelection}
+              visible={activeTab === 'qa' && renderTools}
+              onSelect={(href) => {
+                setNotebookSelection(href)
+                setComposer(null)
+              }}
+              onCloseDraft={() => {
+                setQuestionDraft(null)
+                setComposer(null)
+              }}
+              reader={{
+                composer,
+                compose,
+                annotationText,
+                passage:
+                  composer === 'question'
+                    ? questionPassage
+                    : composer === 'annotation'
+                      ? selectedPassage(selection)
+                      : null,
+                editAnnotation: (annotation) => {
+                  const chapter = [c, ...extra].find(
+                    (item) =>
+                      item.selectedBook.id === annotation.book &&
+                      item.chapter === annotation.chapter &&
+                      item.translation === annotation.translation
+                  )
+                  if (!chapter) return false
+                  selectVerse(chapter, annotation.start, annotation)
+                  return true
+                },
+                editor: selection && (
+                  <StudyAnnotation
+                    key={`${annotationDraft}:${data.activeSet}`}
+                    data={data}
+                    book={selection.chapter.selectedBook.id}
+                    chapter={selection.chapter.chapter}
+                    translation={c.translation}
+                    numbers={selection.chapter.verseNumbers}
+                    verses={selection.chapter.verses}
+                    selected={selection.verse}
+                    selectedEnd={selection.endVerse}
+                    selectedQuote={selection.quote}
+                    queueVerse={selection.queueVerse}
+                    focusOnOpen={selection.focusOnOpen}
+                    onRangeChange={(verse, endVerse) =>
+                      setSelection({
+                        ...selection,
+                        verse,
+                        endVerse,
+                        quote: undefined,
+                        queueVerse: undefined,
+                      })
+                    }
+                    annotation={selection.annotation}
+                    draft={{ text: annotationText, onChange: setAnnotationText }}
+                    onClose={() => {
+                      closeSelection()
+                      setAnnotationText('')
+                      setSelection(null)
+                      setComposer(null)
+                    }}
+                  />
+                ),
+              }}
             />
-          </section>
-          <section
-            id="study-tool-panel-annotations"
-            role="tabpanel"
-            aria-labelledby="study-tool-annotations"
-            hidden={activeTab !== 'annotations'}
-            tabIndex={0}
-          >
-            <div className="study-panel-heading">
-              <h2>Annotations</h2>
-              <button
-                type="button"
-                className="study-primary"
-                disabled={!ready}
-                onClick={() => selectVerse(c, currentSection[0])}
-              >
-                Annotate passage
-              </button>
-            </div>
-            {selection ? (
-              <StudyAnnotation
-                key={`${annotationDraft}:${data.activeSet}`}
-                data={data}
-                book={selection.chapter.selectedBook.id}
-                chapter={selection.chapter.chapter}
-                translation={c.translation}
-                numbers={selection.chapter.verseNumbers}
-                verses={selection.chapter.verses}
-                selected={selection.verse}
-                selectedEnd={selection.endVerse}
-                selectedQuote={selection.quote}
-                focusOnOpen={selection.focusOnOpen}
-                onRangeChange={(verse, endVerse) =>
-                  setSelection({ ...selection, verse, endVerse, quote: undefined })
-                }
-                annotation={selection.annotation}
-                onClose={() => setSelection(null)}
-              />
-            ) : (
-              <>
-                <p className="study-status">
-                  {passageLabel(c.selectedBook.id, c.chapter)} · {data.activeSet}
-                </p>
-                <p className="study-empty">
-                  Tap a verse number in Bible, select text or choose Annotate passage to add a note.
-                </p>
-                <div className="study-note-list">
-                  {[c, ...extra].flatMap((chapter) =>
-                    chapterAnnotations(chapter).map((annotation) => (
-                      <article key={annotation.id}>
-                        <button
-                          type="button"
-                          onClick={() => selectVerse(chapter, annotation.start, annotation)}
-                        >
-                          {passageLabel(
-                            annotation.book,
-                            annotation.chapter,
-                            annotation.start,
-                            annotation.end
-                          )}
-                        </button>
-                        {annotation.note && <p className="study-note-text">{annotation.note}</p>}
-                        {annotation.tags.length > 0 && (
-                          <p className="study-status">{annotation.tags.join(' · ')}</p>
-                        )}
-                      </article>
-                    ))
-                  )}
-                </div>
-              </>
-            )}
           </section>
         </div>
       </aside>

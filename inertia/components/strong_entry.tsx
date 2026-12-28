@@ -1,3 +1,4 @@
+import { formatNumber } from '../../shared/format_number.js'
 import { Fragment } from 'react'
 import { Link } from '@adonisjs/inertia/react'
 import type { StrongSummary } from '../../shared/strongs.js'
@@ -164,7 +165,7 @@ export default function StrongEntryDetails({
       )}
       <p className="strong-muted">
         {entry.verseCount
-          ? `${entry.verseCount.toLocaleString()} tagged KJV verses`
+          ? `${formatNumber(entry.verseCount)} tagged KJV verses`
           : 'No matches in our KJV tagging'}
         {' · '}meanings depend on context.
       </p>

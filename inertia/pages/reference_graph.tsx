@@ -1,3 +1,4 @@
+import { formatNumber } from '../../shared/format_number.js'
 import { useOriginParams } from '~/hooks/use_reading_origin'
 import { useEffect, useMemo, useState } from 'react'
 import { router } from '@inertiajs/react'
@@ -127,10 +128,10 @@ export default function ReferenceGraph({
             </h2>
             <p className="names-meta">
               {source
-                ? `${total.toLocaleString('en-US')} verse references · ${description} · ${threshold}`
+                ? `${formatNumber(total)} verse references · ${description} · ${threshold}`
                 : book
                   ? `References · ${description} · ${threshold} · ${book.name}${selectedChapter ? ` ${selectedChapter}` : ''}`
-                  : `${totalConnections.toLocaleString('en-US')} cross-references · 66 books · KJV`}
+                  : `${formatNumber(totalConnections)} cross-references · 66 books · KJV`}
             </p>
           </div>
           {(book || error) && (
@@ -262,7 +263,7 @@ export default function ReferenceGraph({
           </header>
           <div>
             <h3>
-              Connected passages <span className="names-meta">({total})</span>
+              Connected passages <span className="names-meta">({formatNumber(total)})</span>
             </h3>
             <p className="names-meta">Select a passage to read it, or follow its connections.</p>
             <div className="reference-graph-detail__passages">
@@ -284,8 +285,11 @@ export default function ReferenceGraph({
                       </div>
                     )}
                     <p className="names-meta">
-                      {passage.testament} · {passage.direction} · {passage.votes} votes
-                      {passage.verseCount > 1 ? ` · ${passage.verseCount} verses` : ''}
+                      {passage.testament} · {passage.direction} · {formatNumber(passage.votes)}{' '}
+                      votes
+                      {passage.verseCount > 1
+                        ? ` · ${formatNumber(passage.verseCount)} verses`
+                        : ''}
                     </p>
                   </div>
                   <Link
@@ -318,7 +322,7 @@ export default function ReferenceGraph({
                   <span />
                 )}
                 <span className="names-meta">
-                  Page {page} of {totalPages}
+                  Page {formatNumber(page)} of {formatNumber(totalPages)}
                 </span>
                 {page < totalPages ? (
                   <Link

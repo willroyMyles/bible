@@ -1,45 +1,46 @@
-import OfflineDownload from '~/components/offline_download'
-import ReaderPanelSettings from '~/components/reader_panel_settings'
+import { useOffline } from '~/hooks/use_offline'
+import { ReadingPreferences } from '~/components/reader_settings_button'
 import Page from '~/components/page'
 import { type ReactNode } from 'react'
-import NavLink, { type NavItem } from '~/components/nav_link'
+import { usePage } from '@inertiajs/react'
+import { Link } from '@adonisjs/inertia/react'
 
-/**
- * The pages of the settings area, listed in the sidebar. Register a route
- * for each page and add it here, for example:
- *
- * `{ label: 'Profile', route: 'settings.profile', icon: User }`
- */
-const items: NavItem[] = [
-  { label: 'Account', route: 'settings.account' },
-  { label: 'Devotional sources', route: 'settings.index' },
-]
-
-/**
- * Renders the settings heading, a sidebar of links and a card holding the
- * current page. Nest it under the app layout from each settings page:
- *
- * `Profile.layout = [AppLayout, SettingsLayout]`
- */
 export default function SettingsLayout({ children }: { children: ReactNode }) {
+  const offline = useOffline()
+  const { url } = usePage()
+  const current = new URL(url, 'https://bible.local')
+  const reading =
+    current.pathname === '/settings' && current.searchParams.get('tab') !== 'devotionals'
   return (
     <Page
       title="Settings"
-      description="Manage your account, library sources and display preferences."
+      description="Manage reading preferences, your account and library sources."
     >
       <div className="sidebar-layout">
         <nav className="sidebar-layout__nav" aria-label="Settings">
-          {items.map(({ label, route, icon: Icon }) => (
-            <NavLink key={label} route={route} exact className="sidebar-layout__item">
-              {Icon && <Icon size={16} />}
+          {[
+            ['Reading & appearance', '/settings'],
+            ['Devotional sources', '/settings?tab=devotionals'],
+            ['Downloads', '/downloads'],
+            ['Study backup', '/study-notes?tab=backup'],
+            ...(!offline ? [['Account & backup', '/settings/account']] : []),
+          ].map(([label, href]) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={
+                (reading ? href === '/settings' : current.pathname + current.search === href)
+                  ? 'page'
+                  : undefined
+              }
+              className="sidebar-layout__item"
+            >
               {label}
-            </NavLink>
+            </Link>
           ))}
         </nav>
         <div className="sidebar-layout__content panel">
-          <OfflineDownload />
-          <ReaderPanelSettings />
-          {children}
+          {reading ? <ReadingPreferences /> : children}
         </div>
       </div>
     </Page>

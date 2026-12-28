@@ -1,3 +1,5 @@
+import { shorten, searchText } from '../../shared/devotionals.js'
+export { shorten, searchText } from '../../shared/devotionals.js'
 import { Parser } from 'htmlparser2'
 import type { DevotionalTerm } from '../../shared/devotionals.js'
 
@@ -51,18 +53,6 @@ export function safeSourceUrl(value: unknown): string | null {
   } catch {
     return null
   }
-}
-
-export function shorten(text: string, length: number) {
-  const flat = text.replace(/\s+/g, ' ').trim()
-  if (flat.length <= length) return flat
-  const cut = flat.slice(0, length - 1)
-  const wordEnd = cut.lastIndexOf(' ')
-  return `${cut.slice(0, wordEnd > length * 0.6 ? wordEnd : undefined).trimEnd()}…`
-}
-
-export function searchText(value: string) {
-  return value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
 }
 
 function date(value: unknown, label: string) {

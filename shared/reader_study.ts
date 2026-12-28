@@ -1,3 +1,4 @@
+import { validChains, type LinkChain } from './study_links.js'
 import { bookCatalog } from './bible_catalog.js'
 import { thiagobodrukTranslations } from './thiagobodruk_translations.js'
 
@@ -52,12 +53,11 @@ export const readerThemes = [
 export const readerPanelTabs = [
   { id: 'analysis', label: 'Analysis' },
   { id: 'explainer', label: 'Explainer' },
-  { id: 'threads', label: 'Threads' },
+  { id: 'threads', label: 'Cross-references' },
   { id: 'interlinear', label: 'Interlinear' },
   { id: 'resources', label: 'Online resources' },
   { id: 'sermons', label: 'Sermon notes' },
-  { id: 'qa', label: 'Q&A' },
-  { id: 'annotations', label: 'Annotations' },
+  { id: 'qa', label: 'Notebook' },
 ] as const
 export type ReaderPanelTab = (typeof readerPanelTabs)[number]['id']
 export type ReaderPreferences = {
@@ -76,10 +76,19 @@ export type ReaderPreferences = {
   barLines: number
   barOpacity: number
   barColor: string
+  readingPace: number
+  autoMarkVerses: boolean
   autoMark: boolean
   continuous: boolean
   hiddenTabs: ReaderPanelTab[]
 }
+export function readingDuration(words: number, pace: number) {
+  const minutes = Math.max(1, Math.ceil(words / pace))
+  if (minutes < 60) return minutes + ' min'
+  return Math.floor(minutes / 60) + ' hr' + (minutes % 60 ? ' ' + (minutes % 60) + ' min' : '')
+}
+
+export const readingPaces = [100, 150, 200, 250, 300]
 export const defaultPreferences: ReaderPreferences = {
   mode: 'verse',
   numbers: 'superscript',
@@ -96,6 +105,8 @@ export const defaultPreferences: ReaderPreferences = {
   barLines: 2,
   barOpacity: 0.2,
   barColor: '#e6b84a',
+  readingPace: 200,
+  autoMarkVerses: false,
   autoMark: false,
   continuous: false,
   hiddenTabs: [],
@@ -137,9 +148,12 @@ export type QuestionPassage = {
   quote: string
 }
 export type SelectedPassage = QuestionPassage & { numbers: number[] }
-export type StudyQuestion = QuestionPassage & {
+export type NotebookSource = { title: string; href: string }
+export type StudyQuestion = (QuestionPassage | { source: NotebookSource }) & {
   id: string
   question: string
+  tags?: string[]
+  color?: Highlight | ''
   answers: StudyAnswer[]
   updatedAt: string
 }
@@ -151,21 +165,49 @@ export type ReadingVisit = {
   endVerse?: number
   completed: number[]
   studyProgress?: boolean
+  // Explicit clears and subsequent re-marks, independent of the last reading position.
+  markChanges?: Record<number, { read: boolean; at: string }>
+  // A manual entry has no in-app reading position until the chapter is opened.
+  progressOnly?: boolean
   updatedAt: string
 }
-export type NotebookPage = {
+export type ReadingTarget = Pick<ReadingVisit, 'book' | 'chapter' | 'translation' | 'endVerse'> & {
+  verse?: number
+}
+export type ReadingItem = ReadingTarget & {
+  kind: 'bookmark' | 'queue'
+  id: string
+  label: string
+  order: number
+  updatedAt: string
+}
+
+export const readingId = (kind: ReadingItem['kind'], target: ReadingTarget) =>
+  [
+    kind,
+    target.translation,
+    target.book,
+    target.chapter,
+    target.verse ?? 0,
+    target.endVerse ?? 0,
+  ].join(':')
+
+export type NotebookNote = {
+  quote?: string
   id: string
   title: string
   text: string
   tags: string[]
   color: Highlight | ''
-  source: { title: string; href: string }
+  source: NotebookSource
   updatedAt: string
 }
 
 export type StudyData = {
   schema: 1
-  notebook: NotebookPage[]
+  deletedPages?: { id: string; updatedAt: string }[]
+  chains: LinkChain[]
+  notebook: NotebookNote[]
   preferences: ReaderPreferences
   sets: string[]
   activeSet: string
@@ -173,10 +215,12 @@ export type StudyData = {
   annotations: Annotation[]
   questions: StudyQuestion[]
   sermons: Sermon[]
+  readingItems: ReadingItem[]
   history: ReadingVisit[]
 }
 export const emptyStudy = (): StudyData => ({
   schema: 1,
+  chains: [],
   notebook: [],
   preferences: { ...defaultPreferences },
   sets: ['Study', 'Church', 'Home Group', 'Personal'],
@@ -185,6 +229,7 @@ export const emptyStudy = (): StudyData => ({
   annotations: [],
   questions: [],
   sermons: [],
+  readingItems: [],
   history: [],
 })
 export const isTranslation = (value: unknown): value is Translation =>
@@ -200,8 +245,46 @@ export const passageUrl = (
 export const passageLabel = (book: string, chapter: number, start?: number, end?: number) =>
   `${bookCatalog.find((b) => b.id === book)?.name ?? book} ${chapter}${start ? `:${start}${end && end !== start ? `–${end}` : ''}` : ''}`
 
+export function changeStudyTag(
+  data: StudyData,
+  oldName: string,
+  newName: string | null,
+  updatedAt: string
+): StudyData {
+  const existing = data.tags.find(
+    (tag) => tag.name !== oldName && tag.name.toLowerCase() === newName?.toLowerCase()
+  )
+  const name = existing?.name ?? newName
+  function update<T extends { tags?: string[] }>(item: T): T {
+    if (!item.tags?.includes(oldName)) return item
+    const tags = item.tags.flatMap((tag) => (tag !== oldName ? [tag] : name ? [name] : []))
+    return { ...item, tags: [...new Set(tags)], ...('updatedAt' in item && { updatedAt }) }
+  }
+  return {
+    ...data,
+    tags: data.tags.flatMap((tag) =>
+      tag.name !== oldName ? [tag] : name && !existing ? [{ ...tag, name }] : []
+    ),
+    annotations: data.annotations.map(update),
+    questions: data.questions.map(update),
+    chains: data.chains.map((chain) => {
+      const links = chain.links.map(update)
+      return links.some((link, i) => link !== chain.links[i])
+        ? { ...update(chain), links, updatedAt }
+        : update(chain)
+    }),
+  }
+}
+
 /** Reject the entire import before writing; never partially replace personal data. */
-export function parseStudyBackup(value: unknown): StudyData {
+export const studyLimits = { sets: 100, tags: 1000, perNote: 100, html: 1000000 }
+// Legacy local workspaces may exceed the creation limit. Keep them readable
+// while the owner exports or combines sets, without permitting further growth.
+export function parseStudyBackup(
+  value: unknown,
+  maxSets = studyLimits.sets,
+  validateOnly = false
+): StudyData {
   const fail = () => {
     throw new Error('This is not a valid Bible study backup (schema 1). Nothing was imported.')
   }
@@ -215,12 +298,21 @@ export function parseStudyBackup(value: unknown): StudyData {
   const date = (v: unknown) => str(v, 40) && Number.isFinite(Date.parse(v))
   const list = (v: unknown, max: number): v is unknown[] => Array.isArray(v) && v.length <= max
   if (!obj(value) || value.schema !== 1 || !obj(value.preferences)) return fail()
-  const p: Record<string, unknown> = { hiddenTabs: [], ...value.preferences }
+  const p: Record<string, unknown> = {
+    hiddenTabs: [],
+    readingPace: defaultPreferences.readingPace,
+    autoMarkVerses: defaultPreferences.autoMarkVerses,
+    ...value.preferences,
+  }
   if (
-    !list(p.hiddenTabs, readerPanelTabs.length) ||
-    !p.hiddenTabs.every((id) => readerPanelTabs.some((tab) => tab.id === id))
+    !list(p.hiddenTabs, readerPanelTabs.length + 1) ||
+    !p.hiddenTabs.every(
+      (id) => id === 'annotations' || readerPanelTabs.some((tab) => tab.id === id)
+    )
   )
     return fail()
+  // Older readers had a separate Annotations tab. Notebook now hosts both tools.
+  p.hiddenTabs = p.hiddenTabs.filter((id) => id !== 'annotations')
   for (const [key, options] of Object.entries({
     mode: ['verse', 'fluid', 'passage'],
     numbers: ['superscript', 'margin', 'hidden'],
@@ -232,6 +324,8 @@ export function parseStudyBackup(value: unknown): StudyData {
     if (!options.includes(String(p[key]))) return fail()
   }
   if (
+    typeof p.readingPace !== 'number' ||
+    !readingPaces.includes(p.readingPace) ||
     !num(p.fontSize, 14, 42) ||
     !num(p.lineHeight, 1, 2.5) ||
     !num(p.letterSpacing, 0, 0.2) ||
@@ -240,12 +334,13 @@ export function parseStudyBackup(value: unknown): StudyData {
     !num(p.barOpacity, 0.05, 0.8) ||
     !color(p.barColor) ||
     ![p.background, p.text].every((c) => c === '' || color(c)) ||
+    typeof p.autoMarkVerses !== 'boolean' ||
     typeof p.autoMark !== 'boolean' ||
     typeof p.continuous !== 'boolean'
   )
     return fail()
   if (
-    !list(value.sets, 100) ||
+    !list(value.sets, maxSets) ||
     !value.sets.length ||
     !value.sets.every((s) => str(s, 60) && s.trim() === s && s.length > 0) ||
     new Set(value.sets).size !== value.sets.length ||
@@ -253,7 +348,7 @@ export function parseStudyBackup(value: unknown): StudyData {
   )
     return fail()
   if (
-    !list(value.tags, 1000) ||
+    !list(value.tags, studyLimits.tags) ||
     !value.tags.every(
       (t) => obj(t) && str(t.name, 60) && t.name.trim().length > 0 && color(t.color)
     )
@@ -263,29 +358,62 @@ export function parseStudyBackup(value: unknown): StudyData {
     const b = bookCatalog.find((book) => book.id === v.book)
     return b && integer(v.chapter, 1, b.chapters) && isTranslation(v.translation)
   }
+  const readingItems = value.readingItems === undefined ? [] : value.readingItems
+  if (
+    !list(readingItems, 50000) ||
+    !readingItems.every(
+      (item) =>
+        obj(item) &&
+        validPassage(item) &&
+        (item.kind === 'bookmark' || item.kind === 'queue') &&
+        (item.verse === undefined || integer(item.verse, 1, 200)) &&
+        (item.endVerse === undefined || integer(item.endVerse, Number(item.verse) + 1, 200)) &&
+        item.id === readingId(item.kind, item as ReadingItem) &&
+        str(item.label, 100) &&
+        integer(item.order, 0, Number.MAX_SAFE_INTEGER) &&
+        date(item.updatedAt)
+    ) ||
+    new Set(readingItems.map((item) => (item as ReadingItem).id)).size !== readingItems.length
+  )
+    return fail()
   // Older schema-1 backups remain compatible with the global notebook.
+  const deleted = value.deletedPages ?? []
+  if (
+    !list(deleted, 50000) ||
+    !deleted.every((record) => obj(record) && str(record.id, 100) && date(record.updatedAt))
+  )
+    return fail()
+  const validSource = (source: unknown) =>
+    obj(source) &&
+    str(source.title, 300) &&
+    str(source.href, 2000) &&
+    /^\/(?!\/)[^\s\\]*$/.test(source.href)
+  const chains = value.chains === undefined ? [] : value.chains
   const notebook = value.notebook === undefined ? [] : value.notebook
   if (
     !list(notebook, 50000) ||
     !notebook.every(
-      (page) =>
-        obj(page) &&
-        str(page.id, 100) &&
-        page.id &&
-        str(page.title, 300) &&
-        str(page.text, 100000) &&
-        (page.color === '' || Object.hasOwn(highlightColors, String(page.color))) &&
-        list(page.tags, 100) &&
-        page.tags.every((tag) => str(tag, 60) && tag.trim().length > 0) &&
-        obj(page.source) &&
-        str(page.source.title, 300) &&
-        str(page.source.href, 2000) &&
-        /^\/(?!\/)[^\s\\]*$/.test(page.source.href) &&
-        date(page.updatedAt)
+      (note) =>
+        obj(note) &&
+        str(note.id, 100) &&
+        note.id &&
+        str(note.title, 300) &&
+        str(note.text, 100000) &&
+        (note.quote === undefined || str(note.quote, 100000)) &&
+        (note.color === '' || Object.hasOwn(highlightColors, String(note.color))) &&
+        list(note.tags, studyLimits.perNote) &&
+        note.tags.every((tag) => str(tag, 60) && tag.trim().length > 0) &&
+        validSource(note.source) &&
+        date(note.updatedAt)
     ) ||
-    new Set(notebook.map((page) => (page as NotebookPage).id)).size !== notebook.length
+    new Set(notebook.map((note) => (note as NotebookNote).id)).size !== notebook.length
   )
     return fail()
+  const tagNames = new Set((value.tags as StudyData['tags']).map((tag) => tag.name))
+  const validTags = (tags: unknown) =>
+    list(tags, studyLimits.perNote) &&
+    tags.every((tag) => typeof tag === 'string' && tagNames.has(tag))
+  if (!validChains(chains, validTags)) return fail()
   // Schema-1 notebooks created before Q&A have no questions collection.
   const questions = value.questions === undefined ? [] : value.questions
   if (
@@ -295,10 +423,16 @@ export function parseStudyBackup(value: unknown): StudyData {
         obj(q) &&
         str(q.id, 100) &&
         q.id &&
-        validPassage(q) &&
-        integer(q.start, 1, 200) &&
-        integer(q.end, Number(q.start), 200) &&
-        str(q.quote, 100000) &&
+        ('book' in q
+          ? validPassage(q) &&
+            integer(q.start, 1, 200) &&
+            integer(q.end, Number(q.start), 200) &&
+            str(q.quote, 100000)
+          : validSource(q.source)) &&
+        (q.color === undefined ||
+          q.color === '' ||
+          (typeof q.color === 'string' && Object.hasOwn(highlightColors, q.color))) &&
+        (q.tags === undefined || validTags(q.tags)) &&
         str(q.question, 100000) &&
         q.question.trim().length > 0 &&
         date(q.updatedAt) &&
@@ -333,8 +467,7 @@ export function parseStudyBackup(value: unknown): StudyData {
         str(a.note, 100000) &&
         str(a.quote, 100000) &&
         date(a.updatedAt) &&
-        list(a.tags, 100) &&
-        a.tags.every((t) => (value.tags as { name: string }[]).some((tag) => tag.name === t))
+        validTags(a.tags)
     )
   )
     return fail()
@@ -349,13 +482,16 @@ export function parseStudyBackup(value: unknown): StudyData {
         str(s.speaker, 200) &&
         str(s.date, 10) &&
         (s.date === '' || /^\d{4}-\d{2}-\d{2}$/.test(s.date)) &&
-        str(s.html, 1000000) &&
+        str(s.html, studyLimits.html) &&
         date(s.updatedAt)
     )
   )
     return fail()
   if (
-    !list(value.history, 11000) ||
+    !list(
+      value.history,
+      translations.length * bookCatalog.reduce((sum, b) => sum + b.chapters, 0)
+    ) ||
     !value.history.every(
       (h) =>
         obj(h) &&
@@ -363,7 +499,18 @@ export function parseStudyBackup(value: unknown): StudyData {
         integer(h.verse, 1, 200) &&
         (h.endVerse === undefined || integer(h.endVerse, Number(h.verse), 200)) &&
         date(h.updatedAt) &&
+        (h.progressOnly === undefined || typeof h.progressOnly === 'boolean') &&
         (h.studyProgress === undefined || typeof h.studyProgress === 'boolean') &&
+        (h.markChanges === undefined ||
+          (obj(h.markChanges) &&
+            Object.entries(h.markChanges).every(
+              ([key, v]) =>
+                String(Number(key)) === key &&
+                integer(Number(key), 1, 200) &&
+                obj(v) &&
+                typeof v.read === 'boolean' &&
+                date(v.at)
+            ))) &&
         list(h.completed, 200) &&
         h.completed.every((n) => integer(n, 1, 200))
     )
@@ -377,14 +524,72 @@ export function parseStudyBackup(value: unknown): StudyData {
     value.tags.length
   )
     return fail()
+  if (validateOnly) return value as StudyData
   // JSON roundtrip strips prototypes; the explicit preference keys prevent style injection.
-  const data = JSON.parse(JSON.stringify(value)) as StudyData
-  data.notebook = JSON.parse(JSON.stringify(notebook)) as NotebookPage[]
-  data.questions = JSON.parse(JSON.stringify(questions)) as StudyQuestion[]
+  const data = JSON.parse(
+    JSON.stringify({ ...value, readingItems, notebook, questions, chains })
+  ) as StudyData
   data.preferences = Object.fromEntries(
     Object.keys(defaultPreferences).map((key) => [key, p[key]])
   ) as ReaderPreferences
   return data
+}
+
+// Store exceptions only. The common case of marking a chapter read still
+// has the same backup footprint as earlier schema-1 releases.
+export function progressChanges(
+  existing: ReadingVisit | undefined,
+  verses: number[],
+  read: boolean,
+  at: string
+) {
+  if (!existing?.markChanges && read) return {}
+  const changes = { ...existing?.markChanges }
+  for (const verse of verses) {
+    if (!read || changes[verse]?.read === false) changes[verse] = { read, at }
+  }
+  return Object.keys(changes).length ? { markChanges: changes } : {}
+}
+export type ReadVerse = Pick<ReadingVisit, 'book' | 'chapter' | 'verse'>
+
+/** Add a batch of verse marks without changing existing reading positions or visit times. */
+export function withOutsideReading(
+  data: StudyData,
+  translation: Translation,
+  verses: ReadVerse[],
+  updatedAt: string
+): StudyData {
+  const additions = new Map<string, ReadingVisit>()
+  for (const { book, chapter, verse } of verses) {
+    const key = `${book}:${chapter}`
+    const entry = additions.get(key)
+    if (entry) {
+      if (!entry.completed.includes(verse)) entry.completed.push(verse)
+      continue
+    }
+    additions.set(key, {
+      book,
+      chapter,
+      translation,
+      verse,
+      completed: [verse],
+      progressOnly: true,
+      updatedAt,
+    })
+  }
+  const history = data.history.map((visit) => {
+    if (visit.translation !== translation) return visit
+    const key = `${visit.book}:${visit.chapter}`
+    const entry = additions.get(key)
+    if (!entry) return visit
+    additions.delete(key)
+    return {
+      ...visit,
+      ...progressChanges(visit, entry.completed, true, updatedAt),
+      completed: [...new Set([...visit.completed, ...entry.completed])],
+    }
+  })
+  return { ...data, history: [...history, ...additions.values()] }
 }
 
 /** Merge a backup without removing current records; newer edits win stable-ID conflicts. */
@@ -396,21 +601,43 @@ export function mergeStudyBackup(current: StudyData, incoming: StudyData): Study
         entries.set(item.id, item)
     return [...entries.values()]
   }
+  const deletedPages = merge(current.deletedPages ?? [], incoming.deletedPages ?? [])
+  const deleted = new Map(deletedPages.map((record) => [record.id, record.updatedAt]))
   const history = new Map(
     current.history.map((h) => [`${h.translation}:${h.book}:${h.chapter}`, h])
   )
   for (const h of incoming.history) {
     const key = `${h.translation}:${h.book}:${h.chapter}`
     const existing = history.get(key)
-    history.set(
-      key,
-      existing
-        ? {
-            ...(existing.updatedAt > h.updatedAt ? existing : h),
-            completed: [...new Set([...existing.completed, ...h.completed])],
-          }
-        : h
-    )
+    if (!existing) {
+      history.set(key, h)
+      continue
+    }
+    // An actual visit always takes precedence over a manual progress entry.
+    const keepExisting =
+      Boolean(existing.progressOnly) === Boolean(h.progressOnly)
+        ? existing.updatedAt > h.updatedAt
+        : !existing.progressOnly
+    const changes = { ...existing.markChanges }
+    for (const [n, change] of Object.entries(h.markChanges ?? {})) {
+      const before = changes[Number(n)]
+      if (
+        !before ||
+        Date.parse(change.at) > Date.parse(before.at) ||
+        (Date.parse(change.at) === Date.parse(before.at) && !change.read)
+      )
+        changes[Number(n)] = change
+    }
+    const completed = new Set([...existing.completed, ...h.completed])
+    for (const [n, change] of Object.entries(changes)) {
+      if (change.read) completed.add(Number(n))
+      else completed.delete(Number(n))
+    }
+    history.set(key, {
+      ...(keepExisting ? existing : h),
+      ...(Object.keys(changes).length ? { markChanges: changes, studyProgress: true } : {}),
+      completed: [...completed],
+    })
   }
   const tags = [...current.tags]
   const names = new Map(tags.map((t) => [t.name.toLowerCase(), t.name]))
@@ -419,6 +646,9 @@ export function mergeStudyBackup(current: StudyData, incoming: StudyData): Study
       tags.push(tag)
       names.set(tag.name.toLowerCase(), tag.name)
     }
+  function canonicalTags(item: { tags?: string[] }) {
+    return item.tags ? { tags: item.tags.map((t) => names.get(t.toLowerCase())!) } : {}
+  }
   const currentQuestions = new Map(current.questions.map((q) => [q.id, q]))
   const incomingQuestions = new Map(incoming.questions.map((q) => [q.id, q]))
   return {
@@ -432,10 +662,20 @@ export function mergeStudyBackup(current: StudyData, incoming: StudyData): Study
         tags: a.tags.map((t) => names.get(t.toLowerCase())!),
       }))
     ),
-    notebook: merge(current.notebook, incoming.notebook),
+    chains: merge(current.chains, incoming.chains).map((chain) => ({
+      ...chain,
+      ...canonicalTags(chain),
+      links: chain.links.map((link) => ({ ...link, ...canonicalTags(link) })),
+    })),
+    readingItems: merge(current.readingItems, incoming.readingItems),
+    ...(deletedPages.length ? { deletedPages } : {}),
+    notebook: merge(current.notebook, incoming.notebook).filter(
+      (note) => !deleted.has(note.id) || note.updatedAt > deleted.get(note.id)!
+    ),
     sermons: merge(current.sermons, incoming.sermons),
     questions: merge(current.questions, incoming.questions).map((question) => ({
       ...question,
+      ...canonicalTags(question),
       answers: merge(
         currentQuestions.get(question.id)?.answers ?? [],
         incomingQuestions.get(question.id)?.answers ?? []

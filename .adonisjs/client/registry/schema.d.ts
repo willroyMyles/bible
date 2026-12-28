@@ -8,6 +8,32 @@ import type { routes } from './index.ts'
 export type ParamValue = string | number | bigint | boolean
 
 export interface Registry {
+  'offline.library': {
+    methods: ["GET","HEAD"]
+    pattern: '/offline/library'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/offline_controller').default['library']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/offline_controller').default['library']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/offline_controller').default['library']>>>
+    }
+  }
+  'offline.atlas': {
+    methods: ["GET","HEAD"]
+    pattern: '/offline/atlas'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/offline_controller').default['atlas']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/offline_controller').default['atlas']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/offline_controller').default['atlas']>>>
+    }
+  }
   'home': {
     methods: ["GET","HEAD"]
     pattern: '/'
@@ -164,6 +190,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/concordance_controller').default['lookup']>>>
     }
   }
+  'concordance.chapter': {
+    methods: ["GET","HEAD"]
+    pattern: '/concordance/chapter'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/concordance_controller').default['chapter']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/concordance_controller').default['chapter']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/concordance_controller').default['chapter']>>>
+    }
+  }
   'concordance.verse': {
     methods: ["GET","HEAD"]
     pattern: '/concordance/verse'
@@ -175,6 +214,19 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/concordance_controller').default['verse']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/concordance_controller').default['verse']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/concordance_controller').default['verse']>>>
+    }
+  }
+  'links.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/links'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: unknown
+      errorResponse: unknown
+      rawResponse: ExtractRawResponse<unknown>
     }
   }
   'studyNotes.index': {

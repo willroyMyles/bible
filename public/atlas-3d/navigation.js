@@ -12,15 +12,25 @@ function showTheme(theme) {
   themeToggle.setAttribute('aria-label', themeToggle.title)
 }
 function syncTheme() {
-  showTheme(document.cookie.split('; ').includes('app_theme=dark') ? 'dark' : 'light')
+  applyAtlasTheme()
+  showTheme(document.documentElement.dataset.theme)
 }
 syncTheme()
 window.addEventListener('pageshow', syncTheme)
 window.addEventListener('focus', syncTheme)
+systemTheme.addEventListener('change', syncTheme)
+window.addEventListener('storage', (event) => {
+  if (event.key === 'app_theme' || event.key === 'app_palette') syncTheme()
+})
 themeToggle.addEventListener('click', () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
   showTheme(next)
-  document.cookie = `app_theme=${next}; path=/; max-age=31536000; samesite=lax`
+  try {
+    document.cookie = `app_theme=${next}; path=/; max-age=31536000; samesite=lax`
+  } catch {}
+  try {
+    localStorage.setItem('app_theme', next)
+  } catch {}
 })
 
 if (reference && /\s\d+(?::\d+(?:[-–]\d+)?)?$/.test(reference)) {

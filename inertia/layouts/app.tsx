@@ -1,3 +1,5 @@
+import { CircleUserRound } from 'lucide-react'
+import { currentVersion, ReaderSession, useUpdateToast } from '~/hooks/use_update_toast'
 import { captureReadingPosition } from '~/lib/reading_position'
 import OfflineDownload, { OfflineProvider } from '~/components/offline_download'
 import { useOffline } from '~/hooks/use_offline'
@@ -6,9 +8,11 @@ import { Link } from '@adonisjs/inertia/react'
 import { useStudy } from '~/hooks/use_study'
 import { useActivityTracker } from '~/hooks/use_activity'
 import {
+  createContext,
   type ReactNode,
   useCallback,
   useEffect,
+  useMemo,
   useSyncExternalStore,
   useRef,
   useState,
@@ -26,6 +30,7 @@ import {
   ChartGantt,
   Network,
   NotebookPen,
+  Link2,
   ListChecks,
   Heart,
   Settings,
@@ -33,6 +38,7 @@ import {
   PanelLeftOpen,
   LogIn,
   LogOut,
+  WifiOff,
 } from 'lucide-react'
 import GlobalSearch from '~/components/global_search'
 import GlobalNotebook from '~/components/global_notebook'
@@ -40,14 +46,18 @@ import '~/css/workspace.css'
 import FlashToasts from '~/components/flash_toasts'
 import ThemeToggle from '~/components/theme_toggle'
 import ReaderSettingsButton from '~/components/reader_settings_button'
+import { resumeUrl } from '~/hooks/use_reader_workspace'
 import NavLink from '~/components/nav_link'
 import { navigation } from '../../shared/global_search.js'
+
+const version = `v${currentVersion}`
 const icons = {
   'dashboard': House,
   'bible.index': BookOpen,
   'studyPlans.index': ListChecks,
   'devotionals.index': Heart,
   'studyNotes.index': NotebookPen,
+  'links.index': Link2,
   'concordance.index': Library,
   'crossReferences.index': GitBranch,
   'reference.index': Library,
@@ -57,21 +67,30 @@ const icons = {
   'names.index': Users,
 }
 
-const isCompact = () => window.matchMedia('(max-width: 1000px)').matches
-function subscribeWidth(notify: () => void) {
-  const media = window.matchMedia('(max-width: 1000px)')
-  media.addEventListener('change', notify)
-  return () => media.removeEventListener('change', notify)
+export const SinglePaneReader = createContext(false)
+
+function useMaxWidth(width: number) {
+  const media = useMemo(() => window.matchMedia(`(max-width: ${width}px)`), [width])
+  return useSyncExternalStore(
+    useCallback(
+      (notify) => {
+        media.addEventListener('change', notify)
+        return () => media.removeEventListener('change', notify)
+      },
+      [media]
+    ),
+    () => media.matches,
+    () => false
+  )
 }
 export default function AppLayout({ children }: { children: ReactNode }) {
   useActivityTracker()
   const offline = useOffline()
-  const {
-    component,
-    props: { account },
-  } = usePage()
-  const { data } = useStudy()
-  const origin = useReadingOrigin() ?? (component === 'bible' ? data.history[0] : null)
+  const { component } = usePage()
+  const session = useUpdateToast()
+  const { account } = session
+  const { lastVisit } = useStudy()
+  const origin = useReadingOrigin() ?? (component === 'bible' ? lastVisit : null)
   const [desktopCollapsed, setCollapsed] = useState(() => {
     try {
       return typeof window !== 'undefined' && localStorage.getItem('bible-nav-collapsed') === 'true'
@@ -79,8 +98,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       return false
     }
   })
-  const compact = useSyncExternalStore(subscribeWidth, isCompact, () => false)
+  const compact = useMaxWidth(1000)
   const [menuOpen, setMenuOpen] = useState(false)
+  const swipe = useRef<{ x: number; y: number } | null>(null)
   const [focusMode, changeFocusMode] = useState(false)
   const setFocusMode = useCallback(
     (next: boolean) => {
@@ -120,11 +140,13 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   }, [menuOpen, setFocusMode])
   const collapsed = focused || (compact ? !menuOpen : desktopCollapsed)
   const [notebookOpen, setNotebookOpen] = useState(false)
+  const singlePane = useMaxWidth(notebookOpen ? 1700 : 1200)
   const [notebookId, setNotebookId] = useState('')
   const notebookButton = useRef<HTMLButtonElement>(null)
   const toggleNavigation = () => {
     setFocusMode(false)
     if (compact) {
+      setNotebookOpen(false)
       setMenuOpen(!menuOpen)
       return
     }
@@ -175,11 +197,13 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             {offline && (
               <button
                 className="offline-status"
+                aria-label="Offline · Retry"
                 title="Retry connection"
                 disabled={!navigator.onLine}
                 onClick={() => window.location.reload()}
               >
-                Offline · Retry
+                <WifiOff size={16} aria-hidden="true" />
+                <span>Offline · Retry</span>
               </button>
             )}
           </div>
@@ -235,6 +259,40 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         data-focused={focused}
         data-nav-collapsed={collapsed}
         data-notebook-open={notebookOpen}
+        onTouchStartCapture={(event) => {
+          swipe.current = null
+          if (!compact || notebookOpen || event.touches.length !== 1) return
+          const target = event.target
+          if (
+            !(target instanceof Element) ||
+            target.closest('input, textarea, select, [contenteditable], dialog')
+          )
+            return
+          const { clientX: x, clientY: y } = event.touches[0]
+          if (menuOpen || x <= 28) swipe.current = { x, y }
+        }}
+        onTouchCancelCapture={() => {
+          swipe.current = null
+        }}
+        onTouchEndCapture={(event) => {
+          const start = swipe.current
+          swipe.current = null
+          const end = event.changedTouches[0]
+          if (
+            !start ||
+            !end ||
+            event.touches.length ||
+            window.getSelection()?.isCollapsed === false
+          )
+            return
+          const dx = end.clientX - start.x
+          if ((menuOpen ? -dx : dx) < 64 || Math.abs(dx) <= Math.abs(end.clientY - start.y) * 2)
+            return
+          // Only the edge gesture belongs to navigation. Leave interior swipes to the reader.
+          event.stopPropagation()
+          setFocusMode(false)
+          setMenuOpen(!menuOpen)
+        }}
       >
         {compact && (
           <button
@@ -261,21 +319,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               <span className="tag app-sidebar__label">{group}</span>
               <div className="app-sidebar__links">
                 {items.map(({ title, route }) => {
-                  if (
-                    offline &&
-                    ![
-                      'dashboard',
-                      'bible.index',
-                      'studyNotes.index',
-                      'reference.index',
-                      'crossReferences.index',
-                      'familyTree.index',
-                    ].includes(route)
-                  )
-                    return null
                   const Icon = icons[route]
                   return (
                     <NavLink
+                      destination={route === 'bible.index' ? resumeUrl(lastVisit) : undefined}
                       key={route}
                       route={route}
                       origin={
@@ -299,6 +346,14 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             {!offline &&
               (account ? (
                 <>
+                  <NavLink
+                    route="settings.account"
+                    className="sidebar-layout__item"
+                    title="Account"
+                  >
+                    <CircleUserRound size={14} />
+                    <span className="app-sidebar__text">Account</span>
+                  </NavLink>
                   <button
                     className="sidebar-layout__item"
                     title="Sign out"
@@ -314,24 +369,32 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                   <span className="app-sidebar__text">Sign in</span>
                 </Link>
               ))}
-            {!offline && (
-              <NavLink route="settings.index" title="Settings" className="sidebar-layout__item">
-                <Settings size={14} />
-                <span className="app-sidebar__text">Settings</span>
-              </NavLink>
-            )}
+            <NavLink
+              route="settings.index"
+              title={`Settings · ${version}`}
+              className="sidebar-layout__item"
+            >
+              <Settings size={14} />
+              <span className="app-sidebar__text">Settings</span>
+              <small className="app-sidebar__text app-sidebar__version" aria-hidden>
+                {version}
+              </small>
+            </NavLink>
           </div>
         </nav>
 
         <div
           className="app-main"
+          inert={compact && menuOpen}
           onClickCapture={(event) => {
             const control = (event.target as Element).closest('button,a')
             if (focused && control && !control.closest('.bible-reading__pagination'))
               setFocusMode(false)
           }}
         >
-          {children}
+          <ReaderSession value={session}>
+            <SinglePaneReader value={singlePane}>{children}</SinglePaneReader>
+          </ReaderSession>
         </div>
         <GlobalNotebook
           open={notebookOpen}

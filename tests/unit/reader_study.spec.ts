@@ -1,9 +1,12 @@
 import { test } from '@japa/runner'
 import {
+  changeStudyTag,
   emptyStudy,
   mergeStudyBackup,
   parseStudyBackup,
   passageSections,
+  progressChanges,
+  withOutsideReading,
   type Annotation,
   type StudyQuestion,
 } from '../../shared/reader_study.js'
@@ -65,8 +68,13 @@ test('Q&A backups accept legacy notebooks and reject malformed questions or answ
   assert.deepEqual(parseStudyBackup(legacy).questions, [])
   const valid = { ...emptyStudy(), questions: [question()] }
   assert.deepEqual(parseStudyBackup(valid), valid)
+  const colored = { ...valid, questions: [question({ color: 'purple' })] }
+  assert.deepEqual(parseStudyBackup(colored), colored)
+  assert.deepEqual(mergeStudyBackup(emptyStudy(), colored).questions, colored.questions)
   for (const invalid of [
     { ...valid, questions: null },
+    { ...valid, questions: [question({ tags: ['unknown'] })] },
+    { ...valid, questions: [{ ...question(), color: 'invalid' }] },
     { ...valid, questions: [question(), question()] },
     { ...valid, questions: [question({ question: '  ' })] },
     { ...valid, questions: [question({ end: 15 })] },
@@ -120,6 +128,7 @@ test('study backup validates before mutation and rejects corrupt or unsafe-shape
     { ...valid, sets: [] },
     { ...valid, activeSet: 'Missing' },
     { ...valid, preferences: { ...valid.preferences, fontSize: 500 } },
+    { ...valid, preferences: { ...valid.preferences, autoMarkVerses: 'yes' } },
     { ...valid, preferences: { ...valid.preferences, text: 'url(https://example.com)' } },
     { ...valid, annotations: [annotation({ book: 'missing' })] },
     { ...valid, annotations: [annotation({ chapter: 999 })] },
@@ -150,6 +159,7 @@ test('backup merging is idempotent, preserves current notes, reconciles tags and
   ]
   const incoming = emptyStudy()
   incoming.tags = [{ name: 'grace', color: '#112233' }]
+  incoming.questions = [question({ tags: ['grace'] })]
   incoming.annotations = [
     annotation({ note: 'Older', updatedAt: '2026-11-09T12:00:00Z' }),
     annotation({ id: 'a2', tags: ['grace'] }),
@@ -161,6 +171,7 @@ test('backup merging is idempotent, preserves current notes, reconciles tags and
   assert.lengthOf(merged.annotations, 2)
   assert.equal(merged.annotations[0].note, 'Newer')
   assert.deepEqual(merged.annotations[1].tags, ['Grace'])
+  assert.deepEqual(merged.questions[0].tags, ['Grace'])
   assert.deepEqual(merged.history[0].completed, [16, 17, 18])
   assert.equal(merged.history[0].verse, 18)
   assert.deepEqual(mergeStudyBackup(merged, incoming), merged)
@@ -185,10 +196,105 @@ test('reader tab settings support older backups and reject unknown tab identifie
   const legacy = JSON.parse(JSON.stringify(emptyStudy()))
   delete legacy.preferences.hiddenTabs
   assert.deepEqual(parseStudyBackup(legacy).preferences.hiddenTabs, [])
+  legacy.preferences.hiddenTabs = ['annotations', 'threads']
+  assert.deepEqual(parseStudyBackup(legacy).preferences.hiddenTabs, ['threads'])
   const data = emptyStudy()
   data.preferences.hiddenTabs = ['sermons', 'analysis']
   assert.deepEqual(parseStudyBackup(data).preferences.hiddenTabs, ['sermons', 'analysis'])
   const malformed = JSON.parse(JSON.stringify(data))
   malformed.preferences.hiddenTabs = ['unknown']
   assert.throws(() => parseStudyBackup(malformed))
+})
+
+test('outside reading merges duplicate verses and keeps real positions across backup merges', ({
+  assert,
+}) => {
+  const current = emptyStudy()
+  const visit = {
+    book: 'john',
+    chapter: 3,
+    translation: 'kjv' as const,
+    verse: 16,
+    endVerse: 18,
+    completed: [16],
+    updatedAt: '2026-11-01T10:00:00Z',
+  }
+  current.history.push(visit)
+  const verses = [16, 17].map((verse) => ({ book: 'john', chapter: 3, verse }))
+  const time = '2026-12-01T12:00:00Z'
+  const expected = { ...visit, completed: [16, 17] }
+  const updated = withOutsideReading(current, 'kjv', verses, time)
+  assert.deepEqual(updated.history, [expected])
+  assert.deepEqual(current.history[0].completed, [16])
+  const separate = withOutsideReading(updated, 'bsb', verses, time)
+  assert.deepEqual(separate.history[0], expected)
+  assert.isTrue(separate.history[1].progressOnly)
+  const outside = parseStudyBackup(withOutsideReading(emptyStudy(), 'kjv', verses, time))
+  for (const merged of [mergeStudyBackup(current, outside), mergeStudyBackup(outside, current)]) {
+    assert.deepEqual(merged.history, [expected])
+  }
+})
+
+test('old backups cannot restore deleted pages or override later progress decisions', ({
+  assert,
+}) => {
+  const old = emptyStudy()
+  const updatedAt = '2026-01-01T00:00:00Z'
+  old.notebook.push({
+    id: 'one',
+    title: 'A',
+    text: 'B',
+    tags: [],
+    color: '',
+    updatedAt,
+    source: { title: 'Home', href: '/' },
+  })
+  old.history.push({
+    book: 'john',
+    chapter: 3,
+    verse: 16,
+    translation: 'kjv',
+    completed: [16, 17],
+    updatedAt,
+  })
+  const cleared = emptyStudy()
+  const at = '2026-02-01T00:00:00Z'
+  cleared.deletedPages = [{ id: 'one', updatedAt: at }]
+  cleared.history.push({
+    ...old.history[0],
+    completed: [17],
+    ...progressChanges(old.history[0], [16], false, at),
+  })
+  for (const merged of [mergeStudyBackup(old, cleared), mergeStudyBackup(cleared, old)]) {
+    const result = parseStudyBackup(merged)
+    assert.isEmpty(result.notebook)
+    assert.deepEqual(result.history[0].completed, [17])
+    const read = withOutsideReading(
+      result,
+      'kjv',
+      [{ book: 'john', chapter: 3, verse: 16 }],
+      '2026-03-01T00:00:00Z'
+    )
+    assert.include(mergeStudyBackup(read, cleared).history[0].completed, 16)
+  }
+})
+
+test('tag renames, merges and removals keep questions and annotations in sync', ({ assert }) => {
+  const data = emptyStudy()
+  data.tags = [
+    { name: 'Grace', color: '#abc123' },
+    { name: 'Gift', color: '#123abc' },
+  ]
+  data.annotations = [annotation({ tags: ['Gift'] })]
+  data.questions = [question({ tags: ['Grace', 'Gift'] }), question({ id: 'legacy' })]
+  const time = new Date().toISOString()
+  const renamed = changeStudyTag(data, 'Gift', 'Love', time)
+  assert.deepEqual(renamed.questions[0].tags, ['Grace', 'Love'])
+  const merged = changeStudyTag(renamed, 'Love', 'grace', time)
+  assert.deepEqual(merged.questions[0].tags, ['Grace'])
+  assert.deepEqual(merged.annotations[0].tags, ['Grace'])
+  const removed = parseStudyBackup(changeStudyTag(merged, 'Grace', null, time))
+  assert.deepEqual(removed.questions[0].tags, [])
+  assert.deepEqual(removed.annotations[0].tags, [])
+  assert.deepEqual(removed.questions[1], data.questions[1])
 })

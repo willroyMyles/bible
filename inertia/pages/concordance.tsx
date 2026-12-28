@@ -1,3 +1,4 @@
+import { formatNumber } from '../../shared/format_number.js'
 import { Link } from '@adonisjs/inertia/react'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
@@ -92,7 +93,7 @@ export default function Concordance(props: ConcordanceProps) {
             <section aria-label="Verse occurrences">
               <div className="strong-results-header">
                 <h2>In the Bible</h2>
-                <span>{total.toLocaleString()} verses</span>
+                <span>{formatNumber(total)} verses</span>
               </div>
               <form action="/concordance" method="get" className="strong-controls">
                 <input type="hidden" name="id" value={selected.id} />
@@ -105,7 +106,7 @@ export default function Concordance(props: ConcordanceProps) {
                     <option value="">All books</option>
                     {books.map((b) => (
                       <option key={b.id} value={b.id}>
-                        {b.name} ({b.count})
+                        {b.name} ({formatNumber(b.count)})
                       </option>
                     ))}
                   </select>
@@ -144,7 +145,7 @@ export default function Concordance(props: ConcordanceProps) {
           <section aria-label="Dictionary results">
             <div className="strong-results-header">
               <h2>{query ? `Results for “${query}”` : 'Browse the dictionary'}</h2>
-              <span role="status">{total.toLocaleString()} entries</span>
+              <span role="status">{formatNumber(total)} entries</span>
             </div>
             <p className="strong-muted">
               Search English renderings, definitions, original words, transliterations, or an exact
@@ -167,7 +168,7 @@ export default function Concordance(props: ConcordanceProps) {
                       </h3>
                       <p>{[entry.derivation, entry.definition].filter(Boolean).join(' ')}</p>
                       <small>
-                        {entry.language} · {entry.verseCount.toLocaleString()} tagged KJV verses
+                        {entry.language} · {formatNumber(entry.verseCount)} tagged KJV verses
                         {' · '}
                         {entry.dictionarySource === 'stepbible'
                           ? 'STEPBible'
@@ -196,7 +197,7 @@ export default function Concordance(props: ConcordanceProps) {
             </Link>
           )}
           <span>
-            Page {page} of {pages}
+            Page {formatNumber(page)} of {formatNumber(pages)}
           </span>
           {page < pages && (
             <Link className="btn btn--secondary" href={href(page + 1)}>

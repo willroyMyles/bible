@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react'
+import { useEffect, type ReactNode, type RefObject } from 'react'
 import { router } from '@inertiajs/react'
 import { Link } from '@adonisjs/inertia/react'
 import { useResource } from '~/hooks/use_resource'
@@ -22,10 +22,12 @@ export type EsvChapter = Pick<
 
 export default function EsvReader({
   chapter: c,
+  chapterButton,
   readerRef,
   headingRef,
 }: {
   chapter: EsvChapter
+  chapterButton: ReactNode
   readerRef: RefObject<HTMLElement | null>
   headingRef: RefObject<HTMLHeadingElement | null>
 }) {
@@ -86,6 +88,7 @@ export default function EsvReader({
       >
         <div className="study-reader-header">
           <div className="study-reader-toolbar">
+            {chapterButton}
             <TranslationPicker
               value="esv"
               onChange={(code) =>

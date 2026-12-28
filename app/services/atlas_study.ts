@@ -1,36 +1,13 @@
 import { locations, type Site } from '../data/atlas_locations.js'
-import { atlasContext, atlasEntities, atlasEvents } from '#services/study_atlas'
-import { readChapter, readReference } from '#services/bible_reader'
+import { atlasEntities, atlasEvents } from '#services/study_atlas'
+import { readReference } from '#services/bible_reader'
 import { openBiblePlaces } from '../data/openbible_geocoding.js'
 import { candidateLabel } from '../../shared/openbible_geocoding.js'
 import { strongChapter, strongEntry } from '#services/strongs'
-import { isTranslation } from '../../shared/reader_study.js'
 
-const verseIndex = new Map<string, string[]>()
-for (const site of locations) {
-  for (const ref of new Set(site.references)) {
-    if (!verseIndex.has(ref)) verseIndex.set(ref, [])
-    verseIndex.get(ref)!.push(site.id)
-  }
-}
 const profiles = new Map<string, ReturnType<typeof buildProfile>>()
 
-export function mapPassage(input: unknown, translation: unknown) {
-  const context = atlasContext(input)
-  if (!context) return null
-  const chapter = readChapter(context.book, String(context.chapter))!
-  const href = new URL(context.href, 'http://local')
-  if (isTranslation(translation)) href.searchParams.set('translation', translation)
-  const prefix =
-    chapter.selectedBook.name.replace(/^Psalms$/, 'Psalm') + ' ' + context.chapter + ':'
-  const verses = chapter.verses.slice(context.verse - 1, context.endVerse).map((text, index) => {
-    const number = context.verse + index
-    const places = verseIndex.get(prefix + number) ?? []
-    return { number, text, places }
-  })
-  return { ...context, href: href.pathname + href.search + href.hash, verses }
-}
-
+export { mapPassage } from '#services/study_atlas'
 // Join only unambiguous nearby names. The two gazetteers have independent IDs.
 function buildProfile(site: Site) {
   const name = site.name.replace(/ \(.+\)$/, '').toLowerCase()

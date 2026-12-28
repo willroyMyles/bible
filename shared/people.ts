@@ -1,0 +1,77 @@
+// These are source identities, never joins on display text. The IDs are
+// paths in the imported family tree. Verify them when replacing that tree.
+const abraham = '0.2.0.0.0.0.0.0.0.0.0.2.0.0.1.0.0.0.0.1'
+const jacob = abraham + '.1.1'
+const amram = jacob + '.2.2.0'
+export const peopleLinks = [
+  {
+    id: 'abraham',
+    family: abraham,
+    name: 'Abraham',
+    sourceName: 'Abram/Abraham',
+    relationship: 'Father of Isaac',
+    passage: 'Genesis 21:1-5',
+    place: 'Beersheba',
+    location: 'Genesis 21:33',
+  },
+  {
+    id: 'isaac',
+    family: abraham + '.1',
+    name: 'Isaac',
+    sourceName: 'Isaac',
+    relationship: 'Son of Abraham and Sarah',
+    passage: 'Genesis 21:1-5',
+    place: 'Gerar',
+    location: 'Genesis 26:6',
+  },
+  {
+    id: 'rebekah',
+    family: '0.2.0.0.0.0.0.0.0.0.0.2.0.0.1.0.0.0.0.2.7.0',
+    name: 'Rebekah',
+    sourceName: 'Rebekah',
+    relationship: 'Wife of Isaac',
+    passage: 'Genesis 24:67',
+    place: 'Paddan Aram',
+    location: 'Genesis 25:20',
+  },
+  {
+    id: 'jacob',
+    family: jacob,
+    name: 'Jacob',
+    sourceName: 'Jacob/Israel',
+    relationship: 'Son of Isaac and Rebekah',
+    passage: 'Genesis 25:20-26',
+    place: 'Bethel',
+    location: 'Genesis 28:19',
+  },
+  {
+    id: 'joseph-patriarch',
+    family: jacob + '.10',
+    name: 'Joseph',
+    sourceName: 'Joseph',
+    relationship: 'Son of Jacob and Rachel',
+    passage: 'Genesis 30:22-24',
+    place: 'Egypt',
+    location: 'Genesis 39:1',
+  },
+  {
+    id: 'aaron',
+    family: amram + '.0',
+    name: 'Aaron',
+    sourceName: 'Aaron',
+    relationship: 'Brother of Moses',
+    passage: 'Exodus 6:20',
+    place: 'Sinai',
+    location: 'Exodus 19:24',
+  },
+  {
+    id: 'moses',
+    family: amram + '.2',
+    name: 'Moses',
+    sourceName: 'Moses',
+    relationship: 'Brother of Aaron',
+    passage: 'Exodus 6:20',
+    place: 'Sinai',
+    location: 'Exodus 19:20',
+  },
+]

@@ -1,7 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import { randomUUID } from 'node:crypto'
-import { parseBackup } from '../../shared/study_backup.js'
+import { accountCopyLimit, parseBackup } from '../../shared/study_backup.js'
 
 export default class StudyCopiesController {
   async show({ account, response }: HttpContext) {
@@ -25,7 +25,7 @@ export default class StudyCopiesController {
       return response.ok({ removed: true })
     }
     const input = request.input('payload')
-    if (typeof input !== 'string' || Buffer.byteLength(input) > 768 * 1024)
+    if (typeof input !== 'string' || Buffer.byteLength(input) > accountCopyLimit)
       return response.badRequest({ message: 'Use a file for larger backups.' })
     let payload: string
     try {
@@ -33,6 +33,8 @@ export default class StudyCopiesController {
     } catch {
       return response.badRequest({ message: 'Invalid study data.' })
     }
+    if (Buffer.byteLength(payload) > accountCopyLimit)
+      return response.badRequest({ message: 'Use a file for larger backups.' })
     const revision = randomUUID()
     // SQLite's last insert ID can refer to a previous insert when a conflict is ignored.
     // RETURNING acknowledges only the row written by this request.

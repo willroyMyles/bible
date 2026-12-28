@@ -4,6 +4,8 @@ type ParamValue = string | number | bigint | boolean
 
 export type ScannedRoutes = {
   ALL: {
+    'offline.library': { paramsTuple?: []; params?: {} }
+    'offline.atlas': { paramsTuple?: []; params?: {} }
     'home': { paramsTuple?: []; params?: {} }
     'downloads': { paramsTuple?: []; params?: {} }
     'dashboard': { paramsTuple?: []; params?: {} }
@@ -16,7 +18,9 @@ export type ScannedRoutes = {
     'bible.resources.chapter': { paramsTuple?: []; params?: {} }
     'concordance.index': { paramsTuple?: []; params?: {} }
     'concordance.lookup': { paramsTuple?: []; params?: {} }
+    'concordance.chapter': { paramsTuple?: []; params?: {} }
     'concordance.verse': { paramsTuple?: []; params?: {} }
+    'links.index': { paramsTuple?: []; params?: {} }
     'studyNotes.index': { paramsTuple?: []; params?: {} }
     'studyPlans.index': { paramsTuple?: []; params?: {} }
     'studyPlans.show': { paramsTuple: [ParamValue]; params: {'plan': ParamValue} }
@@ -57,6 +61,8 @@ export type ScannedRoutes = {
     'accounts.revoke': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   GET: {
+    'offline.library': { paramsTuple?: []; params?: {} }
+    'offline.atlas': { paramsTuple?: []; params?: {} }
     'home': { paramsTuple?: []; params?: {} }
     'downloads': { paramsTuple?: []; params?: {} }
     'dashboard': { paramsTuple?: []; params?: {} }
@@ -69,7 +75,9 @@ export type ScannedRoutes = {
     'bible.resources.chapter': { paramsTuple?: []; params?: {} }
     'concordance.index': { paramsTuple?: []; params?: {} }
     'concordance.lookup': { paramsTuple?: []; params?: {} }
+    'concordance.chapter': { paramsTuple?: []; params?: {} }
     'concordance.verse': { paramsTuple?: []; params?: {} }
+    'links.index': { paramsTuple?: []; params?: {} }
     'studyNotes.index': { paramsTuple?: []; params?: {} }
     'studyPlans.index': { paramsTuple?: []; params?: {} }
     'studyPlans.show': { paramsTuple: [ParamValue]; params: {'plan': ParamValue} }
@@ -97,6 +105,8 @@ export type ScannedRoutes = {
     'accounts.recovery': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
+    'offline.library': { paramsTuple?: []; params?: {} }
+    'offline.atlas': { paramsTuple?: []; params?: {} }
     'home': { paramsTuple?: []; params?: {} }
     'downloads': { paramsTuple?: []; params?: {} }
     'dashboard': { paramsTuple?: []; params?: {} }
@@ -109,7 +119,9 @@ export type ScannedRoutes = {
     'bible.resources.chapter': { paramsTuple?: []; params?: {} }
     'concordance.index': { paramsTuple?: []; params?: {} }
     'concordance.lookup': { paramsTuple?: []; params?: {} }
+    'concordance.chapter': { paramsTuple?: []; params?: {} }
     'concordance.verse': { paramsTuple?: []; params?: {} }
+    'links.index': { paramsTuple?: []; params?: {} }
     'studyNotes.index': { paramsTuple?: []; params?: {} }
     'studyPlans.index': { paramsTuple?: []; params?: {} }
     'studyPlans.show': { paramsTuple: [ParamValue]; params: {'plan': ParamValue} }

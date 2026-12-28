@@ -1,3 +1,5 @@
+import { useDownloadedBundles } from './offline_download'
+import { useOffline } from '~/hooks/use_offline'
 import { markStudied } from '~/hooks/use_study'
 import { useState } from 'react'
 import { useResource } from '~/hooks/use_resource'
@@ -67,16 +69,21 @@ function ResourceContent({
   chapter,
   kind,
   source,
+  online = false,
   selectedVerse,
   onVerse,
 }: {
   chapter: ReaderChapter
   kind: ResourceKind
   source: string
+  online?: boolean
   selectedVerse?: string
   onVerse?: (verse: string) => void
 }) {
+  const downloaded = useDownloadedBundles()
+  const saved = !online && (kind === 'interlinear' ? downloaded?.includes('words') : !!downloaded)
   const params = new URLSearchParams({
+    ...(online ? { online: '1' } : {}),
     kind,
     source,
     book: chapter.selectedBook.id,
@@ -91,15 +98,28 @@ function ResourceContent({
   const verse = selectedVerse ?? localVerse
   const [wordSelection, setWordSelection] = useState<WordSelection | null>(null)
   if (error) return <ResourceError message={error} retry={retry} />
-  if (!data) return <p role="status">Loading chapter resources…</p>
+  if (!data)
+    return (
+      <div className="reader-resources__content" aria-busy="true">
+        <span className="sr-only" role="status">
+          Loading chapter resources…
+        </span>
+      </div>
+    )
   const numbers = [
     ...new Set([...chapter.verseNumbers, ...data.verses.map((entry) => entry.number)]),
   ].sort((a, b) => a - b)
-  const shown = data.verses.filter((entry) => verse === 'all' || entry.number === Number(verse))
+  const shown = data.verses.filter(
+    (entry) =>
+      verse === 'all' ||
+      (entry.number <= Number(verse) && Number(verse) <= (entry.end ?? entry.number))
+  )
   return (
     <div className="reader-resources__content">
       <h3>{data.source.name}</h3>
-      {kind === 'translation' && <ChapterAudio audio={data.audio} name={data.source.name} />}
+      {kind === 'translation' && !saved && (
+        <ChapterAudio audio={data.audio} name={data.source.name} />
+      )}
       <label>
         {selectedVerse === undefined ? 'Resource verse' : 'Interlinear verse'}
         <select
@@ -231,8 +251,14 @@ function ResourceContent({
       )}
       <footer className="reader-resources__source">
         <p>
-          Provided by{' '}
-          <a href="https://bible.helloao.org/docs/guide/">Free Use Bible API · AO Lab</a>.
+          {saved ? (
+            'From your offline download'
+          ) : (
+            <>
+              Provided by{' '}
+              <a href="https://bible.helloao.org/docs/guide/">Free Use Bible API · AO Lab</a>.
+            </>
+          )}
         </p>
         {data.source.licenseNotice && <p dir="auto">{data.source.licenseNotice}</p>}
         {data.source.licenseNotes && <p dir="auto">{data.source.licenseNotes}</p>}
@@ -276,14 +302,16 @@ export function ReaderInterlinear({
 }
 
 function ResourcePicker({
+  online,
   kind,
   chapter,
 }: {
+  online: boolean
   kind: 'translation' | 'commentary'
   chapter: ReaderChapter
 }) {
   const { data, error, retry } = useResource<{ sources: BibleResourceSource[] }>(
-    `/bible/resources/catalog?kind=${kind}`
+    `/bible/resources/catalog?kind=${kind}${online ? '&online=1' : ''}`
   )
   const [selected, setSelected] = useState(kind === 'translation' ? 'BSB' : 'tyndale')
   const [search, setSearch] = useState('')
@@ -312,7 +340,11 @@ function ResourcePicker({
         {matches.length} matching {matches.length === 1 ? 'source' : 'sources'}
       </p>
       <label>
-        {kind === 'translation' ? 'Online translation' : 'Commentary source'}
+        {kind === 'translation'
+          ? !online
+            ? 'Saved translation'
+            : 'Online translation'
+          : 'Commentary source'}
         <select value={source.id} onChange={(event) => setSelected(event.target.value)}>
           {options.map((entry) => (
             <option key={entry.id} value={entry.id}>
@@ -326,34 +358,65 @@ function ResourcePicker({
         chapter={chapter}
         kind={kind}
         source={source.id}
+        online={online}
       />
     </>
   )
 }
 
-export default function ReaderResources({ chapter }: { chapter: ReaderChapter }) {
-  const [kind, setKind] = useState<ResourceKind>('translation')
+export default function ReaderResources({
+  chapter,
+  onInterlinear,
+}: {
+  chapter: ReaderChapter
+  onInterlinear?: () => void
+}) {
+  const offline = useOffline()
+  const downloaded = useDownloadedBundles()
+  const [online, setOnline] = useState(false)
+  const saved = offline || (downloaded && !online)
+  const bundles = saved ? downloaded : undefined
+  const [selected, setKind] = useState<Exclude<ResourceKind, 'interlinear'>>('translation')
+  const kind =
+    selected === 'commentary' && bundles && !bundles.includes('references')
+      ? 'translation'
+      : selected
   return (
     <div className="reader-resources">
       <div className="study-panel-heading">
-        <h2>Online resources</h2>
+        <h2>{saved ? 'Saved resources' : 'Online resources'}</h2>
       </div>
       <p className="study-status">
-        {chapter.selectedBook.name} {chapter.chapter} · Free Use Bible API
+        {chapter.selectedBook.name} {chapter.chapter} ·{' '}
+        {saved ? 'Saved in this browser' : 'Free Use Bible API'}
       </p>
+      {downloaded && !offline && (
+        <button type="button" className="il" onClick={() => setOnline(!online)}>
+          {online ? 'Use saved resources' : 'More sources & audio online'}
+        </button>
+      )}
       <label>
         Study resource
-        <select value={kind} onChange={(event) => setKind(event.target.value as ResourceKind)}>
-          <option value="translation">Compare translations & listen</option>
-          <option value="commentary">Commentary</option>
-          <option value="interlinear">Original words</option>
+        <select
+          value={kind}
+          onChange={(event) =>
+            event.target.value === 'interlinear'
+              ? onInterlinear?.()
+              : setKind(event.target.value as typeof selected)
+          }
+        >
+          <option value="translation">
+            {saved ? 'Compare translations' : 'Compare translations & listen'}
+          </option>
+          {(!bundles || bundles.includes('references')) && (
+            <option value="commentary">Commentary</option>
+          )}
+          {onInterlinear && (!bundles || bundles.includes('words')) && (
+            <option value="interlinear">Original words · Interlinear</option>
+          )}
         </select>
       </label>
-      {kind === 'interlinear' ? (
-        <ResourceContent key={kind} chapter={chapter} kind={kind} source="bsb-interlinear" />
-      ) : (
-        <ResourcePicker key={kind} kind={kind} chapter={chapter} />
-      )}
+      <ResourcePicker key={kind} online={!saved} kind={kind} chapter={chapter} />
     </div>
   )
 }

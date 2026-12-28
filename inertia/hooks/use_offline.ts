@@ -1,3 +1,4 @@
+import { offlineWorker } from '../../shared/offline.js'
 import { usePage } from '@inertiajs/react'
 import { useSyncExternalStore } from 'react'
 
@@ -18,4 +19,8 @@ export function useOffline() {
   )
   const { props } = usePage()
   return !online || props.offline === true
+}
+
+export function isOfflineWorker(registration?: ServiceWorkerRegistration) {
+  return registration?.active?.scriptURL.split('?')[0] === location.origin + offlineWorker
 }

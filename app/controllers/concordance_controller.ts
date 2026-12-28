@@ -1,6 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { browseStrongs, compareWord, strongEntry } from '#services/strongs'
-import { bibleBooks, readReference } from '#services/bible_reader'
+import { bibleBooks, readChapter, readReference } from '#services/bible_reader'
 import { bereanChapter } from '#services/berean_words'
 import { isTranslation } from '../../shared/reader_study.js'
 
@@ -36,6 +36,12 @@ export default class ConcordanceController {
         translation: isTranslation(translation) ? translation : 'kjv',
       })
     )
+  }
+
+  async chapter({ request, response }: HttpContext) {
+    const ref = readChapter(request.input('book', ''), request.input('chapter', ''))
+    if (!ref) return response.badRequest({ message: 'Choose a valid book and chapter.' })
+    return response.ok({ words: bereanChapter(ref.selectedBook.id, ref.chapter) })
   }
 
   async verse({ request, response }: HttpContext) {
