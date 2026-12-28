@@ -1,0 +1,86 @@
+name: Build and start Bible
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      names-db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: bible
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: bible_names
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bible -d bible_names"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.5.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build and package the application
+        run: |
+          pnpm build
+          cmp package.json build/package.json
+          cp pnpm-workspace.yaml build/
+          tar -czf bible.tar.gz -C build .
+
+      - name: Start and check the production build
+        env:
+          NODE_ENV: production
+          HOST: 127.0.0.1
+          PORT: 3333
+          APP_URL: http://127.0.0.1:3333
+          LOG_LEVEL: info
+          SESSION_DRIVER: cookie
+          NAMES_DB_HOST: 127.0.0.1
+          NAMES_DB_PORT: 5432
+          NAMES_DB_USER: bible
+          NAMES_DB_PASSWORD: ci-only
+          NAMES_DB_DATABASE: bible_names
+        run: |
+          mkdir "$RUNNER_TEMP/app"
+          tar -xzf bible.tar.gz -C "$RUNNER_TEMP/app"
+          cd "$RUNNER_TEMP/app"
+          pnpm install --prod --frozen-lockfile
+          APP_KEY=$(openssl rand -hex 32)
+          export APP_KEY
+          mkdir -p tmp
+          node ace migration:run --force
+          node ace migration:run --connection=names --force
+
+          node bin/server.js &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl -fsS --retry 15 --retry-delay 1 --retry-connrefused --max-time 10 "$APP_URL/version.json"
+          curl -fsS --max-time 15 "$APP_URL/" -o tmp/home.html
+          version=$(node -p "require('./package.json').version")
+          grep -Fq "data-bible-version=\"$version\"" tmp/home.html
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bible
+          path: bible.tar.gz
+          if-no-files-found: error
+          retention-days: 7

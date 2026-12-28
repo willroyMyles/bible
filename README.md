@@ -17,6 +17,20 @@ pnpm dev
 
 The SQLite database stores user accounts, revocable sessions, login attempt limits, and devotional settings. Bible names use a separate PostgreSQL connection named `names`, configured with `NAMES_DB_*` variables. Docker exposes it only on `127.0.0.1:55432`; data persists in the `names-data` volume. Do not use `docker compose down -v` if you want to retain the names.
 
+## GitHub Actions
+
+On pushes to `main` or a manual run, **Build and start Bible** builds the app with Node.js 24 and pnpm, then unpacks it into a clean directory. It installs production dependencies, migrates temporary SQLite and PostgreSQL databases, starts the server, and checks `/version.json` and the homepage. The server stops after the checks. Successful runs keep the `bible` artifact for seven days.
+
+GitHub Pages only serves static files. To keep the app online, extract `bible.tar.gz` on a Node.js 24 host with pnpm 11 and configure the variables in `.env.example` with `NODE_ENV=production`, a stable private `APP_KEY`, your public `APP_URL`, and PostgreSQL credentials. Persist the `tmp/` directory across releases for SQLite. Run these commands from the extracted directory.
+
+```sh
+pnpm install --prod --frozen-lockfile
+mkdir -p tmp
+node ace migration:run --force
+node ace migration:run --connection=names --force
+pnpm start
+```
+
 ## Build versions
 
 The first release is `1.0.0`. Each successful `pnpm build` or `node ace build` increments the patch number once, starting with `1.0.1`. The version appears beside **Settings** in the sidebar, in the build log and in both the source and built `package.json`. Commit the updated `package.json` with the release so other checkouts continue from that version. Failed builds and `pnpm dev` leave the number unchanged.
