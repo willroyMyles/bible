@@ -102,12 +102,9 @@
 .reading-log__grid button:hover:enabled {
   border-color: var(--ink);
 }
-.reading-log__grid button[data-partial] {
-  border-bottom: 3px solid var(--ok);
-}
 .reading-log__grid button[aria-pressed='mixed'] {
   border-color: var(--ink);
-  background: var(--paper);
+  background-color: var(--paper);
 }
 .reading-log__grid button[aria-pressed='true'] {
   border-color: var(--btn);

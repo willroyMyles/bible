@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, type CSSProperties } from 'react'
 import { toast } from 'sonner'
 import { onReadingChange } from '~/hooks/use_study'
 import type { ReadingVisit } from '../../shared/reader_study.js'
@@ -9,6 +9,22 @@ export function chapterProgress(book: PassageBook, visit: ReadingVisit) {
   const marked = new Set(visit.completed)
   const count = numbers.filter((n) => marked.has(n)).length
   return { count, total: numbers.length, read: count > 0 && count === numbers.length }
+}
+
+export function readingProgressProps(
+  count: number,
+  total: number,
+  status = count === total ? 'Read' : `${count} of ${total} verses read`
+) {
+  const partial = count > 0 && count < total
+  return {
+    'data-read': partial ? 'partial' : count ? 'true' : undefined,
+    'aria-description': status,
+    'title': status,
+    'style': partial
+      ? ({ '--read-progress': `${(count / total) * 100}%` } as CSSProperties)
+      : undefined,
+  }
 }
 
 function ProgressRing({ completed, book }: { completed: number; book: PassageBook }) {

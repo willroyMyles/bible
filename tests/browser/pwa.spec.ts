@@ -120,15 +120,53 @@ test('Home Screen launch resumes reading and keeps the app, icons and shortcuts 
   }
 }).timeout(60000)
 
-test('the install offer survives navigation and disappears after installation', async ({
+const offerInstall = `window.dispatchEvent(Object.assign(new Event('beforeinstallprompt', {cancelable: true}), {
+  async prompt() { window.dispatchEvent(new Event('appinstalled')) }
+}))`
+
+test('the reader offers installation at the top only when the browser allows it', async ({
+  browserContext,
+  assert,
+}) => {
+  const page = await browserContext.newPage()
+  page.setDefaultTimeout(6000)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/bible')
+  await page.getByRole('heading', { name: 'Genesis 1', exact: true }).waitFor()
+  const prompt = page.locator('.install-toast')
+  assert.equal(await prompt.count(), 0)
+  assert.isFalse(await page.evaluate<boolean>(offerInstall))
+  await prompt.getByText('Install Bible?').waitFor()
+  await prompt.hover()
+  const box = (await prompt.boundingBox())!
+  assert.isAtLeast(box.y, 0)
+  assert.isBelow(box.y, 50)
+  assert.closeTo(box.x + box.width / 2, 375 / 2, 1)
+  assert.isAtMost(box.width, 375)
+  await page.screenshot({ path: 'tmp/install-toast.png' })
+  await prompt.getByRole('button', { name: 'Install', exact: true }).click()
+  await prompt.waitFor({ state: 'detached' })
+  // Once installed, the app must ignore any subsequent install events.
+  assert.isTrue(await page.evaluate<boolean>(offerInstall))
+})
+
+test('dismissing the popup keeps the install offer available in Offline downloads', async ({
   browserContext,
   assert,
 }) => {
   const page = await browserContext.visit('/')
+  page.setDefaultTimeout(6000)
   await page.getByRole('link', { name: 'Offline downloads', exact: true }).waitFor()
-  await page.evaluate(`window.dispatchEvent(Object.assign(new Event('beforeinstallprompt', {cancelable: true}), {
-    async prompt() { window.dispatchEvent(new Event('appinstalled')) }
-  }))`)
+  await page.evaluate(offerInstall)
+  const prompt = page.locator('.install-toast')
+  await prompt.getByRole('button', { name: 'Not now' }).click()
+  await prompt.waitFor({ state: 'detached' })
+  await page.reload()
+  await page.getByRole('link', { name: 'Offline downloads', exact: true }).waitFor()
+  await page.evaluate(offerInstall)
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).click()
+  await page.getByRole('link', { name: 'Offline downloads', exact: true }).waitFor()
+  assert.equal(await prompt.count(), 0)
   await page.getByRole('link', { name: 'Offline downloads', exact: true }).click()
   await page.getByRole('button', { name: 'Install Bible', exact: true }).click()
   await page.locator('.downloads-install').waitFor({ state: 'detached' })

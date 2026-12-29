@@ -121,7 +121,9 @@ The read-only ESV view supports passage links, book navigation and verse ranges.
 
 ## Home Screen installation
 
-Serve the production build over HTTPS or localhost. In **Offline downloads**, use **Install Bible** if offered, or choose the install option in the browser menu. On iPhone and iPad, open the site in Safari and select **Share → Add to Home Screen**. Enable **Open as Web App** if shown. Open the new icon while connected, expand the navigation menu and go to **Offline downloads**. Download from inside the app because [Safari and Home Screen apps store data separately](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/).
+Serve the production build over HTTPS or localhost. When the browser offers installation, an **Install Bible?** prompt appears at the top of the page. Choose **Install** to open the browser’s confirmation dialog or **Not now** to hide the prompt for this tab session. You can still use **Install Bible** in **Offline downloads** or the install option in the browser menu if available.
+
+On iPhone and iPad, open the site in Safari and select **Share → Add to Home Screen**. Enable **Open as Web App** if shown. Open the new icon while connected, expand the navigation menu and go to **Offline downloads**. Download from inside the app because [Safari and Home Screen apps store data separately](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/).
 
 The installed app opens the reader at `/bible` and resumes the last passage on this device. The manifest also offers shortcuts for downloads, devotionals and study notes on supported devices. Installation alone does not download the library.
 

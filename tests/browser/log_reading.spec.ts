@@ -1,5 +1,43 @@
 import { test } from '@japa/runner'
 
+test('book backgrounds show saved verse coverage in navigation and Log reading', async ({
+  browserContext,
+  assert,
+}) => {
+  const page = await browserContext.visit('/bible?book=haggai&chapter=2&translation=kjv')
+  await page.getByText('Study saved in this browser', { exact: true }).waitFor()
+  const summary = page.locator('.bible-book summary').filter({ hasText: 'Haggai' })
+  const open = page.getByRole('button', { name: 'Log reading' })
+  const dialog = page.getByRole('dialog', { name: 'Log reading' })
+  const button = (name: string) => dialog.getByRole('button', { name, exact: true })
+  const fill = (selector: string) =>
+    page.evaluate<string>(`getComputedStyle(document.querySelector('${selector}')).backgroundImage`)
+
+  assert.isNull(await summary.getAttribute('data-read'))
+  await open.click()
+  for (const verse of [1, 2, 3, 4]) await button(`Verse ${verse}`).click()
+  await button('Chapters').click()
+  await button('Chapter 1').click()
+  await button('Mark as read').click()
+  await dialog.waitFor({ state: 'hidden' })
+
+  // 15 verses in chapter one plus 4 of the 23 in chapter two.
+  assert.equal(await summary.getAttribute('aria-description'), '19 of 38 verses read')
+  assert.match(await fill('.bible-book summary[data-read="partial"]'), /50%, .*50%/)
+  await open.click()
+  await button('Chapters').click()
+  assert.match(await fill('.reading-log__grid button[data-read="partial"]'), /17\.39\d*%/)
+  await button('Books').click()
+  assert.match(await fill('.reading-log__grid button[aria-label="Haggai"]'), /50%, .*50%/)
+  await button('Haggai').click()
+  await button('Mark as read').click()
+  await dialog.waitFor({ state: 'hidden' })
+  assert.equal(await summary.getAttribute('data-read'), 'true')
+  await open.click()
+  await button('Books').click()
+  assert.isTrue(await button('Haggai').isDisabled())
+}).timeout(30000)
+
 test('logging outside reading combines selections, preserves existing marks and keeps the reader in place', async ({
   browserContext,
   assert,

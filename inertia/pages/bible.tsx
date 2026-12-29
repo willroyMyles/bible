@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { captureReadingPosition } from '~/lib/reading_position'
 import { router, usePage } from '@inertiajs/react'
 import { resumeUrl, useReaderState } from '~/hooks/use_reader_workspace'
@@ -15,7 +15,11 @@ import type { ReaderAtlasEntry } from '../../shared/study_atlas'
 import { useStudy } from '~/hooks/use_study'
 import PassageSearch, { type PassageBook } from '~/components/passage_search'
 import ChapterMenu, { type ChapterTarget } from '~/components/chapter_menu'
-import { chapterProgress, useChapterToasts } from '~/components/chapter_progress'
+import {
+  chapterProgress,
+  readingProgressProps,
+  useChapterToasts,
+} from '~/components/chapter_progress'
 
 type Book = PassageBook & { testament: string }
 type Props = (EsvChapter | (ReaderChapter & { studyEntries: ReaderAtlasEntry[] })) & {
@@ -60,27 +64,33 @@ export default function Bible(props: Props) {
   const [menu, setMenu] = useState<ChapterTarget | null>(null)
   useChapterToasts(books, translation)
   const progress = useMemo(() => {
-    const chapters = new Map<
-      string,
-      { count: number; read: boolean; status: string; style?: CSSProperties }
-    >()
+    type ProgressProps = ReturnType<typeof readingProgressProps>
+    const chapters = new Map<string, { count: number; props: ProgressProps }>()
+    const summaries = new Map<string, ProgressProps>()
     const byId = new Map(books.map((book) => [book.id, book]))
     for (const visit of data.history) {
       if (visit.translation !== translation || !visit.completed.length) continue
       const book = byId.get(visit.book)
       if (!book) continue
-      const { count, total, read } = chapterProgress(book, visit)
+      const { count, total } = chapterProgress(book, visit)
       if (!count) continue
       chapters.set(`${book.id}:${visit.chapter}`, {
         count,
-        read,
-        status: read ? 'Read' : `${count} of ${total} verses read`,
-        style: read
-          ? undefined
-          : ({ '--chapter-progress': `${(count / total) * 100}%` } as CSSProperties),
+        props: readingProgressProps(count, total),
       })
     }
-    return chapters
+    for (const book of books) {
+      let count = 0
+      let total = 0
+      for (const [index, verses] of book.chapterVerseCounts.entries()) {
+        count += chapters.get(`${book.id}:${index + 1}`)?.count ?? 0
+        total += verses
+      }
+      if (count) summaries.set(book.id, readingProgressProps(count, total))
+    }
+    const unread =
+      translation === 'esv' ? undefined : { 'aria-description': 'Unread', 'title': 'Unread' }
+    return { chapters, summaries, unread }
   }, [books, data.history, translation])
 
   const openMenu = (event: React.MouseEvent, bookId: string, number: number) => {
@@ -266,7 +276,7 @@ export default function Bible(props: Props) {
                       key={`${book.id}-${book.id === selectedBook.id}`}
                       open={book.id === selectedBook.id || undefined}
                     >
-                      <summary>
+                      <summary {...progress.summaries.get(book.id)}>
                         <ChevronRight size={15} aria-hidden="true" />
                         <span>{book.name}</span>
                         <span
@@ -280,11 +290,7 @@ export default function Bible(props: Props) {
                         {(book.id === selectedBook.id || expanded.has(book.id)) &&
                           Array.from({ length: book.chapterCount }, (_, index) => index + 1).map(
                             (number) => {
-                              const progressEntry = progress.get(`${book.id}:${number}`)
-                              const status =
-                                translation === 'esv'
-                                  ? undefined
-                                  : (progressEntry?.status ?? 'Unread')
+                              const progressEntry = progress.chapters.get(`${book.id}:${number}`)
                               return (
                                 <Link
                                   key={number}
@@ -293,12 +299,7 @@ export default function Bible(props: Props) {
                                     (props.threads ? `&threads=${props.threads}` : '')
                                   }
                                   aria-label={`${book.name} ${number}`}
-                                  data-read={
-                                    progressEntry && (progressEntry.read ? 'true' : 'partial')
-                                  }
-                                  aria-description={status}
-                                  title={status}
-                                  style={progressEntry?.style}
+                                  {...(progressEntry?.props ?? progress.unread)}
                                   onContextMenu={(event) => openMenu(event, book.id, number)}
                                   aria-current={
                                     book.id === selectedBook.id && chapter === number
@@ -325,7 +326,7 @@ export default function Bible(props: Props) {
         {menu && (
           <ChapterMenu
             target={menu}
-            completed={progress.get(`${menu.book.id}:${menu.chapter}`)?.count ?? 0}
+            completed={progress.chapters.get(`${menu.book.id}:${menu.chapter}`)?.count ?? 0}
             onClose={() => setMenu(null)}
           />
         )}

@@ -8,6 +8,7 @@ import { bookCatalog } from '../../shared/bible_catalog.js'
 import type { TranslationCoverage } from '../../shared/dashboard.js'
 import { withOutsideReading, type ReadVerse, type Translation } from '../../shared/reader_study.js'
 import { chapterVerseNumbers, type PassageBook } from './passage_search'
+import { readingProgressProps } from './chapter_progress'
 import '~/css/study.css'
 import '~/css/log_reading.css'
 
@@ -212,7 +213,8 @@ function ReadingDialog({ onClose, ...props }: Props & { onClose: () => void }) {
               {options.map(({ label, unread, count, read }) => {
                 const done = unread.length === 0
                 const checked = !done && count === unread.length
-                const status = done ? 'Already read' : `${read} read, ${count} selected`
+                const total = read + unread.length
+                const status = done ? 'Already read' : `${read} of ${total} read, ${count} selected`
                 return (
                   <button
                     key={label}
@@ -223,10 +225,8 @@ function ReadingDialog({ onClose, ...props }: Props & { onClose: () => void }) {
                         ? label
                         : `${mode === 'Verses' ? 'Verse' : 'Chapter'} ${label}`
                     }
-                    aria-description={status}
-                    title={status}
+                    {...readingProgressProps(read, total, status)}
                     aria-pressed={checked || (count ? 'mixed' : false)}
-                    data-partial={(read > 0 && !done) || undefined}
                     onClick={() => toggle(unread, checked)}
                   >
                     {label}

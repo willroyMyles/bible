@@ -949,6 +949,23 @@ select {
 [data-sonner-toaster] [data-sonner-toast][data-type='error'] [data-icon] {
   color: #c0392b;
 }
+[data-sonner-toaster] [data-sonner-toast].install-toast {
+  align-items: center;
+  padding: 12px;
+  gap: 8px;
+}
+[data-sonner-toaster] .install-toast[data-sonner-toast] [data-icon] {
+  width: 36px;
+  height: 36px;
+  margin: 0 4px 0 0;
+  border-radius: var(--r);
+  overflow: hidden;
+}
+@media (max-width: 359px) {
+  [data-sonner-toaster] .install-toast[data-sonner-toast] [data-icon] {
+    display: none;
+  }
+}
 [data-sonner-toaster] [data-sonner-toast].update-toast {
   left: auto;
   right: 0;
@@ -2017,7 +2034,6 @@ select {
   padding: 4px 4px 14px;
 }
 .bible-chapters a {
-  --chapter-fill: color-mix(in srgb, var(--ok) 32%, var(--card));
   background-color: color-mix(in srgb, var(--ink) 5%, var(--card));
   display: grid;
   place-items: center;
@@ -2028,20 +2044,28 @@ select {
   color: var(--ink);
 }
 .bible-book summary:hover {
-  background: var(--paper);
+  background-color: var(--paper);
 }
-.bible-chapters a[data-read='partial'] {
+.bible-book summary,
+.bible-chapters a,
+.reading-log__grid button {
+  --read-fill: color-mix(in srgb, var(--ok) 32%, var(--card));
+}
+.bible-book summary[data-read='partial'],
+.bible-chapters a[data-read='partial'],
+.reading-log__grid button[data-read='partial']:not([aria-pressed='true']) {
   /* A single verse can fill less than a pixel. Keep a visible leading edge. */
   background-image:
     linear-gradient(to right, var(--ok) 4px, transparent 4px),
     linear-gradient(
       to right,
-      var(--chapter-fill) var(--chapter-progress),
-      transparent var(--chapter-progress)
+      var(--read-fill) var(--read-progress),
+      transparent var(--read-progress)
     );
 }
+.bible-book summary[data-read='true'],
 .bible-chapters a[data-read='true'] {
-  background: var(--chapter-fill);
+  background: var(--read-fill);
 }
 .bible-chapters a:hover {
   box-shadow: 0 0 0 1px var(--muted);
