@@ -1,19 +1,15 @@
 import { gzipSync } from 'node:zlib'
 import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import type { HttpContext } from '@adonisjs/core/http'
+import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
-import { atlasData } from '#services/study_atlas'
-import { mapProfile } from '#services/atlas_study'
 import { dashboardLibrary } from '#services/dashboard'
 import { devotionalSettings } from '#services/devotionals'
 import type { OfflineLibrary } from '../../shared/offline.js'
 
-function pack(data: unknown) {
-  const bytes = gzipSync(JSON.stringify(data))
-  return { bytes, hash: createHash('sha256').update(bytes).digest('hex') }
-}
-
-function download({ request, response }: HttpContext, { bytes, hash }: ReturnType<typeof pack>) {
+function download({ request, response }: HttpContext, bytes: Buffer) {
+  const hash = createHash('sha256').update(bytes).digest('hex')
   const etag = '"' + hash + '"'
   response.header('Cache-Control', 'no-store')
   response.header('ETag', etag)
@@ -23,20 +19,9 @@ function download({ request, response }: HttpContext, { bytes, hash }: ReturnTyp
   return response.send(bytes, false)
 }
 
-let atlas: ReturnType<typeof pack> | undefined
 export default class OfflineController {
   async atlas(ctx: HttpContext) {
-    if (!atlas) {
-      const ids = [
-        ...atlasData.locations.map((s) => s.id),
-        ...atlasData.atlasEntities
-          .filter((e) => e.kind === 'place' && e.location?.coordinates)
-          .map((e) => 'study-' + e.id),
-      ]
-      const profiles = Object.fromEntries(ids.map((id) => [id, mapProfile(id)]))
-      atlas = pack({ ...atlasData, profiles })
-    }
-    return download(ctx, atlas)
+    return download(ctx, await readFile(app.publicPath('assets/offline-atlas.bin')))
   }
 
   // Public library only. Never serialize session data, import errors or raw post metadata.
@@ -122,6 +107,6 @@ export default class OfflineController {
       dashboard.namesAvailable ? String(data.names.length) : 'unavailable'
     )
     ctx.response.header('X-Offline-Devotionals', String(rows.length))
-    return download(ctx, pack(data))
+    return download(ctx, gzipSync(JSON.stringify(data)))
   }
 }

@@ -116,6 +116,24 @@ async function writeEditions(dir: string) {
   }
 }
 
+// Building place profiles loads the entire concordance. Do that here, while
+// the build already has the study data in memory, instead of on a download.
+async function writeAtlas(dir: string) {
+  const { atlasData } = await import('../app/services/study_atlas.js')
+  const { mapProfile } = await import('../app/services/atlas_study.js')
+  const ids = [
+    ...atlasData.locations.map((s) => s.id),
+    ...atlasData.atlasEntities
+      .filter((e) => e.kind === 'place' && e.location?.coordinates)
+      .map((e) => 'study-' + e.id),
+  ]
+  const profiles = Object.fromEntries(ids.map((id) => [id, mapProfile(id)]))
+  writeFileSync(
+    join(dir, 'offline-atlas.bin'),
+    gzipSync(JSON.stringify({ ...atlasData, profiles }))
+  )
+}
+
 // A restarted worker must be able to handle the first navigation before any
 // app chunks are available. Keep its entire dependency graph in the registration.
 async function bundleWorker() {
@@ -151,6 +169,7 @@ export function offlineBuild(version: string): Plugin {
       }
       const data = await writeEditions(dir)
       const { bundledLibrary } = await import('../app/services/inventory.js')
+      await writeAtlas(dir)
       writeFileSync(join(dir, 'inventory.json'), JSON.stringify(await bundledLibrary()))
       writeFileSync(
         join(dir, 'reader-index.json'),

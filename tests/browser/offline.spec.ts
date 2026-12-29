@@ -198,7 +198,7 @@ test('saved tools resolve topics, previews, commentary, links and family members
   await page.locator('.family-details').getByText('קֵינָן').waitFor()
 }).timeout(60000)
 
-test('Ready offline opens the saved inventory online and offline', async ({
+test('all bundles except Names & devotionals open the saved inventory and atlas offline', async ({
   browserContext,
   assert,
 }) => {
@@ -208,6 +208,10 @@ test('Ready offline opens the saved inventory online and offline', async ({
   await page.getByRole('link', { name: 'Offline downloads', exact: true }).click()
   await page.getByText('More translations', { exact: true }).click()
   await page.getByLabel('All additional translations').check()
+  await page.getByLabel('Commentary & cross-references').check()
+  await page.getByLabel('Word studies', { exact: true }).check()
+  await page.getByLabel('Study atlas', { exact: true }).check()
+  await page.getByLabel('Study plans', { exact: true }).check()
   await page.getByRole('button', { name: 'Download selection' }).click()
   const ready = page.getByRole('link', { name: 'Ready offline', exact: true })
   await ready.click({ timeout: 20000 })
@@ -235,6 +239,15 @@ test('Ready offline opens the saved inventory online and offline', async ({
   await page.reload()
   await heading.waitFor()
   await editions.waitFor()
+  assert.isFalse(await page.evaluate("caches.match('/offline/library').then(Boolean)"))
+  const city = await page.evaluate<{ entry: string; words: { id: string }[] }>(
+    "fetch('/atlas/map/place/jerusalem').then(response => response.json())"
+  )
+  assert.equal(city.entry, 'jerusalem')
+  assert.includeMembers(
+    city.words.map((word) => word.id),
+    ['G2414', 'H3389']
+  )
   assert.equal(await page.getByRole('button', { name: 'Remove download' }).count(), 0)
   await page.setViewportSize({ width: 375, height: 820 })
   assert.isTrue(await page.evaluate<boolean>('document.documentElement.scrollWidth <= innerWidth'))
