@@ -129,11 +129,29 @@ test('a failed download is retryable and never reports a partial Bible as ready'
   const page = await browserContext.visit('/bible?book=john&chapter=1')
   const context = page.context()
   const pattern = '**/assets/offline-kjv-*.bin'
-  await context.route(pattern, (route) => route.abort())
+  const fail = Promise.withResolvers<void>()
+  await context.route(pattern, async (route) => {
+    await fail.promise
+    await route.abort()
+  })
+  const sidebar = page.locator('.app-sidebar').getByRole('button', { name: 'Check for updates' })
+  await sidebar.waitFor()
   await page.getByRole('link', { name: 'Offline downloads', exact: true }).click()
-  await page.getByRole('button', { name: 'Download selection' }).click()
+  const check = page.locator('.page__header').getByRole('button', { name: 'Check for updates' })
+  await check.waitFor()
+  try {
+    await page.getByRole('button', { name: 'Download selection' }).click()
+    await page.getByRole('progressbar', { name: 'Bible download progress' }).waitFor()
+    assert.isTrue(await sidebar.isVisible())
+    await check.click()
+    await page.getByText('You’re up to date.').waitFor()
+  } finally {
+    fail.resolve()
+  }
   const retry = page.getByRole('button', { name: 'Retry download', exact: true })
   await retry.waitFor({ timeout: 10000 })
+  assert.isTrue(await check.isEnabled())
+  assert.isTrue(await sidebar.isVisible())
   assert.isFalse(
     await page.evaluate<boolean>(
       "caches.keys().then(keys => keys.some(key => key.startsWith('bible-offline-')))"
@@ -143,6 +161,7 @@ test('a failed download is retryable and never reports a partial Bible as ready'
   await retry.click()
   await page.getByText('Ready offline', { exact: true }).waitFor({ timeout: 20000 })
   await context.setOffline(true)
+  await page.locator('.page__header .offline-check:disabled').waitFor()
   await page.getByRole('link', { name: 'Notebook', exact: true }).click()
   await page.getByRole('heading', { name: 'Notebook', exact: true }).waitFor({ timeout: 5000 })
 }).timeout(50000)

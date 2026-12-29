@@ -21,7 +21,11 @@ import {
   Users,
   Wifi,
 } from 'lucide-react'
-import OfflineDownload, { useDownload, type SavedBible } from '~/components/offline_download'
+import OfflineDownload, {
+  CheckForUpdatesButton,
+  useDownload,
+  type SavedBible,
+} from '~/components/offline_download'
 import Page from '~/components/page'
 import { install, useInstall } from '~/lib/install'
 import { useOffline } from '~/hooks/use_offline'
@@ -278,6 +282,7 @@ function Inventory({ saved, edit }: { saved: SavedBible; edit: () => void }) {
       }
       actions={
         <>
+          <CheckForUpdatesButton />
           {!offline && (
             <button className="btn btn--secondary" disabled={saving || refreshing} onClick={edit}>
               Change bundles
@@ -450,7 +455,7 @@ export default function Downloads() {
   if (state === 'ready' && saved && editing !== saved.savedAt)
     return <Inventory saved={saved} edit={() => setEditing(saved.savedAt)} />
   return (
-    <Page title="Offline downloads">
+    <Page title="Offline downloads" actions={<CheckForUpdatesButton />}>
       {state === 'unsupported' ? (
         <div className="panel">
           <OfflineDownload />

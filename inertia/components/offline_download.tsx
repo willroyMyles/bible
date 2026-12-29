@@ -241,6 +241,54 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   )
 }
 
+export function CheckForUpdatesButton({
+  compact = false,
+  onUpdateAvailable,
+  onNotice,
+}: {
+  compact?: boolean
+  onUpdateAvailable?: () => void
+  onNotice?: (message: string) => void
+}) {
+  const offline = useOffline()
+  const [checking, setChecking] = useState(false)
+  async function check() {
+    setChecking(true)
+    onNotice?.('')
+    try {
+      const result = await checkForUpdates()
+      if (result === 'available') {
+        onUpdateAvailable?.()
+        return
+      }
+      const message = result === 'current' ? 'You’re up to date.' : 'Update in progress…'
+      if (onNotice) onNotice(message)
+      else toast.success(message)
+    } catch {
+      const message = 'Couldn’t check for updates. Check your connection and try again.'
+      if (onNotice) onNotice(message)
+      else toast.error(message)
+    } finally {
+      setChecking(false)
+    }
+  }
+  const checkLabel = checking ? 'Checking for updates…' : 'Check for updates'
+  return (
+    <button
+      type="button"
+      className={compact ? 'app-icon-button' : 'btn btn--secondary offline-check'}
+      aria-label={checkLabel}
+      title={offline ? 'Connect to check for updates' : checkLabel}
+      disabled={offline || checking}
+      aria-busy={checking}
+      onClick={check}
+    >
+      <RefreshCw size={15} aria-hidden />
+      {!compact && checkLabel}
+    </button>
+  )
+}
+
 export default function OfflineDownload({
   compact = false,
   onUpdateAvailable,
@@ -250,28 +298,7 @@ export default function OfflineDownload({
 }) {
   const { state, progress, remove, saving, articleError } = useDownload()
   const offline = useOffline()
-  const [checking, setChecking] = useState(false)
   const [notice, setNotice] = useState('')
-  async function check() {
-    setChecking(true)
-    setNotice('')
-    try {
-      const result = await checkForUpdates()
-      if (result === 'available') {
-        onUpdateAvailable?.()
-        return
-      }
-      const message = result === 'current' ? 'You’re up to date.' : 'Update in progress…'
-      if (compact) toast.success(message)
-      else setNotice(message)
-    } catch {
-      const message = 'Couldn’t check for updates. Check your connection and try again.'
-      if (compact) toast.error(message)
-      else setNotice(message)
-    } finally {
-      setChecking(false)
-    }
-  }
   const ready = state === 'ready'
   const busy = state === 'downloading'
   const label = ready
@@ -299,27 +326,11 @@ export default function OfflineDownload({
       </span>
     </NavLink>
   )
-  const checkLabel = checking ? 'Checking for updates…' : 'Check for updates'
-  const updateButton = readyOffline && (
-    <button
-      type="button"
-      className={compact ? 'app-icon-button' : 'btn btn--secondary offline-check'}
-      aria-label={checkLabel}
-      title={offline ? 'Connect to check for updates' : checkLabel}
-      disabled={offline || checking}
-      aria-busy={checking}
-      onClick={check}
-    >
-      <RefreshCw size={15} aria-hidden />
-      {!compact && checkLabel}
-    </button>
-  )
   if (compact) {
-    if (!updateButton) return control
     return (
       <div className="app-sidebar__offline">
         {control}
-        {updateButton}
+        <CheckForUpdatesButton compact />
       </div>
     )
   }
@@ -336,6 +347,12 @@ export default function OfflineDownload({
             ? 'You can read online here. To save the Bible on this device, open the secure site and download it there.'
             : 'Open this page in a current version of Safari or Chrome with site storage enabled.'}
         </p>
+        {onUpdateAvailable && (
+          <div className="study-actions">
+            <CheckForUpdatesButton onUpdateAvailable={onUpdateAvailable} onNotice={setNotice} />
+          </div>
+        )}
+        {notice && <p role="status">{notice}</p>}
         {insecure && address && (
           <div className="study-actions">
             <a className="btn btn--primary" href={new URL('/downloads', address).href}>
@@ -358,7 +375,7 @@ export default function OfflineDownload({
       </div>
       <div className="study-actions">
         {control}
-        {updateButton}
+        <CheckForUpdatesButton onUpdateAvailable={onUpdateAvailable} onNotice={setNotice} />
         {ready && !offline && !saving && (
           <button type="button" className="btn btn--ghost" onClick={remove}>
             <Trash2 size={15} />

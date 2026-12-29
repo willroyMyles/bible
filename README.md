@@ -57,7 +57,7 @@ The first release is `1.0.0`. Each successful `pnpm build` or `node ace build` i
 
 While online, the app checks `/version.json` at launch and every five minutes while the page is visible. Moving between downloaded pages or returning to the tab within five minutes skips the extra check. A downloaded launch uses the same request to restore sign-in status in memory. Server pages also check when opened or brought back into focus. Changing chapters or filters on the same page skips the extra check.
 
-When an update appears in the bottom right, select the checkmark to install it or the X to dismiss that version for the rest of the page session. To check again while online, select **Check for updates** beside **Ready offline** in the sidebar or Reading settings. This also shows any update you dismissed. The progress bar shows the share of offline files saved. The app checks that the downloaded version matches the update before reloading the current page. If the files aren’t ready, you can keep reading and try again later.
+When an update appears in the bottom right, select the checkmark to install it or the X to dismiss that version for the rest of the page session. You can select **Check for updates** on the Offline downloads page, in the sidebar or in Reading settings, even before a download finishes. The button stays visible while offline and becomes available when you reconnect. This also shows any update you dismissed. The progress bar shows the share of offline files saved. The app checks that the downloaded version matches the update before reloading the current page. If the files aren’t ready, you can keep reading and try again later.
 
 ## User accounts
 
